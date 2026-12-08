@@ -153,6 +153,8 @@ def scan(session, now):
             print("night scan skipped: no Alpaca key")
             return
         night = alpaca_overnight([t for t in tickers if "-" not in t and "." not in t])
+        print(f"alpaca overnight prices: {len(night)} tickers"
+              + (f", e.g. {next(iter(night.items()))}" if night else ""))
         closes = yf.download(list(night), period="5d", interval="1d", progress=False,
                              group_by="ticker", threads=True)
         for t, (last, ts) in night.items():
