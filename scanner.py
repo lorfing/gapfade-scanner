@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
 """
-Gap-fade scanner (prototype). Finds US stocks trading well above yesterday's
-close in the pre-market / after-hours session, and that are still rising.
+Gap-fade scanner. Flags US stocks trading well above their last regular close
+in the after-hours (16:00-20:00 New York) or pre-market (04:00-09:30) session,
+then reports what happened at the next open and close: did a short from the
+alert price pay?
+
 Data: Yahoo Finance via the open-source `yfinance` library (free, delayed,
-no 20:00-04:00 ET overnight session). Alerts: console + optional Telegram and/or WhatsApp (CallMeBot).
+no 20:00-04:00 ET overnight session). Alerts: Telegram and/or WhatsApp.
+Not financial advice. It only flags candidates and logs outcomes; it never trades.
 
-Not financial advice. This only flags candidates; it does not trade.
-
-Setup (on your computer):
-    pip install yfinance pandas requests
-    export TELEGRAM_BOT_TOKEN=...   # optional, from @BotFather
-    export TELEGRAM_CHAT_ID=...     # optional, your chat id
-    export WHATSAPP_PHONE=+39...    # optional, your number (CallMeBot, free)
-    export CALLMEBOT_APIKEY=...     # optional, key CallMeBot sends you
-    python scanner.py               # one scan
-Run it every 10-15 min between 04:00 and 09:25 ET (10:00-15:25 Rome),
-e.g. with cron / Task Scheduler, or ask Claude to set up a scheduled run.
+Modes (picked automatically from New York time, or forced with a flag):
+  after-hours scan   16:00-20:00 ET   (22:00-02:00 Rome)  heads-up the evening before
+  pre-market scan    04:00-09:30 ET   (10:00-15:30 Rome)
+  open report        10:35-16:00 ET   result at the open and at 10:30
+  close report       after 16:05 ET   result at the close
+  Friday close run   also sends a test-period summary
+Flags: --force (scan now), --test (send a test message), --report, --summary
+Secrets come from environment variables or gapfade.env next to this file.
 """
-import json, os, sys, time
-from datetime import datetime
+import json, os, sys
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -27,86 +28,22 @@ import yfinance as yf
 from yfinance import EquityQuery
 
 # ---- thresholds (tune these) -------------------------------------------
-MIN_GAP = 0.05            # price now >= +5% vs previous regular close
-MIN_RISE_SINCE_4AM = 0.01 # still rising: now >= 4:00 ET price +1%
-MIN_MARKET_CAP = 2e9      # bigger names are easier to borrow/short
+MIN_GAP = 0.05             # >= +5% vs last regular close ...
+MIN_GAP_MEGA = 0.03        # ... or +3% for very large caps (PANW-type moves)
+MEGA_CAP = 50e9
+MIN_RISE_SINCE_START = 0.01  # still rising: >= +1% vs first print of the session
+MIN_MARKET_CAP = 2e9       # bigger names are easier to borrow/short
 MIN_AVG_VOLUME = 1_000_000
 MIN_PRICE = 10
 MAX_TICKERS = 1500
-STATE = Path(__file__).with_name("alerted.json")
-ENV_FILE = Path(__file__).with_name("gapfade.env")  # KEY=VALUE lines, keep private
+TEST_START, TEST_END = "2026-12-09", "2026-12-22"   # two test weeks
 # -------------------------------------------------------------------------
+HERE = Path(__file__).parent
+LOG = HERE / "data" / "alerts.json"
+STATE = HERE / "data" / "state.json"
+ENV_FILE = HERE / "gapfade.env"
+NY = "America/New_York"
 
-def universe():
-    q = EquityQuery("and", [
-        EquityQuery("eq", ["region", "us"]),
-        EquityQuery("gt", ["intradaymarketcap", MIN_MARKET_CAP]),
-        EquityQuery("gt", ["avgdailyvol3m", MIN_AVG_VOLUME]),
-        EquityQuery("gt", ["intradayprice", MIN_PRICE]),
-    ])
-    out, off = [], 0
-    while len(out) < MAX_TICKERS:
-        r = yf.screen(q, offset=off, size=250, sortField="intradaymarketcap", sortAsc=False)
-        quotes = r.get("quotes", [])
-        if not quotes:
-            break
-        out += [x["symbol"] for x in quotes]
-        off += 250
-    return out
-
-def scan(tickers):
-    hits = []
-    for i in range(0, len(tickers), 200):
-        batch = tickers[i:i + 200]
-        df = yf.download(batch, period="5d", interval="5m", prepost=True,
-                         group_by="ticker", progress=False, threads=True)
-        for t in batch:
-            try:
-                d = df[t].dropna(subset=["Close"])
-            except KeyError:
-                continue
-            if d.empty:
-                continue
-            d = d.tz_convert("America/New_York")
-            today = d.index[-1].date()
-            prev = d[d.index.date < today]
-            prev_reg = prev.between_time("09:30", "15:59")
-            if prev_reg.empty:
-                continue
-            prev_close = prev_reg["Close"].iloc[-1]
-            now = d[d.index.date == today]
-            last = now["Close"].iloc[-1]
-            first_pre = now.between_time("04:00", "04:59")
-            ref4 = first_pre["Open"].iloc[0] if not first_pre.empty else None
-            gap = last / prev_close - 1
-            rise = (last / ref4 - 1) if ref4 else 0.0
-            if gap >= MIN_GAP and rise >= MIN_RISE_SINCE_4AM:
-                hits.append(dict(ticker=t, prev_close=round(prev_close, 2),
-                                 last=round(last, 2), gap_pct=round(gap * 100, 1),
-                                 since_4am_pct=round(rise * 100, 1),
-                                 pre_high=round(now["High"].max(), 2),
-                                 time=str(now.index[-1])))
-    return sorted(hits, key=lambda h: -h["gap_pct"])
-
-def telegram(text):
-    tok, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
-    if tok and chat:
-        requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
-                      data={"chat_id": chat, "text": text}, timeout=15)
-
-def whatsapp(text):
-    phone, key = os.getenv("WHATSAPP_PHONE"), os.getenv("CALLMEBOT_APIKEY")
-    if phone and key:
-        requests.get("https://api.callmebot.com/whatsapp.php",
-                     params={"phone": phone, "text": text, "apikey": key}, timeout=20)
-
-def notify(text):
-    telegram(text)
-    whatsapp(text)
-
-def in_premarket():
-    now = pd.Timestamp.now(tz="America/New_York")
-    return now.weekday() < 5 and 4 * 60 <= now.hour * 60 + now.minute < 9 * 60 + 30
 
 def load_env():
     if ENV_FILE.exists():
@@ -115,26 +52,224 @@ def load_env():
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.strip())
 
+
+def notify(text):
+    tok, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+    if tok and chat:
+        r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
+                          data={"chat_id": chat, "text": text}, timeout=15)
+        print("telegram:", r.status_code)
+    phone, key = os.getenv("WHATSAPP_PHONE"), os.getenv("CALLMEBOT_APIKEY")
+    if phone and key:
+        r = requests.get("https://api.callmebot.com/whatsapp.php",
+                         params={"phone": phone, "text": text, "apikey": key}, timeout=20)
+        print("whatsapp:", r.status_code)
+    print("----\n" + text + "\n----")
+
+
+def load_log():
+    return json.loads(LOG.read_text()) if LOG.exists() else []
+
+
+def save_log(log):
+    LOG.parent.mkdir(exist_ok=True)
+    LOG.write_text(json.dumps(log, indent=1))
+
+
+def universe():
+    q = EquityQuery("and", [
+        EquityQuery("eq", ["region", "us"]),
+        EquityQuery("gt", ["intradaymarketcap", MIN_MARKET_CAP]),
+        EquityQuery("gt", ["avgdailyvol3m", MIN_AVG_VOLUME]),
+        EquityQuery("gt", ["intradayprice", MIN_PRICE]),
+    ])
+    out, off = {}, 0
+    while len(out) < MAX_TICKERS:
+        r = yf.screen(q, offset=off, size=250, sortField="intradaymarketcap", sortAsc=False)
+        quotes = r.get("quotes", [])
+        if not quotes:
+            break
+        for x in quotes:
+            out[x["symbol"]] = x.get("marketCap") or 0
+        off += 250
+    return out
+
+
+def bars(tickers, period="5d"):
+    df = yf.download(list(tickers), period=period, interval="5m", prepost=True,
+                     group_by="ticker", progress=False, threads=True)
+    res = {}
+    for t in tickers:
+        try:
+            d = df[t].dropna(subset=["Close"]) if len(tickers) > 1 or isinstance(df.columns, pd.MultiIndex) else df.dropna(subset=["Close"])
+        except KeyError:
+            continue
+        if not d.empty:
+            res[t] = d.tz_convert(NY)
+    return res
+
+
+def scan(session, now):
+    caps = universe()
+    log = load_log()
+    hits = []
+    tickers = list(caps)
+    for i in range(0, len(tickers), 200):
+        for t, d in bars(tickers[i:i + 200]).items():
+            reg = d.between_time("09:30", "15:59")
+            if session == "pre":
+                today = d[d.index.date == now.date()]
+                prev_reg = reg[reg.index.date < now.date()]
+                sess = today.between_time("04:00", "09:29")
+            else:  # after-hours today
+                prev_reg = reg[reg.index.date == now.date()]
+                sess = d[d.index.date == now.date()].between_time("16:00", "19:59")
+            if prev_reg.empty or sess.empty:
+                continue
+            base = float(prev_reg["Close"].iloc[-1])
+            last = float(sess["Close"].iloc[-1])
+            start = float(sess["Open"].iloc[0])
+            gap, rise = last / base - 1, last / start - 1
+            need = MIN_GAP_MEGA if caps.get(t, 0) >= MEGA_CAP else MIN_GAP
+            if gap >= need and rise >= MIN_RISE_SINCE_START:
+                hits.append(dict(ticker=t, base_close=round(base, 2), price=round(last, 2),
+                                 gap_pct=round(gap * 100, 1), rise_pct=round(rise * 100, 1),
+                                 sess_high=round(float(sess["High"].max()), 2),
+                                 cap_b=round(caps.get(t, 0) / 1e9, 1)))
+    # weekend: Friday after-hours or Monday pre-market
+    weekend = (session == "post" and now.weekday() == 4) or (session == "pre" and now.weekday() == 0)
+    # one alert per ticker per pending setup (not yet reported)
+    open_tickers = {a["ticker"] for a in log if not a.get("open_done")}
+    new = [h for h in sorted(hits, key=lambda h: -h["gap_pct"]) if h["ticker"] not in open_tickers]
+    for h in new:
+        h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
+        log.append(h)
+    if new:
+        label = "after-hours" if session == "post" else "pre-market"
+        head = ("WEEKEND GAP " if weekend else "") + f"Gap-up alert ({label}, {now:%a %H:%M} NY / {now.tz_convert('Europe/Rome'):%H:%M} Rome)"
+        lines = [f"{h['ticker']} {h['price']}  +{h['gap_pct']}% vs close {h['base_close']}, "
+                 f"+{h['rise_pct']}% this session, high {h['sess_high']}, cap ${h['cap_b']}B" for h in new]
+        notify(head + "\n" + "\n".join(lines) + "\nResult report follows after the open. Not advice.")
+        save_log(log)
+    print(f"{session} scan: {len(hits)} hits, {len(new)} new")
+
+
+def outcome(a, d):
+    """Outcome for a short from the alert price, using the first regular session after the alert."""
+    t0 = pd.Timestamp(a["alert_time"])
+    after = d[d.index > t0]
+    reg = after.between_time("09:30", "15:59")
+    if reg.empty:
+        return None
+    day = reg.index[0].date()
+    reg = reg[reg.index.date == day]
+    pre = after[after.index < reg.index[0]]
+    p = a["price"]
+    o = dict(trade_day=str(day), open=round(float(reg["Open"].iloc[0]), 2))
+    first_hour = reg.between_time("09:30", "10:29")
+    if len(first_hour) >= 12:
+        o["p1030"] = round(float(first_hour["Close"].iloc[-1]), 2)
+    o["high_before_open"] = round(float(max(pre["High"].max() if not pre.empty else p, p)), 2)
+    if reg.index[-1].hour >= 15 and reg.index[-1].minute >= 55:
+        o["close"] = round(float(reg["Close"].iloc[-1]), 2)
+        o["day_high"] = round(float(reg["High"].max()), 2)
+    for k in ("open", "p1030", "close"):
+        if k in o:
+            o[f"short_{k}_pct"] = round((p - o[k]) / p * 100, 2)
+    return o
+
+
+def fmt_result(a):
+    o = a["result"]
+    worked = o["short_open_pct"] > 0
+    s = (f"{a['ticker']} ({'weekend, ' if a.get('weekend') else ''}alerted {a['price']} at {a['alert_time'][5:16].replace('T', ' ')} NY): "
+         f"open {o['open']} -> short {o['short_open_pct']:+.1f}% {'WORKED' if worked else 'DID NOT WORK'}")
+    if "p1030" in o:
+        s += f"; 10:30 {o['p1030']} ({o['short_p1030_pct']:+.1f}%)"
+    if "close" in o:
+        s += f"; close {o['close']} ({o['short_close_pct']:+.1f}%), day high {o['day_high']}"
+    s += f"; highest before open {o['high_before_open']}"
+    return s
+
+
+def report(now, final=False):
+    log = load_log()
+    todo = [a for a in log if not (a.get("close_done") if final else a.get("open_done"))]
+    if not todo:
+        print("report: nothing pending")
+        return
+    data = bars({a["ticker"] for a in todo}, period="10d")
+    done = []
+    for a in todo:
+        d = data.get(a["ticker"])
+        o = outcome(a, d) if d is not None else None
+        if not o or (final and "close" not in o):
+            continue
+        a["result"] = o
+        a["open_done"] = True
+        if final:
+            a["close_done"] = True
+        done.append(a)
+    if done:
+        head = "Close report" if final else "Open report"
+        notify(f"{head} ({now:%a %d %b}) for earlier gap alerts:\n" + "\n".join(fmt_result(a) for a in done))
+        save_log(log)
+
+
+def summary(now):
+    log = [a for a in load_log() if "result" in a and TEST_START <= a["alert_time"][:10] <= TEST_END]
+    if not log:
+        notify("Test-period summary: no completed alerts yet.")
+        return
+    def stats(rows, key):
+        v = [r["result"][key] for r in rows if key in r["result"]]
+        if not v:
+            return "n/a"
+        w = sum(x > 0 for x in v)
+        return f"{w}/{len(v)} worked, avg {sum(v)/len(v):+.2f}%, best {max(v):+.1f}%, worst {min(v):+.1f}%"
+    wk = [a for a in log if a.get("weekend")]
+    lines = [f"Test-period summary {TEST_START} to {TEST_END} (so far, {now:%d %b}):",
+             f"All alerts, short alert->open: {stats(log, 'short_open_pct')}",
+             f"All alerts, short alert->close: {stats(log, 'short_close_pct')}",
+             f"Weekend gaps, alert->open: {stats(wk, 'short_open_pct')}",
+             f"Weekday gaps, alert->open: {stats([a for a in log if not a.get('weekend')], 'short_open_pct')}",
+             "Before costs, spreads and borrow fees. Not advice."]
+    notify("\n".join(lines))
+
+
 def main():
     load_env()
+    now = pd.Timestamp.now(tz=NY)
+    m = now.hour * 60 + now.minute
     if "--test" in sys.argv:
-        notify("Gap scanner connected. Alerts will arrive here on weekdays 10:00-15:30 Rome time.")
-    if "--force" not in sys.argv and not in_premarket():
-        print("Outside 04:00-09:30 ET on a weekday; skipping (use --force to scan anyway).")
+        notify("Gap scanner connected. Alerts: evenings 22:00-02:00 and mornings 10:00-15:30 Rome, with result reports after.")
+    if "--summary" in sys.argv:
+        summary(now)
+    if "--report" in sys.argv:
+        report(now, final=m >= 16 * 60 + 5)
+    if "--force" in sys.argv:
+        scan("pre" if m < 16 * 60 else "post", now)
         return
-    state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    day = datetime.now().strftime("%Y-%m-%d")
-    seen = set(state.get(day, []))
-    hits = scan(universe())
-    new = [h for h in hits if h["ticker"] not in seen]
-    for h in hits:
-        print(h)
-    if new:
-        lines = [f"{h['ticker']}: {h['last']} (+{h['gap_pct']}% vs close {h['prev_close']}, "
-                 f"+{h['since_4am_pct']}% since 4am, pre-high {h['pre_high']})" for h in new]
-        notify("Gap-up candidates (not advice):\n" + "\n".join(lines))
-        state[day] = sorted(seen | {h["ticker"] for h in new})
-        STATE.write_text(json.dumps({day: state[day]}))
+    if now.weekday() >= 5:
+        return
+    if 4 * 60 <= m < 9 * 60 + 30:
+        scan("pre", now)
+    elif 10 * 60 + 35 <= m < 16 * 60:
+        report(now, final=False)
+    elif 16 * 60 + 5 <= m < 20 * 60:
+        if True:
+            report(now, final=True)
+            st = json.loads(STATE.read_text()) if STATE.exists() else {}
+            in_test = TEST_START <= str(now.date()) <= (date.fromisoformat(TEST_END) + timedelta(days=3)).isoformat()
+            if now.weekday() == 4 and in_test and st.get("summary") != str(now.date()):
+                summary(now)
+                st["summary"] = str(now.date())
+                STATE.parent.mkdir(exist_ok=True)
+                STATE.write_text(json.dumps(st))
+        scan("post", now)
+    else:
+        print("Outside scan/report windows; nothing to do.")
+
 
 if __name__ == "__main__":
     main()

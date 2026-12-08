@@ -1,8 +1,12 @@
 # Gap-fade premarket scanner
 
-Every 15 minutes during US premarket (04:00-09:30 New York, 10:00-15:30 Rome),
-flags US stocks trading 5%+ above the prior close and still rising since 04:00,
-and sends them to WhatsApp (CallMeBot) and/or Telegram. Data: Yahoo Finance via
+Flags US stocks trading 5%+ above their last close (3%+ for caps over $50B) and
+still rising, in after-hours (16:00-20:00 NY, 22:00-02:00 Rome, every 30 min) and
+pre-market (04:00-09:30 NY, 10:00-15:30 Rome, every 15 min). Friday after-hours and
+Monday pre-market alerts are tagged WEEKEND GAP. After the next open and close it
+sends a result report (short from alert price: worked or not), logs everything in
+data/alerts.json, and sends a test-period summary on Fridays (TEST_START/TEST_END in
+scanner.py). Alerts go to Telegram and/or WhatsApp (CallMeBot). Data: Yahoo Finance via
 yfinance (free, delayed). Not financial advice; it only flags candidates.
 
 ## Setup
