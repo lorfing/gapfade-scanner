@@ -400,6 +400,10 @@ def main():
         summary(now)
     if "--report" in sys.argv:
         report(now, final=m >= 16 * 60 + 5)
+    if "--headline" in sys.argv:
+        for t in sys.argv[sys.argv.index("--headline") + 1].split(","):
+            print("headline", t, "=>", headline(t, now))
+        return
     if "--night" in sys.argv:
         scan("night", now)
         return
