@@ -161,10 +161,14 @@ def scan(session, now):
 
 
 def fmt_alert(new, session, weekend, now):
-    label = "after-hours" if session == "post" else "pre-market"
-    head = f"{'🔔 WEEKEND GAP' if weekend else '🔔 Gap-up'} · {label} {now:%a %H:%M} NY ({now.tz_convert('Europe/Rome'):%H:%M} Rome)"
-    lines = [f"{h['ticker']} {h['price']}  +{h['gap_pct']}% vs {h['base_close']} · session {h['rise_pct']:+.1f}%" for h in new]
-    return head + "\n" + "\n".join(lines)
+    when = f"{now.tz_convert('Europe/Rome'):%a %H:%M} Rome"
+    out = []
+    for h in new:
+        out.append(f"🔔 {h['ticker']}{' · WEEKEND GAP' if weekend else ''}\n"
+                   f"Previous close: {h['base_close']:.2f}\n"
+                   f"Overnight price: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)\n"
+                   f"{when}")
+    return "\n\n".join(out)
 
 
 def outcome(a, d):
@@ -193,18 +197,18 @@ def outcome(a, d):
 
 
 def fmt_result(a):
-    o, p = a["result"], a["price"]
+    o, p, c = a["result"], a["price"], a["base_close"]
+    pct = lambda x: (x / c - 1) * 100
+    gap = pct(p)
+    filled = (p - o["open"]) / (p - c) * 100 if p != c else 0
     ok = o["short_open_pct"] > 0
-    s = f"{'✅' if ok else '❌'} {a['ticker']} short from {p} ({a['alert_time'][5:16].replace('T', ' ')} NY)\n"
-    s += f"Open {o['open']} → {o['short_open_pct']:+.1f}%"
-    if "p1030" in o:
-        s += f" · 10:30 {o['p1030']} → {o['short_p1030_pct']:+.1f}%"
+    s = (f"{'✅' if ok else '❌'} {a['ticker']} · short {'worked' if ok else 'did not work'}\n"
+         f"Previous close: {c:.2f}\n"
+         f"Overnight price: {p:.2f}  (gap +{gap:.1f}%)\n"
+         f"Open: {o['open']:.2f}  ({pct(o['open']):+.1f}% vs prev close) → short {o['short_open_pct']:+.1f}%\n")
     if "close" in o:
-        s += f" · Close {o['close']} → {o['short_close_pct']:+.1f}%"
-    hb = o["high_before_open"]
-    s += f"\nWorst before open {hb} ({(p - hb) / p * 100:+.1f}%)"
-    if "day_high" in o:
-        s += f" · day high {o['day_high']} ({(p - o['day_high']) / p * 100:+.1f}%)"
+        s += f"Close: {o['close']:.2f}  ({pct(o['close']):+.1f}% vs prev close) → short {o['short_close_pct']:+.1f}%\n"
+    s += f"Gap closed at open: {max(filled, 0):.0f}%"
     return s
 
 
@@ -227,8 +231,7 @@ def report(now, final=False):
             a["close_done"] = True
         done.append(a)
     if done:
-        head = "📊 Close report" if final else "📊 Open report"
-        notify(f"{head} {now:%a %d %b}\n" + "\n\n".join(fmt_result(a) for a in done))
+        notify("\n\n".join(fmt_result(a) for a in done))
         save_log(log)
 
 
@@ -272,8 +275,8 @@ def replay(ticker, day):
              rise_pct=round((row["Close"] / sess["Open"].iloc[0] - 1) * 100, 1),
              weekend=day.weekday() == 0, alert_time=(t + pd.Timedelta(minutes=5)).isoformat(timespec="minutes"))
     a["result"] = outcome(a, d)
-    notify("⏪ REPLAY (past data)\n" + fmt_alert([a], "pre", a["weekend"], t + pd.Timedelta(minutes=5))
-           + "\n\n📊 Report\n" + fmt_result(a))
+    notify("⏪ REPLAY " + str(day) + "\n\nALERT\n" + fmt_alert([a], "pre", a["weekend"], t + pd.Timedelta(minutes=5))
+           + "\n\nREPORT\n" + fmt_result(a))
 
 
 def main():
