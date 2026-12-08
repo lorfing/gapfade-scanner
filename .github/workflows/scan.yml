@@ -1,0 +1,46 @@
+name: premarket-scan
+on:
+  schedule:
+    # Every 15 min, Mon-Fri, 08:00-14:45 UTC. Covers 04:00-09:30 New York time in
+    # both summer and winter; scanner.py skips runs outside that window.
+    - cron: "*/15 8-14 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Scan even outside premarket (test run)"
+        type: boolean
+        default: false
+concurrency:
+  group: scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore list of tickers already alerted today
+        uses: actions/cache/restore@v4
+        with:
+          path: alerted.json
+          key: alerted-${{ github.run_id }}
+          restore-keys: alerted-
+      - run: '[ -s alerted.json ] || echo "{}" > alerted.json'
+      - name: Scan
+        env:
+          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scanner.py ${{ inputs.force && '--force' || '' }}
+      - name: Save list of tickers already alerted today
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: alerted.json
+          key: alerted-${{ github.run_id }}
