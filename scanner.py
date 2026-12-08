@@ -252,8 +252,7 @@ def fmt_alert(new, session, weekend, now):
                  f"Overnight price: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)",
                  when]
         hl = h.get("headline")
-        if hl:
-            lines.append("📰 " + (hl if len(hl) <= 90 else hl[:87] + "..."))
+        lines.append("📰 " + (hl if len(hl) <= 90 else hl[:87] + "...") if hl else "📰 No news found")
         lines += danger(h)
         lines.append("Jumped well above Friday's close over the weekend. This is the weekend-gap setup, so watch whether it fades at the open."
                      if weekend else
@@ -360,6 +359,8 @@ def summary(now):
              f"All alerts, short alert->close: {stats(log, 'short_close_pct')}",
              f"Weekend gaps, alert->open: {stats(wk, 'short_open_pct')}",
              f"Weekday gaps, alert->open: {stats([a for a in log if not a.get('weekend')], 'short_open_pct')}",
+             f"With news, alert->open: {stats([a for a in log if a.get('headline')], 'short_open_pct')}",
+             f"No news, alert->open: {stats([a for a in log if not a.get('headline')], 'short_open_pct')}",
              "Before costs, spreads and borrow fees. Not advice."]
     notify("\n".join(lines))
 
