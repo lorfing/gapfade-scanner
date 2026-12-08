@@ -26,6 +26,10 @@ on:
         description: "Send the test-period summary now"
         type: boolean
         default: false
+      replay:
+        description: "Replay past days, e.g. PANW:2026-12-07,PANW:2026-12-03"
+        type: string
+        default: ""
 permissions:
   contents: write
 concurrency:
@@ -54,6 +58,7 @@ jobs:
           ${{ inputs.test && '--test' || '' }}
           ${{ inputs.report && '--report' || '' }}
           ${{ inputs.summary && '--summary' || '' }}
+          ${{ inputs.replay && format('--replay {0}', inputs.replay) || '' }}
       - name: Save alert log to the repo
         if: always()
         run: |

@@ -31,7 +31,7 @@ from yfinance import EquityQuery
 MIN_GAP = 0.05             # >= +5% vs last regular close ...
 MIN_GAP_MEGA = 0.03        # ... or +3% for very large caps (PANW-type moves)
 MEGA_CAP = 50e9
-MIN_RISE_SINCE_START = 0.01  # still rising: >= +1% vs first print of the session
+MIN_RISE_SINCE_START = -1.0  # off: the first print already reflects the overnight run (set 0.01 to require +1% within the session)
 MIN_MARKET_CAP = 2e9       # bigger names are easier to borrow/short
 MIN_AVG_VOLUME = 1_000_000
 MIN_PRICE = 10
@@ -145,13 +145,16 @@ def scan(session, now):
         h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
         log.append(h)
     if new:
-        label = "after-hours" if session == "post" else "pre-market"
-        head = ("WEEKEND GAP " if weekend else "") + f"Gap-up alert ({label}, {now:%a %H:%M} NY / {now.tz_convert('Europe/Rome'):%H:%M} Rome)"
-        lines = [f"{h['ticker']} {h['price']}  +{h['gap_pct']}% vs close {h['base_close']}, "
-                 f"+{h['rise_pct']}% this session, high {h['sess_high']}, cap ${h['cap_b']}B" for h in new]
-        notify(head + "\n" + "\n".join(lines) + "\nResult report follows after the open. Not advice.")
+        notify(fmt_alert(new, session, weekend, now))
         save_log(log)
     print(f"{session} scan: {len(hits)} hits, {len(new)} new")
+
+
+def fmt_alert(new, session, weekend, now):
+    label = "after-hours" if session == "post" else "pre-market"
+    head = f"{'🔔 WEEKEND GAP' if weekend else '🔔 Gap-up'} · {label} {now:%a %H:%M} NY ({now.tz_convert('Europe/Rome'):%H:%M} Rome)"
+    lines = [f"{h['ticker']} {h['price']}  +{h['gap_pct']}% vs {h['base_close']} · session {h['rise_pct']:+.1f}%" for h in new]
+    return head + "\n" + "\n".join(lines)
 
 
 def outcome(a, d):
@@ -180,15 +183,18 @@ def outcome(a, d):
 
 
 def fmt_result(a):
-    o = a["result"]
-    worked = o["short_open_pct"] > 0
-    s = (f"{a['ticker']} ({'weekend, ' if a.get('weekend') else ''}alerted {a['price']} at {a['alert_time'][5:16].replace('T', ' ')} NY): "
-         f"open {o['open']} -> short {o['short_open_pct']:+.1f}% {'WORKED' if worked else 'DID NOT WORK'}")
+    o, p = a["result"], a["price"]
+    ok = o["short_open_pct"] > 0
+    s = f"{'✅' if ok else '❌'} {a['ticker']} short from {p} ({a['alert_time'][5:16].replace('T', ' ')} NY)\n"
+    s += f"Open {o['open']} → {o['short_open_pct']:+.1f}%"
     if "p1030" in o:
-        s += f"; 10:30 {o['p1030']} ({o['short_p1030_pct']:+.1f}%)"
+        s += f" · 10:30 {o['p1030']} → {o['short_p1030_pct']:+.1f}%"
     if "close" in o:
-        s += f"; close {o['close']} ({o['short_close_pct']:+.1f}%), day high {o['day_high']}"
-    s += f"; highest before open {o['high_before_open']}"
+        s += f" · Close {o['close']} → {o['short_close_pct']:+.1f}%"
+    hb = o["high_before_open"]
+    s += f"\nWorst before open {hb} ({(p - hb) / p * 100:+.1f}%)"
+    if "day_high" in o:
+        s += f" · day high {o['day_high']} ({(p - o['day_high']) / p * 100:+.1f}%)"
     return s
 
 
@@ -211,8 +217,8 @@ def report(now, final=False):
             a["close_done"] = True
         done.append(a)
     if done:
-        head = "Close report" if final else "Open report"
-        notify(f"{head} ({now:%a %d %b}) for earlier gap alerts:\n" + "\n".join(fmt_result(a) for a in done))
+        head = "📊 Close report" if final else "📊 Open report"
+        notify(f"{head} {now:%a %d %b}\n" + "\n\n".join(fmt_result(a) for a in done))
         save_log(log)
 
 
@@ -237,8 +243,37 @@ def summary(now):
     notify("\n".join(lines))
 
 
+def replay(ticker, day):
+    """Replay one past day: first pre-market bar at/above the gap threshold becomes the alert."""
+    d = bars([ticker], period="60d")[ticker]
+    day = date.fromisoformat(day)
+    reg = d.between_time("09:30", "15:59")
+    base = float(reg[reg.index.date < day]["Close"].iloc[-1])
+    sess = d[d.index.date == day].between_time("04:00", "09:29")
+    cap = yf.Ticker(ticker).fast_info.get("marketCap") or 0
+    need = MIN_GAP_MEGA if cap >= MEGA_CAP else MIN_GAP
+    hit = sess[sess["Close"] / base - 1 >= need]
+    if hit.empty:
+        notify(f"Replay {ticker} {day}: no pre-market price reached +{need*100:.0f}% (max {sess['High'].max()/base*100-100:+.1f}%).")
+        return
+    t, row = hit.index[0], hit.iloc[0]
+    a = dict(ticker=ticker, base_close=round(base, 2), price=round(float(row["Close"]), 2),
+             gap_pct=round((row["Close"] / base - 1) * 100, 1),
+             rise_pct=round((row["Close"] / sess["Open"].iloc[0] - 1) * 100, 1),
+             weekend=day.weekday() == 0, alert_time=(t + pd.Timedelta(minutes=5)).isoformat(timespec="minutes"))
+    a["result"] = outcome(a, d)
+    notify("⏪ REPLAY (past data)\n" + fmt_alert([a], "pre", a["weekend"], t + pd.Timedelta(minutes=5))
+           + "\n\n📊 Report\n" + fmt_result(a))
+
+
 def main():
     load_env()
+    if "--replay" in sys.argv:
+        i = sys.argv.index("--replay")
+        for spec in sys.argv[i + 1].split(","):
+            tk, dy = spec.split(":")
+            replay(tk, dy)
+        return
     now = pd.Timestamp.now(tz=NY)
     m = now.hour * 60 + now.minute
     if "--test" in sys.argv:
