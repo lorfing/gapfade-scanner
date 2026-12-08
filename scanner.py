@@ -167,7 +167,10 @@ def fmt_alert(new, session, weekend, now):
         out.append(f"🔔 {h['ticker']}{' · WEEKEND GAP' if weekend else ''}\n"
                    f"Previous close: {h['base_close']:.2f}\n"
                    f"Overnight price: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)\n"
-                   f"{when}")
+                   f"{when}\n"
+                   + ("Jumped well above Friday's close over the weekend. This is the weekend-gap setup, so watch whether it fades at the open."
+                      if weekend else
+                      "Trading well above its last close outside market hours. Watch whether it fades back toward that close at the open."))
     return "\n\n".join(out)
 
 
@@ -208,8 +211,25 @@ def fmt_result(a):
          f"Open: {o['open']:.2f}  ({pct(o['open']):+.1f}% vs prev close) → short {o['short_open_pct']:+.1f}%\n")
     if "close" in o:
         s += f"Close: {o['close']:.2f}  ({pct(o['close']):+.1f}% vs prev close) → short {o['short_close_pct']:+.1f}%\n"
-    s += f"Gap closed at open: {max(filled, 0):.0f}%"
-    return s
+    s += f"Gap closed at open: {max(filled, 0):.0f}%\n"
+    return s + story(p, c, o)
+
+
+def story(p, c, o):
+    op, cl = o["open"], o.get("close")
+    if op < p:
+        first = ("The whole overnight jump was gone by the open" if op <= c
+                 else "The overnight jump faded at the open")
+        if cl is None:
+            return first + ", so the short worked."
+        if cl < op:
+            return first + " and kept falling all day, so the short worked well."
+        if cl < p:
+            return first + " and bounced later but stayed below the overnight price, so the short still worked."
+        return first + " but climbed back above the overnight price later, so it only paid if you covered early."
+    if cl is not None and cl < p:
+        return "It opened even higher than the overnight price and only faded later, so the short was painful at first."
+    return "It kept rising after the open instead of fading, so the short did not work."
 
 
 def report(now, final=False):
