@@ -210,9 +210,12 @@ def scan(session, now):
 def headline(ticker, when, hours=36):
     """Most recent news title for the ticker published in the last `hours` before `when`."""
     try:
-        items = yf.Ticker(ticker).news or []
+        tk = yf.Ticker(ticker)
+        items = tk.news or []
+        name = (tk.info.get("shortName") or "").replace(",", " ").split()
     except Exception:
         return ""
+    keys = [ticker.lower()] + ([name[0].lower()] if name and len(name[0]) > 2 else [])
     best = None
     for it in items:
         c = it.get("content", it)
@@ -225,8 +228,9 @@ def headline(ticker, when, hours=36):
         except Exception:
             continue
         if title and when - pd.Timedelta(hours=hours) <= ts <= when + pd.Timedelta(minutes=5):
-            if best is None or ts > best[0]:
-                best = (ts, title)
+            rank = (any(k in title.lower() for k in keys), ts)   # about this company first, then newest
+            if best is None or rank > best[0]:
+                best = (rank, title)
     return best[1] if best else ""
 
 
