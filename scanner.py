@@ -18,7 +18,7 @@ Modes (picked automatically from New York time, or forced with a flag):
 Flags: --force (scan now), --test (send a test message), --report, --summary
 Secrets come from environment variables or gapfade.env next to this file.
 """
-import json, os, sys
+import json, os, sys, time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -53,17 +53,27 @@ def load_env():
                 os.environ.setdefault(k.strip(), v.strip())
 
 
+def _send(name, fn):
+    for attempt in range(4):
+        try:
+            r = fn()
+            print(f"{name}: {r.status_code}")
+            if r.status_code < 500:
+                return
+        except requests.RequestException as e:
+            print(f"{name}: attempt {attempt + 1} failed ({type(e).__name__})")
+        time.sleep(3 * (attempt + 1))
+
+
 def notify(text):
     tok, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     if tok and chat:
-        r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
-                          data={"chat_id": chat, "text": text}, timeout=15)
-        print("telegram:", r.status_code)
+        _send("telegram", lambda: requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
+                                                data={"chat_id": chat, "text": text}, timeout=15))
     phone, key = os.getenv("WHATSAPP_PHONE"), os.getenv("CALLMEBOT_APIKEY")
     if phone and key:
-        r = requests.get("https://api.callmebot.com/whatsapp.php",
-                         params={"phone": phone, "text": text, "apikey": key}, timeout=20)
-        print("whatsapp:", r.status_code)
+        _send("whatsapp", lambda: requests.get("https://api.callmebot.com/whatsapp.php",
+                                               params={"phone": phone, "text": text, "apikey": key}, timeout=20))
     print("----\n" + text + "\n----")
 
 
