@@ -117,6 +117,8 @@ def load_env():
 
 def main():
     load_env()
+    if "--test" in sys.argv:
+        notify("Gap scanner connected. Alerts will arrive here on weekdays 10:00-15:30 Rome time.")
     if "--force" not in sys.argv and not in_premarket():
         print("Outside 04:00-09:30 ET on a weekday; skipping (use --force to scan anyway).")
         return
