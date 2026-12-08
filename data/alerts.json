@@ -1,0 +1,26 @@
+[
+ {
+  "ticker": "SAIL",
+  "base_close": 23.58,
+  "price": 24.99,
+  "gap_pct": 6.0,
+  "rise_pct": 2.9,
+  "sess_high": 26.45,
+  "cap_b": 13.5,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-08T08:39-05:00"
+ },
+ {
+  "ticker": "CMCSA",
+  "base_close": 25.18,
+  "price": 26.0,
+  "gap_pct": 3.3,
+  "rise_pct": 3.5,
+  "sess_high": 26.0,
+  "cap_b": 89.3,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-08T08:39-05:00"
+ }
+]
