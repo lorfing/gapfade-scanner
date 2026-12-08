@@ -6,7 +6,8 @@ then reports what happened at the next open and close: did a short from the
 alert price pay?
 
 Data: Yahoo Finance via the open-source `yfinance` library (free, delayed,
-no 20:00-04:00 ET overnight session). Alerts: Telegram and/or WhatsApp.
+overnight 20:00-04:00 NY prices from Alpaca's free 'overnight' feed when
+ALPACA_KEY_ID / ALPACA_SECRET_KEY are set). Alerts: Telegram and/or WhatsApp.
 Not financial advice. It only flags candidates and logs outcomes; it never trades.
 
 Modes (picked automatically from New York time, or forced with a flag):
@@ -36,6 +37,9 @@ MIN_MARKET_CAP = 2e9       # bigger names are easier to borrow/short
 MIN_AVG_VOLUME = 1_000_000
 MIN_PRICE = 10
 MAX_TICKERS = 1500
+DANGER_GAP = 0.20         # bigger gaps were a coin flip in the backtest
+TAKEOVER_WORDS = ("acquire", "acquisition", "buyout", "takeover", "take-private", "take private",
+                  "merger", "to be bought", "agrees to buy", "agreed to buy", "deal to buy", "tender offer")
 TEST_START, TEST_END = "2026-12-09", "2026-12-22"   # two test weeks
 # -------------------------------------------------------------------------
 HERE = Path(__file__).parent
@@ -119,11 +123,52 @@ def bars(tickers, period="5d"):
     return res
 
 
+def alpaca_overnight(tickers):
+    """Latest overnight (20:00-04:00 NY, Blue Ocean) trade per ticker from Alpaca's free 'overnight' feed."""
+    key, sec = os.getenv("ALPACA_KEY_ID"), os.getenv("ALPACA_SECRET_KEY")
+    out = {}
+    for i in range(0, len(tickers), 100):
+        r = requests.get("https://data.alpaca.markets/v2/stocks/snapshots",
+                         params={"symbols": ",".join(tickers[i:i + 100]), "feed": "overnight"},
+                         headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec}, timeout=30)
+        if r.status_code != 200:
+            print("alpaca:", r.status_code, r.text[:200])
+            continue
+        j = r.json()
+        j = j.get("snapshots", j)
+        for t, snap in j.items():
+            tr = (snap or {}).get("latestTrade") or {}
+            if tr.get("p") and tr.get("t"):
+                out[t] = (float(tr["p"]), pd.Timestamp(tr["t"]))
+    return out
+
+
 def scan(session, now):
     caps = universe()
     log = load_log()
     hits = []
     tickers = list(caps)
+    if session == "night":
+        if not os.getenv("ALPACA_KEY_ID"):
+            print("night scan skipped: no Alpaca key")
+            return
+        night = alpaca_overnight([t for t in tickers if "-" not in t and "." not in t])
+        closes = yf.download(list(night), period="5d", interval="1d", progress=False,
+                             group_by="ticker", threads=True)
+        for t, (last, ts) in night.items():
+            if now - ts.tz_convert(NY) > pd.Timedelta(minutes=90):
+                continue  # stale print
+            try:
+                base = float(closes[t]["Close"].dropna().iloc[-1])
+            except (KeyError, IndexError):
+                continue
+            gap = last / base - 1
+            need = MIN_GAP_MEGA if caps.get(t, 0) >= MEGA_CAP else MIN_GAP
+            if gap >= need:
+                hits.append(dict(ticker=t, base_close=round(base, 2), price=round(last, 2),
+                                 gap_pct=round(gap * 100, 1), rise_pct=0.0, sess_high=round(last, 2),
+                                 cap_b=round(caps.get(t, 0) / 1e9, 1)))
+        tickers = []
     for i in range(0, len(tickers), 200):
         for t, d in bars(tickers[i:i + 200]).items():
             reg = d.between_time("09:30", "15:59")
@@ -146,13 +191,15 @@ def scan(session, now):
                                  gap_pct=round(gap * 100, 1), rise_pct=round(rise * 100, 1),
                                  sess_high=round(float(sess["High"].max()), 2),
                                  cap_b=round(caps.get(t, 0) / 1e9, 1)))
-    # weekend: Friday after-hours or Monday pre-market
-    weekend = (session == "post" and now.weekday() == 4) or (session == "pre" and now.weekday() == 0)
+    # weekend: Friday after-hours, Sunday-night overnight, Monday pre-market
+    weekend = ((session == "post" and now.weekday() == 4) or (session == "pre" and now.weekday() == 0)
+               or (session == "night" and (now.weekday() == 6 or (now.weekday() == 0 and now.hour < 4))))
     # one alert per ticker per pending setup (not yet reported)
     open_tickers = {a["ticker"] for a in log if not a.get("open_done")}
     new = [h for h in sorted(hits, key=lambda h: -h["gap_pct"]) if h["ticker"] not in open_tickers]
     for h in new:
         h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
+        h["headline"] = headline(h["ticker"], now)
         log.append(h)
     if new:
         notify(fmt_alert(new, session, weekend, now))
@@ -160,17 +207,54 @@ def scan(session, now):
     print(f"{session} scan: {len(hits)} hits, {len(new)} new")
 
 
+def headline(ticker, when, hours=36):
+    """Most recent news title for the ticker published in the last `hours` before `when`."""
+    try:
+        items = yf.Ticker(ticker).news or []
+    except Exception:
+        return ""
+    best = None
+    for it in items:
+        c = it.get("content", it)
+        title = c.get("title") or ""
+        ts = c.get("pubDate") or c.get("displayTime") or it.get("providerPublishTime")
+        try:
+            ts = pd.Timestamp(ts, unit="s", tz="UTC") if isinstance(ts, (int, float)) else pd.Timestamp(ts)
+            if ts.tzinfo is None:
+                ts = ts.tz_localize("UTC")
+        except Exception:
+            continue
+        if title and when - pd.Timedelta(hours=hours) <= ts <= when + pd.Timedelta(minutes=5):
+            if best is None or ts > best[0]:
+                best = (ts, title)
+    return best[1] if best else ""
+
+
+def danger(h):
+    w = []
+    if h["gap_pct"] >= DANGER_GAP * 100:
+        w.append("⚠️ Very big jump. These were a coin flip in testing and can squeeze hard.")
+    if any(k in (h.get("headline") or "").lower() for k in TAKEOVER_WORDS):
+        w.append("⚠️ Takeover news. Buyout jumps usually do not fade.")
+    return w
+
+
 def fmt_alert(new, session, weekend, now):
     when = f"{now.tz_convert('Europe/Rome'):%a %H:%M} Rome"
     out = []
     for h in new:
-        out.append(f"🔔 {h['ticker']}{' · WEEKEND GAP' if weekend else ''}\n"
-                   f"Previous close: {h['base_close']:.2f}\n"
-                   f"Overnight price: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)\n"
-                   f"{when}\n"
-                   + ("Jumped well above Friday's close over the weekend. This is the weekend-gap setup, so watch whether it fades at the open."
-                      if weekend else
-                      "Trading well above its last close outside market hours. Watch whether it fades back toward that close at the open."))
+        lines = [f"🔔 {h['ticker']}{' · WEEKEND GAP' if weekend else ''}",
+                 f"Previous close: {h['base_close']:.2f}",
+                 f"Overnight price: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)",
+                 when]
+        hl = h.get("headline")
+        if hl:
+            lines.append("📰 " + (hl if len(hl) <= 90 else hl[:87] + "..."))
+        lines += danger(h)
+        lines.append("Jumped well above Friday's close over the weekend. This is the weekend-gap setup, so watch whether it fades at the open."
+                     if weekend else
+                     "Trading well above its last close outside market hours. Watch whether it fades back toward that close at the open.")
+        out.append("\n".join(lines))
     return "\n\n".join(out)
 
 
@@ -294,6 +378,7 @@ def replay(ticker, day):
              gap_pct=round((row["Close"] / base - 1) * 100, 1),
              rise_pct=round((row["Close"] / sess["Open"].iloc[0] - 1) * 100, 1),
              weekend=day.weekday() == 0, alert_time=(t + pd.Timedelta(minutes=5)).isoformat(timespec="minutes"))
+    a["headline"] = headline(ticker, t + pd.Timedelta(minutes=5), hours=96)
     a["result"] = outcome(a, d)
     notify("⏪ REPLAY " + str(day) + "\n\nALERT\n" + fmt_alert([a], "pre", a["weekend"], t + pd.Timedelta(minutes=5))
            + "\n\nREPORT\n" + fmt_result(a))
@@ -315,10 +400,17 @@ def main():
         summary(now)
     if "--report" in sys.argv:
         report(now, final=m >= 16 * 60 + 5)
+    if "--night" in sys.argv:
+        scan("night", now)
+        return
     if "--force" in sys.argv:
         scan("pre" if m < 16 * 60 else "post", now)
         return
-    if now.weekday() >= 5:
+    wd = now.weekday()
+    if (wd == 6 and m >= 20 * 60) or (wd <= 4 and m < 4 * 60 and wd != 0) or (wd == 0 and m < 4 * 60) or (wd <= 3 and m >= 20 * 60):
+        scan("night", now)   # Sun-Thu 20:00 to Mon-Fri 04:00 NY
+        return
+    if wd >= 5:
         return
     if 4 * 60 <= m < 9 * 60 + 30:
         scan("pre", now)

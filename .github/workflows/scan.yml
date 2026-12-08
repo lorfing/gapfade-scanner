@@ -3,11 +3,14 @@ on:
   schedule:
     # Times are UTC. scanner.py picks the job from New York time and skips
     # anything outside its windows, so both summer and winter time are covered.
-    - cron: "*/15 8-14 * * 1-5"   # pre-market scan, 04:00-09:30 NY
-    - cron: "45 15 * * 1-5"       # open report (~10:45 NY in winter)
+    # Set for New York winter time (EST, UTC-5). From Mar 8 2026-style DST shifts,
+    # move each hour one earlier. Kept lean to stay inside GitHub's free minutes.
+    - cron: "*/20 9-14 * * 1-5"   # pre-market scan, 04:00-09:30 NY
+    - cron: "45 15 * * 1-5"       # open report (~10:45 NY)
     - cron: "15 17 * * 1-5"       # open report backup
-    - cron: "*/30 20-23 * * 1-5"  # close report + after-hours scan, 16:00-20:00 NY
-    - cron: "*/30 0 * * 2-6"      # after-hours scan, late evening NY
+    - cron: "*/30 21-23 * * 1-5"  # close report + after-hours scan, 16:00-19:00 NY
+    - cron: "30 0 * * 2-6"        # after-hours scan, 19:30 NY
+    - cron: "0 2-8 * * 1-5"       # overnight scan (Alpaca), 21:00-03:00 NY
   workflow_dispatch:
     inputs:
       force:
@@ -24,6 +27,10 @@ on:
         default: false
       summary:
         description: "Send the test-period summary now"
+        type: boolean
+        default: false
+      night:
+        description: "Run the overnight (Alpaca) scan now"
         type: boolean
         default: false
       replay:
@@ -52,12 +59,15 @@ jobs:
           CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: >
           python scanner.py
           ${{ inputs.force && '--force' || '' }}
           ${{ inputs.test && '--test' || '' }}
           ${{ inputs.report && '--report' || '' }}
           ${{ inputs.summary && '--summary' || '' }}
+          ${{ inputs.night && '--night' || '' }}
           ${{ inputs.replay && format('--replay {0}', inputs.replay) || '' }}
       - name: Save alert log to the repo
         if: always()
