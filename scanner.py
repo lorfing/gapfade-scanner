@@ -493,11 +493,9 @@ def main():
 
 
 def in_window(now):
-    """True while something can happen: weekdays except 11:00-16:00 NY, and not Fri 20:00 - Sun 20:00."""
+    """Keep the loop alive Sun 20:00 to Fri 20:00 NY (GitHub's timer is too unreliable to restart it daily)."""
     wd, m = now.weekday(), now.hour * 60 + now.minute
-    if wd == 5 or (wd == 4 and m >= 20 * 60) or (wd == 6 and m < 20 * 60):
-        return False
-    return not (wd <= 4 and 11 * 60 <= m < 16 * 60)
+    return not (wd == 5 or (wd == 4 and m >= 20 * 60) or (wd == 6 and m < 20 * 60))
 
 
 def commit_log():
