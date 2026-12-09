@@ -431,5 +431,33 @@
   "alert_time": "2026-12-09T16:15-05:00",
   "headline": "",
   "news_grade": "D"
+ },
+ {
+  "ticker": "DIS",
+  "base_close": 133.15,
+  "price": 137.33,
+  "gap_pct": 3.1,
+  "rise_pct": 3.9,
+  "sess_high": 137.33,
+  "cap_b": 227.5,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-09T17:15-05:00",
+  "headline": "Analyst Upgrades Might Change The Case For Investing In Disney (DIS)",
+  "news_grade": "B"
+ },
+ {
+  "ticker": "AVGO",
+  "base_close": 316.41,
+  "price": 326.0,
+  "gap_pct": 3.0,
+  "rise_pct": 3.0,
+  "sess_high": 326.0,
+  "cap_b": 1510.2,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-09T17:15-05:00",
+  "headline": "Dow Jones Futures: Nvidia Files 10-Q, Broadcom Earnings Strong After Stocks Erase Fed Losses",
+  "news_grade": "A"
  }
 ]
