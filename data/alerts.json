@@ -193,5 +193,33 @@
   "alert_time": "2026-12-09T08:45-05:00",
   "headline": "Should You Buy Robinhood Stock After Its Fall?",
   "news_grade": "C"
+ },
+ {
+  "ticker": "AAON",
+  "base_close": 86.44,
+  "price": 90.85,
+  "gap_pct": 5.1,
+  "rise_pct": 1.0,
+  "sess_high": 90.85,
+  "cap_b": 7.1,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-09T09:00-05:00",
+  "headline": "Can Modexus' $400M Hyperscaler Deal Drive Further Growth?",
+  "news_grade": "C"
+ },
+ {
+  "ticker": "CVE",
+  "base_close": 28.02,
+  "price": 29.07,
+  "gap_pct": 3.7,
+  "rise_pct": 3.1,
+  "sess_high": 29.07,
+  "cap_b": 51.5,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-09T09:00-05:00",
+  "headline": "Zacks.com featured highlights include Kohl's, Murphy, HF Sinclair, Cenovus and KeyCorp",
+  "news_grade": "C"
  }
 ]
