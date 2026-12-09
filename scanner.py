@@ -236,6 +236,30 @@ def headline(ticker, when, hours=36):
     return best[1] if best else ""
 
 
+GRADE_A = ("fda approv", "approval", "acquire", "acquisition", "buyout", "takeover", "merger", "to be bought",
+           "agrees to buy", "raises guidance", "raised guidance", "raises outlook", "record revenue", "blowout",
+           "pentagon", "department of defense", " nsa ", "government contract", "billion contract", "billion deal",
+           "nvidia", "openai", "microsoft", "apple", "amazon", "google", "s&p 500", "breakthrough", "phase 3")
+GRADE_B = ("earnings", "results", "revenue", "beats", "beat ", "guidance", "upgrade", "price target", "contract",
+           "partnership", "partners", "launch", "deal", "agreement", "wins", "awarded", "quarter", "q1", "q2", "q3", "q4",
+           "jumps", "soars", "surges", "spikes", "rallies")
+GENERIC = ("?", "should you", "stocks to", " picks", "is it time", "here's why", "3 ", "2 ", "top ", "best ", "worst ")
+
+
+def news_grade(ticker, title):
+    """A = major company-specific catalyst, B = clear company news, C = loose/sector story, D = no news."""
+    if not title:
+        return "D"
+    t = title.lower()
+    if any(g in t for g in GENERIC) and not any(a in t for a in GRADE_A[:12]):
+        return "C"
+    if any(a in t for a in GRADE_A):
+        return "A"
+    if any(b in t for b in GRADE_B):
+        return "B"
+    return "C"
+
+
 def danger(h):
     w = []
     if h["gap_pct"] >= DANGER_GAP * 100:
@@ -249,12 +273,15 @@ def fmt_alert(new, session, weekend, now):
     when = f"{now.tz_convert('Europe/Rome'):%a %H:%M} Rome"
     out = []
     for h in new:
-        lines = [f"🔔 {h['ticker']}{' · WEEKEND GAP' if weekend else ''}",
+        grade = news_grade(h["ticker"], h.get("headline"))
+        h["news_grade"] = grade
+        lines = (["🗓 WEEKEND SCAN"] if weekend else []) + [f"🔔 {h['ticker']} · News {grade}",
                  f"Previous close: {h['base_close']:.2f}",
                  f"Overnight price: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)",
                  when]
         hl = h.get("headline")
-        lines.append("📰 " + (hl if len(hl) <= 90 else hl[:87] + "...") if hl else "📰 No news found")
+        if hl:
+            lines.append("📰 " + (hl if len(hl) <= 90 else hl[:87] + "..."))
         lines += danger(h)
         lines.append("Jumped well above Friday's close over the weekend. This is the weekend-gap setup, so watch whether it fades at the open."
                      if weekend else
@@ -363,6 +390,7 @@ def summary(now):
              f"Weekday gaps, alert->open: {stats([a for a in log if not a.get('weekend')], 'short_open_pct')}",
              f"With news, alert->open: {stats([a for a in log if a.get('headline')], 'short_open_pct')}",
              f"No news, alert->open: {stats([a for a in log if not a.get('headline')], 'short_open_pct')}",
+             *[f"News {g}, alert->open: {stats([a for a in log if a.get('news_grade') == g], 'short_open_pct')}" for g in "ABCD"],
              "Before costs, spreads and borrow fees. Not advice."]
     notify("\n".join(lines))
 
