@@ -417,6 +417,54 @@ def main():
     if "--force" in sys.argv:
         scan("pre" if m < 16 * 60 else "post", now)
         return
+    if "--loop" in sys.argv:
+        loop()
+        return
+    cycle(now)
+
+
+def in_window(now):
+    """True while something can happen: weekdays except 11:00-16:00 NY, and not Fri 20:00 - Sun 20:00."""
+    wd, m = now.weekday(), now.hour * 60 + now.minute
+    if wd == 5 or (wd == 4 and m >= 20 * 60) or (wd == 6 and m < 20 * 60):
+        return False
+    return not (wd <= 4 and 11 * 60 <= m < 16 * 60)
+
+
+def commit_log():
+    import subprocess
+    run = lambda *a: subprocess.run(["git", *a], cwd=HERE, capture_output=True, text=True)
+    run("add", "data")
+    if run("diff", "--cached", "--quiet").returncode:
+        run("commit", "-m", "Update alert log")
+        run("pull", "--rebase", "-q")
+        print("push:", run("push", "-q").returncode)
+
+
+def loop(max_minutes=345):
+    """Run a cycle every 15 minutes for up to ~5h45m (GitHub's job limit is 6h)."""
+    start = pd.Timestamp.now(tz=NY)
+    while True:
+        now = pd.Timestamp.now(tz=NY)
+        if not in_window(now) or (now - start).total_seconds() > max_minutes * 60:
+            break
+        try:
+            cycle(now)
+        except Exception as e:
+            print("cycle error:", repr(e))
+        commit_log()
+        nxt = (now.floor("15min") + pd.Timedelta(minutes=15))
+        time.sleep(max(30, (nxt - pd.Timestamp.now(tz=NY)).total_seconds() + 20))
+    still = in_window(pd.Timestamp.now(tz=NY))
+    print("loop end; chain:", still)
+    out = os.getenv("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a") as f:
+            f.write(f"chain={'true' if still else 'false'}\n")
+
+
+def cycle(now):
+    m = now.hour * 60 + now.minute
     wd = now.weekday()
     if (wd == 6 and m >= 20 * 60) or (wd <= 4 and m < 4 * 60 and wd != 0) or (wd == 0 and m < 4 * 60) or (wd <= 3 and m >= 20 * 60):
         scan("night", now)   # Sun-Thu 20:00 to Mon-Fri 04:00 NY
