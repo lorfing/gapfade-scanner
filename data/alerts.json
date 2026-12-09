@@ -60,7 +60,16 @@
   "session": "post",
   "weekend": false,
   "alert_time": "2026-12-08T19:33-05:00",
-  "headline": "Samsung to acquire Modexus Solutions in $14.5 billion cash deal for AI cooling"
+  "headline": "Samsung to acquire Modexus Solutions in $14.5 billion cash deal for AI cooling",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 253.05,
+   "p1030": 252.03,
+   "high_before_open": 254.0,
+   "short_open_pct": -0.15,
+   "short_p1030_pct": 0.26
+  },
+  "open_done": true
  },
  {
   "ticker": "AVAV",
@@ -73,7 +82,16 @@
   "session": "post",
   "weekend": false,
   "alert_time": "2026-12-08T19:33-05:00",
-  "headline": "AeroVironment Inc (AVAV) (Q2 2027) Earnings Call Highlights: Record Revenue, $2 Billion Backlog ..."
+  "headline": "AeroVironment Inc (AVAV) (Q2 2027) Earnings Call Highlights: Record Revenue, $2 Billion Backlog ...",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 123.02,
+   "p1030": 135.53,
+   "high_before_open": 124.75,
+   "short_open_pct": -2.03,
+   "short_p1030_pct": -12.41
+  },
+  "open_done": true
  },
  {
   "ticker": "NAVN",
@@ -86,7 +104,16 @@
   "session": "post",
   "weekend": false,
   "alert_time": "2026-12-08T19:33-05:00",
-  "headline": "Navan Inc (NAVN) Q3 2027 Earnings Call Highlights: Revenue Surges 40% as First GAAP Profit ..."
+  "headline": "Navan Inc (NAVN) Q3 2027 Earnings Call Highlights: Revenue Surges 40% as First GAAP Profit ...",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 33.0,
+   "p1030": 34.49,
+   "high_before_open": 34.75,
+   "short_open_pct": -2.61,
+   "short_p1030_pct": -7.25
+  },
+  "open_done": true
  },
  {
   "ticker": "SNPS",
@@ -99,7 +126,16 @@
   "session": "post",
   "weekend": false,
   "alert_time": "2026-12-08T19:33-05:00",
-  "headline": "Synopsys Inc (SNPS) (Q4 2026) Earnings Call Highlights: Record $14 Billion Backlog and 39% ..."
+  "headline": "Synopsys Inc (SNPS) (Q4 2026) Earnings Call Highlights: Record $14 Billion Backlog and 39% ...",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 450.91,
+   "p1030": 445.36,
+   "high_before_open": 457.04,
+   "short_open_pct": -0.65,
+   "short_p1030_pct": 0.59
+  },
+  "open_done": true
  },
  {
   "ticker": "APP",
@@ -112,7 +148,16 @@
   "session": "night",
   "weekend": false,
   "alert_time": "2026-12-08T20:28-05:00",
-  "headline": "Stifel\u2019s $550 Target Says AppLovin\u2019s Selloff Went Too Far. A Short Seller Disagrees"
+  "headline": "Stifel\u2019s $550 Target Says AppLovin\u2019s Selloff Went Too Far. A Short Seller Disagrees",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 437.95,
+   "p1030": 432.91,
+   "high_before_open": 438.39,
+   "short_open_pct": -2.17,
+   "short_p1030_pct": -0.99
+  },
+  "open_done": true
  },
  {
   "ticker": "SPCX",
@@ -125,7 +170,16 @@
   "session": "night",
   "weekend": false,
   "alert_time": "2026-12-08T20:28-05:00",
-  "headline": "AST SpaceMobile can't get enough rockets, so it's building one"
+  "headline": "AST SpaceMobile can't get enough rockets, so it's building one",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 132.77,
+   "p1030": 138.14,
+   "high_before_open": 135.46,
+   "short_open_pct": 1.01,
+   "short_p1030_pct": -3.0
+  },
+  "open_done": true
  },
  {
   "ticker": "CRWD",
@@ -138,7 +192,16 @@
   "session": "night",
   "weekend": false,
   "alert_time": "2026-12-08T20:28-05:00",
-  "headline": "Michael Burry Follows Through On His Plan To Short PANW, CRWD Amid Cybersecurity Rally, While Going Long On Retail Plays"
+  "headline": "Michael Burry Follows Through On His Plan To Short PANW, CRWD Amid Cybersecurity Rally, While Going Long On Retail Plays",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 247.88,
+   "p1030": 247.01,
+   "high_before_open": 254.57,
+   "short_open_pct": 2.63,
+   "short_p1030_pct": 2.97
+  },
+  "open_done": true
  },
  {
   "ticker": "CHWY",
@@ -151,7 +214,16 @@
   "session": "pre",
   "weekend": false,
   "alert_time": "2026-12-09T07:39-05:00",
-  "headline": "Chewy: Fiscal Q3 Earnings Snapshot"
+  "headline": "Chewy: Fiscal Q3 Earnings Snapshot",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 25.22,
+   "p1030": 26.03,
+   "high_before_open": 24.75,
+   "short_open_pct": -10.03,
+   "short_p1030_pct": -13.57
+  },
+  "open_done": true
  },
  {
   "ticker": "NU",
@@ -164,7 +236,16 @@
   "session": "pre",
   "weekend": false,
   "alert_time": "2026-12-09T07:39-05:00",
-  "headline": "NU Stock Rises Overnight: Nu Holdings Announces Share Repurchase Program Of Up To $2B"
+  "headline": "NU Stock Rises Overnight: Nu Holdings Announces Share Repurchase Program Of Up To $2B",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 12.6,
+   "p1030": 12.9,
+   "high_before_open": 12.56,
+   "short_open_pct": -1.2,
+   "short_p1030_pct": -3.61
+  },
+  "open_done": true
  },
  {
   "ticker": "MSTR",
@@ -178,7 +259,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T08:00-05:00",
   "headline": "Strategy (MSTR) Stock May Be Undervalued As Quantum Security Fears Bite",
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 67.62,
+   "p1030": 70.04,
+   "high_before_open": 68.33,
+   "short_open_pct": 0.12,
+   "short_p1030_pct": -3.46
+  },
+  "open_done": true
  },
  {
   "ticker": "HOOD",
@@ -192,7 +282,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T08:45-05:00",
   "headline": "Should You Buy Robinhood Stock After Its Fall?",
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 70.98,
+   "p1030": 72.56,
+   "high_before_open": 71.74,
+   "short_open_pct": 0.59,
+   "short_p1030_pct": -1.62
+  },
+  "open_done": true
  },
  {
   "ticker": "AAON",
@@ -206,7 +305,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T09:00-05:00",
   "headline": "Can Modexus' $400M Hyperscaler Deal Drive Further Growth?",
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 89.38,
+   "p1030": 89.9,
+   "high_before_open": 90.85,
+   "short_open_pct": 1.62,
+   "short_p1030_pct": 1.05
+  },
+  "open_done": true
  },
  {
   "ticker": "CVE",
@@ -220,7 +328,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T09:00-05:00",
   "headline": "Zacks.com featured highlights include Kohl's, Murphy, HF Sinclair, Cenovus and KeyCorp",
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 28.02,
+   "p1030": 28.13,
+   "high_before_open": 29.07,
+   "short_open_pct": 3.61,
+   "short_p1030_pct": 3.23
+  },
+  "open_done": true
  },
  {
   "ticker": "CRCL",
@@ -234,6 +351,15 @@
   "weekend": false,
   "alert_time": "2026-12-09T09:15-05:00",
   "headline": "Cathie Wood's Ark Keeps Buying Crypto Stocks \u2014 Adds Coinbase, Robinhood, Circle Again",
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-09",
+   "open": 48.77,
+   "p1030": 51.12,
+   "high_before_open": 48.82,
+   "short_open_pct": 0.1,
+   "short_p1030_pct": -4.71
+  },
+  "open_done": true
  }
 ]
