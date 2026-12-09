@@ -165,5 +165,19 @@
   "weekend": false,
   "alert_time": "2026-12-09T07:39-05:00",
   "headline": "NU Stock Rises Overnight: Nu Holdings Announces Share Repurchase Program Of Up To $2B"
+ },
+ {
+  "ticker": "MSTR",
+  "base_close": 64.39,
+  "price": 67.7,
+  "gap_pct": 5.1,
+  "rise_pct": 3.0,
+  "sess_high": 67.95,
+  "cap_b": 27.7,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-09T08:00-05:00",
+  "headline": "Strategy (MSTR) Stock May Be Undervalued As Quantum Security Fears Bite",
+  "news_grade": "C"
  }
 ]
