@@ -100,5 +100,44 @@
   "weekend": false,
   "alert_time": "2026-12-08T19:33-05:00",
   "headline": "Synopsys Inc (SNPS) (Q4 2026) Earnings Call Highlights: Record $14 Billion Backlog and 39% ..."
+ },
+ {
+  "ticker": "APP",
+  "base_close": 389.04,
+  "price": 428.65,
+  "gap_pct": 10.2,
+  "rise_pct": 0.0,
+  "sess_high": 428.65,
+  "cap_b": 143.6,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-08T20:28-05:00",
+  "headline": "Stifel\u2019s $550 Target Says AppLovin\u2019s Selloff Went Too Far. A Short Seller Disagrees"
+ },
+ {
+  "ticker": "SPCX",
+  "base_close": 128.2,
+  "price": 134.12,
+  "gap_pct": 4.6,
+  "rise_pct": 0.0,
+  "sess_high": 134.12,
+  "cap_b": 1835.1,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-08T20:28-05:00",
+  "headline": "AST SpaceMobile can't get enough rockets, so it's building one"
+ },
+ {
+  "ticker": "CRWD",
+  "base_close": 245.47,
+  "price": 254.57,
+  "gap_pct": 3.7,
+  "rise_pct": 0.0,
+  "sess_high": 254.57,
+  "cap_b": 265.1,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-08T20:28-05:00",
+  "headline": "Michael Burry Follows Through On His Plan To Short PANW, CRWD Amid Cybersecurity Rally, While Going Long On Retail Plays"
  }
 ]
