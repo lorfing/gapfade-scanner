@@ -9,7 +9,20 @@
   "cap_b": 13.5,
   "session": "pre",
   "weekend": false,
-  "alert_time": "2026-12-08T08:39-05:00"
+  "alert_time": "2026-12-08T08:39-05:00",
+  "result": {
+   "trade_day": "2026-12-08",
+   "open": 25.35,
+   "p1030": 26.12,
+   "high_before_open": 25.66,
+   "close": 26.17,
+   "day_high": 26.93,
+   "short_open_pct": -1.44,
+   "short_p1030_pct": -4.52,
+   "short_close_pct": -4.72
+  },
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "CMCSA",
@@ -21,6 +34,71 @@
   "cap_b": 89.3,
   "session": "pre",
   "weekend": false,
-  "alert_time": "2026-12-08T08:39-05:00"
+  "alert_time": "2026-12-08T08:39-05:00",
+  "result": {
+   "trade_day": "2026-12-08",
+   "open": 26.23,
+   "p1030": 26.89,
+   "high_before_open": 26.22,
+   "close": 27.32,
+   "day_high": 27.42,
+   "short_open_pct": -0.88,
+   "short_p1030_pct": -3.42,
+   "short_close_pct": -5.08
+  },
+  "open_done": true,
+  "close_done": true
+ },
+ {
+  "ticker": "MOD",
+  "base_close": 204.58,
+  "price": 252.68,
+  "gap_pct": 23.5,
+  "rise_pct": 23.5,
+  "sess_high": 259.05,
+  "cap_b": 10.9,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-08T19:33-05:00",
+  "headline": "Samsung to acquire Modexus Solutions in $14.5 billion cash deal for AI cooling"
+ },
+ {
+  "ticker": "AVAV",
+  "base_close": 104.67,
+  "price": 120.57,
+  "gap_pct": 15.2,
+  "rise_pct": 15.2,
+  "sess_high": 121.52,
+  "cap_b": 5.3,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-08T19:33-05:00",
+  "headline": "AeroVironment Inc (AVAV) (Q2 2027) Earnings Call Highlights: Record Revenue, $2 Billion Backlog ..."
+ },
+ {
+  "ticker": "NAVN",
+  "base_close": 28.74,
+  "price": 32.16,
+  "gap_pct": 11.9,
+  "rise_pct": 11.8,
+  "sess_high": 33.21,
+  "cap_b": 7.5,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-08T19:33-05:00",
+  "headline": "Navan Inc (NAVN) Q3 2027 Earnings Call Highlights: Revenue Surges 40% as First GAAP Profit ..."
+ },
+ {
+  "ticker": "SNPS",
+  "base_close": 420.24,
+  "price": 448.0,
+  "gap_pct": 6.6,
+  "rise_pct": 6.5,
+  "sess_high": 459.88,
+  "cap_b": 80.5,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-08T19:33-05:00",
+  "headline": "Synopsys Inc (SNPS) (Q4 2026) Earnings Call Highlights: Record $14 Billion Backlog and 39% ..."
  }
 ]
