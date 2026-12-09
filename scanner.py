@@ -419,6 +419,47 @@ def replay(ticker, day):
            + "\n\nREPORT\n" + fmt_result(a))
 
 
+def write_review(now):
+    """Save a per-day review and a running scoreboard under reviews/ (no messages)."""
+    log = [a for a in load_log() if a.get("close_done") and "result" in a]
+    if not log:
+        return
+    out = HERE / "reviews"
+    out.mkdir(exist_ok=True)
+    def row(a):
+        o = a["result"]
+        return (f"| {a['ticker']} | {'weekend' if a.get('weekend') else 'weekday'} | {a.get('news_grade', '?')} "
+                f"| {a['base_close']:.2f} | {a['price']:.2f} | +{a['gap_pct']:.1f}% | {o['open']:.2f} "
+                f"| {o['short_open_pct']:+.1f}% | {o.get('short_close_pct', 0):+.1f}% "
+                f"| {'yes' if o['short_open_pct'] > 0 else 'no'} | {(a.get('headline') or '')[:70].replace('|', '/')} |")
+    head = ("| Ticker | Type | News | Prev close | Alert price | Gap | Open | Short to open | Short to close | Worked | Headline |\n"
+            "|---|---|---|---|---|---|---|---|---|---|---|")
+    days = sorted({a["result"]["trade_day"] for a in log})
+    for d in days:
+        rows = [a for a in log if a["result"]["trade_day"] == d]
+        (out / f"{d}.md").write_text(f"# Review {d}\n\nShort from the alert price, before costs.\n\n{head}\n"
+                                     + "\n".join(row(a) for a in rows) + "\n")
+    def line(name, rows):
+        v = [r["result"]["short_open_pct"] for r in rows]
+        c = [r["result"]["short_close_pct"] for r in rows if "short_close_pct" in r["result"]]
+        if not v:
+            return f"| {name} | 0 | | | |"
+        return (f"| {name} | {len(v)} | {100 * sum(x > 0 for x in v) / len(v):.0f}% "
+                f"| {sum(v) / len(v):+.2f}% | {sum(c) / len(c) if c else 0:+.2f}% |")
+    test = [a for a in log if TEST_START <= a["result"]["trade_day"] <= TEST_END]
+    groups = [("All", test), ("Weekend", [a for a in test if a.get("weekend")]),
+              ("Weekday", [a for a in test if not a.get("weekend")])]
+    groups += [(f"News {g}", [a for a in test if a.get("news_grade") == g]) for g in "ABCD"]
+    groups += [("Gap under 10%", [a for a in test if a["gap_pct"] < 10]),
+               ("Gap 10-20%", [a for a in test if 10 <= a["gap_pct"] < 20]),
+               ("Gap 20%+", [a for a in test if a["gap_pct"] >= 20])]
+    (out / "scoreboard.md").write_text(
+        f"# Scoreboard {TEST_START} to {TEST_END}\n\nUpdated {now:%Y-%m-%d %H:%M} NY. Short from the alert price, before costs.\n\n"
+        "| Group | Trades | Worked at open | Avg short to open | Avg short to close |\n|---|---|---|---|---|\n"
+        + "\n".join(line(n, r) for n, r in groups)
+        + "\n\nDaily files: " + ", ".join(f"[{d}]({d}.md)" for d in days) + "\n")
+
+
 def main():
     load_env()
     if "--replay" in sys.argv:
@@ -462,7 +503,7 @@ def in_window(now):
 def commit_log():
     import subprocess
     run = lambda *a: subprocess.run(["git", *a], cwd=HERE, capture_output=True, text=True)
-    run("add", "data")
+    run("add", "data", "reviews")
     if run("diff", "--cached", "--quiet").returncode:
         run("commit", "-m", "Update alert log")
         run("pull", "--rebase", "-q")
@@ -506,13 +547,7 @@ def cycle(now):
     elif 16 * 60 + 5 <= m < 20 * 60:
         if True:
             report(now, final=True)
-            st = json.loads(STATE.read_text()) if STATE.exists() else {}
-            in_test = TEST_START <= str(now.date()) <= (date.fromisoformat(TEST_END) + timedelta(days=3)).isoformat()
-            if now.weekday() == 4 and in_test and st.get("summary") != str(now.date()):
-                summary(now)
-                st["summary"] = str(now.date())
-                STATE.parent.mkdir(exist_ok=True)
-                STATE.write_text(json.dumps(st))
+            write_review(now)
         scan("post", now)
     else:
         print("Outside scan/report windows; nothing to do.")

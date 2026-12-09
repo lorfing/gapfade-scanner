@@ -78,7 +78,7 @@ jobs:
       - name: Save alert log to the repo
         if: always()
         run: |
-          git add data/ 2>/dev/null || true
+          git add data/ reviews/ 2>/dev/null || true
           git diff --cached --quiet || (git commit -m "Update alert log" && git pull --rebase -q && git push -q)
       - name: Re-launch the loop before the 6h limit
         if: steps.run.outputs.chain == 'true'
