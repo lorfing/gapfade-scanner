@@ -459,5 +459,33 @@
   "alert_time": "2026-12-09T17:15-05:00",
   "headline": "Dow Jones Futures: Nvidia Files 10-Q, Broadcom Earnings Strong After Stocks Erase Fed Losses",
   "news_grade": "A"
+ },
+ {
+  "ticker": "LITE",
+  "base_close": 582.9,
+  "price": 602.0,
+  "gap_pct": 3.3,
+  "rise_pct": 3.3,
+  "sess_high": 603.0,
+  "cap_b": 52.8,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-09T17:45-05:00",
+  "headline": "Marvell CEO Bets on $40 EPS Payday With $115 Billion Lumentum Mega Deal",
+  "news_grade": "B"
+ },
+ {
+  "ticker": "ASX",
+  "base_close": 32.96,
+  "price": 34.0,
+  "gap_pct": 3.2,
+  "rise_pct": 3.1,
+  "sess_high": 34.0,
+  "cap_b": 72.8,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-09T17:45-05:00",
+  "headline": "Can ASX's CPO Ramp Up Fuel Its Next Phase of AI Packaging Growth?",
+  "news_grade": "C"
  }
 ]
