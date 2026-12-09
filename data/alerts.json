@@ -487,5 +487,19 @@
   "alert_time": "2026-12-09T17:45-05:00",
   "headline": "Can ASX's CPO Ramp Up Fuel Its Next Phase of AI Packaging Growth?",
   "news_grade": "C"
+ },
+ {
+  "ticker": "BE",
+  "base_close": 193.51,
+  "price": 200.0,
+  "gap_pct": 3.4,
+  "rise_pct": 3.3,
+  "sess_high": 200.99,
+  "cap_b": 57.2,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-09T18:00-05:00",
+  "headline": "Bloom Energy (BE) Stock Could Be Reasonable Given Its Cash Flow Outlook",
+  "news_grade": "C"
  }
 ]
