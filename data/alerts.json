@@ -221,5 +221,19 @@
   "alert_time": "2026-12-09T09:00-05:00",
   "headline": "Zacks.com featured highlights include Kohl's, Murphy, HF Sinclair, Cenovus and KeyCorp",
   "news_grade": "C"
+ },
+ {
+  "ticker": "CRCL",
+  "base_close": 46.4,
+  "price": 48.82,
+  "gap_pct": 5.2,
+  "rise_pct": 3.6,
+  "sess_high": 48.92,
+  "cap_b": 11.9,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-09T09:15-05:00",
+  "headline": "Cathie Wood's Ark Keeps Buying Crypto Stocks \u2014 Adds Coinbase, Robinhood, Circle Again",
+  "news_grade": "C"
  }
 ]
