@@ -255,13 +255,20 @@ def scan(session, now):
     for h in new:
         h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
         h["headline"] = headline(h["ticker"], now)
-        h["avg_volume"] = int(AVG_VOL.get(h["ticker"], 0))
+        try:
+            h["volume"], h["avg_volume"] = session_volume(h["ticker"], session, now)
+            h["volume_feed"] = "overnight" if session == "night" else "IEX"
+        except Exception as e:
+            print("volume:", repr(e))
         h["runup_pct"] = prior_runup(h["ticker"], h["base_close"])
         log.append(h)
     if new:
         notify(fmt_alert(new, session, weekend, now))
         save_log(log)
     print(f"{session} scan: {len(hits)} hits, {len(new)} new")
+
+
+NAMED = {}
 
 
 def headline(ticker, when, hours=36):
@@ -288,12 +295,14 @@ def headline(ticker, when, hours=36):
             rank = (any(k in title.lower() for k in keys), ts)   # about this company first, then newest
             if best is None or rank > best[0]:
                 best = (rank, title)
+    NAMED[ticker] = bool(best and best[0][0])
     return best[1] if best else ""
 
 
 GRADE_A = ("fda approv", "approval", "acquire", "acquisition", "buyout", "takeover", "merger", "to be bought",
            "agrees to buy", "raises guidance", "raised guidance", "raises outlook", "record revenue", "blowout",
-           "pentagon", "department of defense", " nsa ", "government contract", "billion contract", "billion deal",
+           "pentagon", "department of defense", " nsa ", "nsa ", "white house", "federal", "government",
+           "quantum", "post-quantum", "national security", "executive order", "tariff", "ban", "government contract", "billion contract", "billion deal",
            "nvidia", "openai", "microsoft", "apple", "amazon", "google", "s&p 500", "breakthrough", "phase 3")
 GRADE_B = ("earnings", "results", "revenue", "beats", "beat ", "guidance", "upgrade", "price target", "contract",
            "partnership", "partners", "launch", "deal", "agreement", "wins", "awarded", "quarter", "q1", "q2", "q3", "q4",
@@ -309,10 +318,39 @@ def news_grade(ticker, title):
     if any(g in t for g in GENERIC) and not any(a in t for a in GRADE_A[:12]):
         return "C"
     if any(a in t for a in GRADE_A):
-        return "A"
+        return "A" if NAMED.get(ticker, True) else "B"   # big theme, but the story isn't about this company
     if any(b in t for b in GRADE_B):
         return "B"
     return "C"
+
+
+def alpaca_get(path, **params):
+    key, sec = os.getenv("ALPACA_KEY_ID"), os.getenv("ALPACA_SECRET_KEY")
+    if not key:
+        return {}
+    r = requests.get("https://data.alpaca.markets" + path, params=params, timeout=30,
+                     headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec})
+    return r.json() if r.status_code == 200 else {}
+
+
+def session_volume(ticker, session, now):
+    """(volume this session, average daily volume) on the same feed so the ratio is fair.
+    Yahoo reports no pre/after-hours volume, so this uses Alpaca: IEX for pre/after-hours,
+    the overnight feed for 20:00-04:00."""
+    if session == "night":
+        start = now.normalize() + pd.Timedelta(hours=20) if now.hour >= 20 else now.normalize() - pd.Timedelta(hours=4)
+        feed = "overnight"
+    elif session == "pre":
+        start, feed = now.normalize() + pd.Timedelta(hours=4), "iex"
+    else:
+        start, feed = now.normalize() + pd.Timedelta(hours=16), "iex"
+    bars5 = alpaca_get("/v2/stocks/bars", symbols=ticker, timeframe="5Min", feed=feed, limit=1000,
+                       start=start.tz_convert("UTC").isoformat(), end=now.tz_convert("UTC").isoformat())
+    vol = sum(b.get("v", 0) for b in (bars5.get("bars") or {}).get(ticker, []))
+    day = alpaca_get("/v2/stocks/bars", symbols=ticker, timeframe="1Day", feed="iex", limit=30,
+                     start=(now - pd.Timedelta(days=45)).tz_convert("UTC").isoformat())
+    dv = [b.get("v", 0) for b in (day.get("bars") or {}).get(ticker, [])][-20:]
+    return int(vol), int(sum(dv) / len(dv)) if dv else 0
 
 
 def prior_runup(ticker, base_close, days=5):
@@ -336,12 +374,12 @@ def fmt_vol(v):
 def extra_lines(h):
     out = []
     v, avg = h.get("volume") or 0, h.get("avg_volume") or 0
-    if v and avg:
+    if v and avg and h.get("volume_feed") == "IEX":
         share = v / avg * 100
         word = "thin" if share < 2 else "normal" if share < 10 else "heavy"
         out.append(f"Volume: {fmt_vol(v)} · {word} ({share:.0f}% of a normal day)")
     elif v:
-        out.append(f"Volume: {fmt_vol(v)}")
+        out.append(f"Volume: {fmt_vol(v)} traded overnight")
     r = h.get("runup_pct")
     if r is not None:
         out.append(f"Prior 5 days: {r:+.1f}%" + (" · already ran up" if r >= 10 else ""))
@@ -361,7 +399,7 @@ def fmt_alert(new, session, weekend, now):
     when = f"{now.tz_convert('Europe/Rome'):%a %H:%M} Rome"
     out = []
     for h in new:
-        grade = news_grade(h["ticker"], h.get("headline"))
+        grade = h.get("news_grade_override") or news_grade(h["ticker"], h.get("headline"))
         h["news_grade"] = grade
         lines = (["🗓 WEEKEND SCAN"] if weekend else []) + [f"🔔 {h['ticker']} · News {grade}",
                  f"Previous close: {h['base_close']:.2f}",
@@ -503,11 +541,13 @@ def replay(ticker, day):
              rise_pct=round((row["Close"] / sess["Open"].iloc[0] - 1) * 100, 1),
              weekend=day.weekday() == 0, alert_time=(t + pd.Timedelta(minutes=5)).isoformat(timespec="minutes"))
     a["headline"] = headline(ticker, t + pd.Timedelta(minutes=5), hours=96)
-    a["volume"] = int(sess[sess.index <= t]["Volume"].fillna(0).sum())
+    if not a["headline"]:
+        a["news_grade_override"] = "? (old date, news not available)"
     try:
-        a["avg_volume"] = int(yf.Ticker(ticker).fast_info.get("threeMonthAverageVolume") or 0)
+        a["volume"], a["avg_volume"] = session_volume(ticker, "pre", t + pd.Timedelta(minutes=5))
+        a["volume_feed"] = "IEX"
     except Exception:
-        a["avg_volume"] = 0
+        pass
     a["runup_pct"] = prior_runup(ticker, base)
     a["result"] = outcome(a, d)
     notify("⏪ REPLAY " + str(day) + "\n\nALERT\n" + fmt_alert([a], "pre", a["weekend"], t + pd.Timedelta(minutes=5))
