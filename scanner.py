@@ -582,6 +582,10 @@ def main():
             b = bars([t])[t]
             r = b.between_time("09:30", "15:59")
             print("5m-reg-last-per-day", t, r.groupby(r.index.date)["Close"].last().round(2).to_dict())
+            pre = b.between_time("04:00", "09:29")
+            print("pre-volume-per-day", t, pre.groupby(pre.index.date)["Volume"].sum().to_dict())
+            post = b.between_time("16:00", "19:59")
+            print("post-volume-per-day", t, post.groupby(post.index.date)["Volume"].sum().to_dict())
         return
     if "--headline" in sys.argv:
         for t in sys.argv[sys.argv.index("--headline") + 1].split(","):
