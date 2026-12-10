@@ -675,5 +675,41 @@
   "alert_time": "2026-12-10T08:00-05:00",
   "headline": "STB slates January environmental review meetings for Union Pacific-Norfolk Southern rail merger",
   "news_grade": "A"
+ },
+ {
+  "ticker": "GKOS",
+  "base_close": 250.84,
+  "price": 265.0,
+  "gap_pct": 5.6,
+  "rise_pct": 5.8,
+  "sess_high": 265.0,
+  "cap_b": 14.9,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-10T09:00-05:00",
+  "headline": "Beta Bionics Initiates Pivotal Study of Fully Closed-Loop iLet System",
+  "avg_volume": 61759,
+  "volume_feed": "IEX",
+  "runup_pct": -5.5,
+  "news_grade": "C"
+ },
+ {
+  "ticker": "HUM",
+  "base_close": 424.07,
+  "price": 439.48,
+  "gap_pct": 3.6,
+  "rise_pct": 4.2,
+  "sess_high": 439.48,
+  "cap_b": 50.9,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-10T09:00-05:00",
+  "headline": "Humana Rallies 64.4% YTD: Is It Too Late to Buy the Stock Now?",
+  "avg_volume": 118183,
+  "volume_feed": "IEX",
+  "runup_pct": -1.9,
+  "news_grade": "C"
  }
 ]
