@@ -33,6 +33,10 @@ on:
         description: "Run the overnight (Alpaca) scan now"
         type: boolean
         default: false
+      fixlog:
+        description: "Re-check past overnight alerts against the right close"
+        type: boolean
+        default: false
       closes:
         description: "Debug: print recent closes for tickers"
         type: string
@@ -80,6 +84,7 @@ jobs:
           ${{ inputs.night && '--night' || '' }}
           ${{ inputs.replay && format('--replay {0}', inputs.replay) || '' }}
           ${{ inputs.closes && format('--closes {0}', inputs.closes) || '' }}
+          ${{ inputs.fixlog && '--fixlog' || '' }}
       - name: Save alert log to the repo
         if: always()
         run: |
