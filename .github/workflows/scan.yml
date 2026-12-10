@@ -33,6 +33,10 @@ on:
         description: "Run the overnight (Alpaca) scan now"
         type: boolean
         default: false
+      closes:
+        description: "Debug: print recent closes for tickers"
+        type: string
+        default: ""
       replay:
         description: "Replay past days, e.g. PANW:2026-12-07,PANW:2026-12-03"
         type: string
@@ -75,6 +79,7 @@ jobs:
           ${{ inputs.summary && '--summary' || '' }}
           ${{ inputs.night && '--night' || '' }}
           ${{ inputs.replay && format('--replay {0}', inputs.replay) || '' }}
+          ${{ inputs.closes && format('--closes {0}', inputs.closes) || '' }}
       - name: Save alert log to the repo
         if: always()
         run: |

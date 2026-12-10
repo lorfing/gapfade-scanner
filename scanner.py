@@ -476,6 +476,14 @@ def main():
         summary(now)
     if "--report" in sys.argv:
         report(now, final=m >= 16 * 60 + 5)
+    if "--closes" in sys.argv:
+        for t in sys.argv[sys.argv.index("--closes") + 1].split(","):
+            dd = yf.download([t], period="5d", interval="1d", progress=False, group_by="ticker", threads=False)
+            print("daily", t, dd[t]["Close"].round(2).to_dict())
+            b = bars([t])[t]
+            r = b.between_time("09:30", "15:59")
+            print("5m-reg-last-per-day", t, r.groupby(r.index.date)["Close"].last().round(2).to_dict())
+        return
     if "--headline" in sys.argv:
         for t in sys.argv[sys.argv.index("--headline") + 1].split(","):
             print("headline", t, "=>", headline(t, now))
