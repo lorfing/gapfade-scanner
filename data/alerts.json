@@ -647,5 +647,19 @@
   "alert_time": "2026-12-10T07:15-05:00",
   "headline": "BofA spots trouble ahead for Vera Therapeutics",
   "news_grade": "C"
+ },
+ {
+  "ticker": "CLDX",
+  "base_close": 28.16,
+  "price": 29.98,
+  "gap_pct": 6.5,
+  "rise_pct": 5.4,
+  "sess_high": 29.98,
+  "cap_b": 2.2,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-10T07:45-05:00",
+  "headline": "",
+  "news_grade": "D"
  }
 ]
