@@ -501,5 +501,19 @@
   "alert_time": "2026-12-09T18:00-05:00",
   "headline": "Bloom Energy (BE) Stock Could Be Reasonable Given Its Cash Flow Outlook",
   "news_grade": "C"
+ },
+ {
+  "ticker": "NVDA",
+  "base_close": 132.89,
+  "price": 136.89,
+  "gap_pct": 3.0,
+  "rise_pct": 2.9,
+  "sess_high": 137.6,
+  "cap_b": 3207.2,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-09T19:00-05:00",
+  "headline": "Nvidia lists losing Jensen Huang, investigations as new risk factors in delayed 10-Q filing",
+  "news_grade": "A"
  }
 ]
