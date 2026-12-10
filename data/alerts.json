@@ -903,5 +903,23 @@
   "volume_feed": "SIP",
   "runup_pct": -9.7,
   "news_grade": "C"
+ },
+ {
+  "ticker": "JEF",
+  "base_close": 38.69,
+  "price": 42.72,
+  "gap_pct": 10.4,
+  "rise_pct": 10.4,
+  "sess_high": 42.72,
+  "cap_b": 8.9,
+  "volume": 603779,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-10T17:15-05:00",
+  "headline": "Roivant's investor day boosts Jefferies' confidence despite stock's doubling",
+  "avg_volume": 1994784,
+  "volume_feed": "SIP",
+  "runup_pct": -9.1,
+  "news_grade": "C"
  }
 ]
