@@ -621,6 +621,11 @@ def main():
             print("daily", t, dd[t]["Close"].round(2).to_dict())
             b = bars([t])[t]
             r = b.between_time("09:30", "15:59")
+            nowny = pd.Timestamp.now(tz=NY)
+            for feed in ("iex", "sip", "overnight"):
+                r = alpaca_get("/v2/stocks/bars", symbols=t, timeframe="5Min", feed=feed, limit=5, sort="desc",
+                               start=(nowny - pd.Timedelta(hours=10)).tz_convert("UTC").isoformat())
+                print("alpaca", feed, t, str(r)[:400])
             print("5m-reg-last-per-day", t, r.groupby(r.index.date)["Close"].last().round(2).to_dict())
             pre = b.between_time("04:00", "09:29")
             print("pre-volume-per-day", t, pre.groupby(pre.index.date)["Volume"].sum().to_dict())
