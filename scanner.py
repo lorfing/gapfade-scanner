@@ -567,7 +567,7 @@ def commit_log():
         print("push:", run("push", "-q").returncode)
 
 
-def loop(max_minutes=345):
+def loop(max_minutes=320):
     """Run a cycle every 15 minutes for up to ~5h45m (GitHub's job limit is 6h)."""
     start = pd.Timestamp.now(tz=NY)
     while True:
@@ -580,7 +580,10 @@ def loop(max_minutes=345):
             print("cycle error:", repr(e))
         commit_log()
         nxt = (now.floor("15min") + pd.Timedelta(minutes=15))
-        time.sleep(max(30, (nxt - pd.Timestamp.now(tz=NY)).total_seconds() + 20))
+        wait = max(30, (nxt - pd.Timestamp.now(tz=NY)).total_seconds() + 20)
+        if (pd.Timestamp.now(tz=NY) - start).total_seconds() + wait > max_minutes * 60:
+            break   # hand over to a fresh run well before GitHub's 6h limit
+        time.sleep(wait)
     still = in_window(pd.Timestamp.now(tz=NY))
     print("loop end; chain:", still)
     out = os.getenv("GITHUB_OUTPUT")
