@@ -90,6 +90,9 @@ def save_log(log):
     LOG.write_text(json.dumps(log, indent=1))
 
 
+AVG_VOL = {}
+
+
 def universe():
     q = EquityQuery("and", [
         EquityQuery("eq", ["region", "us"]),
@@ -105,6 +108,7 @@ def universe():
             break
         for x in quotes:
             out[x["symbol"]] = x.get("marketCap") or 0
+            AVG_VOL[x["symbol"]] = x.get("averageDailyVolume3Month") or x.get("averageDailyVolume10Day") or 0
         off += 250
     return out
 
@@ -139,7 +143,8 @@ def alpaca_overnight(tickers):
         for t, snap in j.items():
             tr = (snap or {}).get("latestTrade") or {}
             if tr.get("p") and tr.get("t"):
-                out[t] = (float(tr["p"]), pd.Timestamp(tr["t"]))
+                vol = ((snap.get("dailyBar") or {}).get("v")) or 0
+                out[t] = (float(tr["p"]), pd.Timestamp(tr["t"]), vol)
     return out
 
 
@@ -205,7 +210,7 @@ def scan(session, now):
         print(f"alpaca overnight prices: {len(night)} tickers"
               + (f", e.g. {next(iter(night.items()))}" if night else ""))
         closes = session_closes(list(night), now)
-        for t, (last, ts) in night.items():
+        for t, (last, ts, vol) in night.items():
             if now - ts.tz_convert(NY) > pd.Timedelta(minutes=90):
                 continue  # stale print
             base = closes.get(t)
@@ -216,7 +221,7 @@ def scan(session, now):
             if gap >= need:
                 hits.append(dict(ticker=t, base_close=round(base, 2), price=round(last, 2),
                                  gap_pct=round(gap * 100, 1), rise_pct=0.0, sess_high=round(last, 2),
-                                 cap_b=round(caps.get(t, 0) / 1e9, 1)))
+                                 cap_b=round(caps.get(t, 0) / 1e9, 1), volume=int(vol)))
         tickers = []
     for i in range(0, len(tickers), 200):
         for t, d in bars(tickers[i:i + 200]).items():
@@ -239,7 +244,8 @@ def scan(session, now):
                 hits.append(dict(ticker=t, base_close=round(base, 2), price=round(last, 2),
                                  gap_pct=round(gap * 100, 1), rise_pct=round(rise * 100, 1),
                                  sess_high=round(float(sess["High"].max()), 2),
-                                 cap_b=round(caps.get(t, 0) / 1e9, 1)))
+                                 cap_b=round(caps.get(t, 0) / 1e9, 1),
+                                 volume=int(sess["Volume"].fillna(0).sum())))
     # weekend: Friday after-hours, Sunday-night overnight, Monday pre-market
     weekend = ((session == "post" and now.weekday() == 4) or (session == "pre" and now.weekday() == 0)
                or (session == "night" and (now.weekday() == 6 or (now.weekday() == 0 and now.hour < 4))))
@@ -249,6 +255,8 @@ def scan(session, now):
     for h in new:
         h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
         h["headline"] = headline(h["ticker"], now)
+        h["avg_volume"] = int(AVG_VOL.get(h["ticker"], 0))
+        h["runup_pct"] = prior_runup(h["ticker"], h["base_close"])
         log.append(h)
     if new:
         notify(fmt_alert(new, session, weekend, now))
@@ -307,6 +315,39 @@ def news_grade(ticker, title):
     return "C"
 
 
+def prior_runup(ticker, base_close, days=5):
+    """% change over the `days` sessions before the gap, ending at the reference (previous) close."""
+    try:
+        d = yf.download([ticker], period="1mo", interval="1d", progress=False,
+                        group_by="ticker", threads=False)[ticker]["Close"].dropna()
+        near = [k for k, c in enumerate(d) if abs(c / base_close - 1) < 0.003]
+        end = near[-1] if near else len(d) - 1
+        if end - days < 0:
+            return None
+        return round((base_close / float(d.iloc[end - days]) - 1) * 100, 1)
+    except Exception:
+        return None
+
+
+def fmt_vol(v):
+    return f"{v / 1e6:.1f}M" if v >= 1e6 else f"{v / 1e3:.0f}K"
+
+
+def extra_lines(h):
+    out = []
+    v, avg = h.get("volume") or 0, h.get("avg_volume") or 0
+    if v and avg:
+        share = v / avg * 100
+        word = "thin" if share < 2 else "normal" if share < 10 else "heavy"
+        out.append(f"Volume: {fmt_vol(v)} · {word} ({share:.0f}% of a normal day)")
+    elif v:
+        out.append(f"Volume: {fmt_vol(v)}")
+    r = h.get("runup_pct")
+    if r is not None:
+        out.append(f"Prior 5 days: {r:+.1f}%" + (" · already ran up" if r >= 10 else ""))
+    return out
+
+
 def danger(h):
     w = []
     if h["gap_pct"] >= DANGER_GAP * 100:
@@ -329,6 +370,7 @@ def fmt_alert(new, session, weekend, now):
         hl = h.get("headline")
         if hl:
             lines.append("📰 " + (hl if len(hl) <= 90 else hl[:87] + "..."))
+        lines += extra_lines(h)
         lines += danger(h)
         lines.append("Jumped well above Friday's close over the weekend. This is the weekend-gap setup, so watch whether it fades at the open."
                      if weekend else
@@ -461,6 +503,12 @@ def replay(ticker, day):
              rise_pct=round((row["Close"] / sess["Open"].iloc[0] - 1) * 100, 1),
              weekend=day.weekday() == 0, alert_time=(t + pd.Timedelta(minutes=5)).isoformat(timespec="minutes"))
     a["headline"] = headline(ticker, t + pd.Timedelta(minutes=5), hours=96)
+    a["volume"] = int(sess[sess.index <= t]["Volume"].fillna(0).sum())
+    try:
+        a["avg_volume"] = int(yf.Ticker(ticker).fast_info.get("threeMonthAverageVolume") or 0)
+    except Exception:
+        a["avg_volume"] = 0
+    a["runup_pct"] = prior_runup(ticker, base)
     a["result"] = outcome(a, d)
     notify("⏪ REPLAY " + str(day) + "\n\nALERT\n" + fmt_alert([a], "pre", a["weekend"], t + pd.Timedelta(minutes=5))
            + "\n\nREPORT\n" + fmt_result(a))
