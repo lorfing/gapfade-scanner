@@ -436,7 +436,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T16:15-05:00",
   "headline": "",
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 41.15,
+   "p1030": 40.82,
+   "high_before_open": 44.36,
+   "short_open_pct": 7.24,
+   "short_p1030_pct": 7.98
+  },
+  "open_done": true
  },
  {
   "ticker": "DIS",
@@ -450,7 +459,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T17:15-05:00",
   "headline": "Analyst Upgrades Might Change The Case For Investing In Disney (DIS)",
-  "news_grade": "B"
+  "news_grade": "B",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 132.15,
+   "p1030": 132.04,
+   "high_before_open": 137.33,
+   "short_open_pct": 3.77,
+   "short_p1030_pct": 3.85
+  },
+  "open_done": true
  },
  {
   "ticker": "AVGO",
@@ -464,7 +482,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T17:15-05:00",
   "headline": "Dow Jones Futures: Nvidia Files 10-Q, Broadcom Earnings Strong After Stocks Erase Fed Losses",
-  "news_grade": "A"
+  "news_grade": "A",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 330.59,
+   "p1030": 329.83,
+   "high_before_open": 331.28,
+   "short_open_pct": -1.41,
+   "short_p1030_pct": -1.17
+  },
+  "open_done": true
  },
  {
   "ticker": "LITE",
@@ -478,7 +505,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T17:45-05:00",
   "headline": "Marvell CEO Bets on $40 EPS Payday With $115 Billion Lumentum Mega Deal",
-  "news_grade": "B"
+  "news_grade": "B",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 575.41,
+   "p1030": 579.65,
+   "high_before_open": 602.0,
+   "short_open_pct": 4.42,
+   "short_p1030_pct": 3.71
+  },
+  "open_done": true
  },
  {
   "ticker": "ASX",
@@ -492,7 +528,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T17:45-05:00",
   "headline": "Can ASX's CPO Ramp Up Fuel Its Next Phase of AI Packaging Growth?",
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 32.03,
+   "p1030": 31.98,
+   "high_before_open": 34.0,
+   "short_open_pct": 5.79,
+   "short_p1030_pct": 5.94
+  },
+  "open_done": true
  },
  {
   "ticker": "BE",
@@ -506,7 +551,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T18:00-05:00",
   "headline": "Bloom Energy (BE) Stock Could Be Reasonable Given Its Cash Flow Outlook",
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 189.32,
+   "p1030": 185.3,
+   "high_before_open": 200.44,
+   "short_open_pct": 5.34,
+   "short_p1030_pct": 7.35
+  },
+  "open_done": true
  },
  {
   "ticker": "NVDA",
@@ -520,7 +574,16 @@
   "weekend": false,
   "alert_time": "2026-12-09T19:00-05:00",
   "headline": "Nvidia lists losing Jensen Huang, investigations as new risk factors in delayed 10-Q filing",
-  "news_grade": "A"
+  "news_grade": "A",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 130.77,
+   "p1030": 128.3,
+   "high_before_open": 136.89,
+   "short_open_pct": 4.47,
+   "short_p1030_pct": 6.28
+  },
+  "open_done": true
  },
  {
   "ticker": "MU",
@@ -646,7 +709,16 @@
   "weekend": false,
   "alert_time": "2026-12-10T07:15-05:00",
   "headline": "BofA spots trouble ahead for Vera Therapeutics",
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 30.04,
+   "p1030": 29.67,
+   "high_before_open": 31.97,
+   "short_open_pct": 6.04,
+   "short_p1030_pct": 7.19
+  },
+  "open_done": true
  },
  {
   "ticker": "CLDX",
@@ -660,7 +732,16 @@
   "weekend": false,
   "alert_time": "2026-12-10T07:45-05:00",
   "headline": "",
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 28.16,
+   "p1030": 28.53,
+   "high_before_open": 29.98,
+   "short_open_pct": 6.07,
+   "short_p1030_pct": 4.84
+  },
+  "open_done": true
  },
  {
   "ticker": "NSC",
@@ -674,7 +755,16 @@
   "weekend": false,
   "alert_time": "2026-12-10T08:00-05:00",
   "headline": "STB slates January environmental review meetings for Union Pacific-Norfolk Southern rail merger",
-  "news_grade": "A"
+  "news_grade": "A",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 326.92,
+   "p1030": 324.13,
+   "high_before_open": 348.0,
+   "short_open_pct": 6.06,
+   "short_p1030_pct": 6.86
+  },
+  "open_done": true
  },
  {
   "ticker": "GKOS",
@@ -692,7 +782,16 @@
   "avg_volume": 61759,
   "volume_feed": "IEX",
   "runup_pct": -5.5,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 260.77,
+   "p1030": 267.08,
+   "high_before_open": 265.0,
+   "short_open_pct": 1.6,
+   "short_p1030_pct": -0.78
+  },
+  "open_done": true
  },
  {
   "ticker": "HUM",
@@ -710,6 +809,15 @@
   "avg_volume": 118183,
   "volume_feed": "IEX",
   "runup_pct": -1.9,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-10",
+   "open": 428.19,
+   "p1030": 431.57,
+   "high_before_open": 439.48,
+   "short_open_pct": 2.57,
+   "short_p1030_pct": 1.8
+  },
+  "open_done": true
  }
 ]
