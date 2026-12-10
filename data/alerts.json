@@ -442,10 +442,14 @@
    "open": 41.15,
    "p1030": 40.82,
    "high_before_open": 44.36,
+   "close": 40.72,
+   "day_high": 41.33,
    "short_open_pct": 7.24,
-   "short_p1030_pct": 7.98
+   "short_p1030_pct": 7.98,
+   "short_close_pct": 8.21
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "DIS",
@@ -465,10 +469,14 @@
    "open": 132.15,
    "p1030": 132.04,
    "high_before_open": 137.33,
+   "close": 132.41,
+   "day_high": 133.25,
    "short_open_pct": 3.77,
-   "short_p1030_pct": 3.85
+   "short_p1030_pct": 3.85,
+   "short_close_pct": 3.58
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "AVGO",
@@ -488,10 +496,14 @@
    "open": 330.59,
    "p1030": 329.83,
    "high_before_open": 331.28,
+   "close": 322.25,
+   "day_high": 345.7,
    "short_open_pct": -1.41,
-   "short_p1030_pct": -1.17
+   "short_p1030_pct": -1.17,
+   "short_close_pct": 1.15
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "LITE",
@@ -511,10 +523,14 @@
    "open": 575.41,
    "p1030": 579.65,
    "high_before_open": 602.0,
+   "close": 552.85,
+   "day_high": 598.84,
    "short_open_pct": 4.42,
-   "short_p1030_pct": 3.71
+   "short_p1030_pct": 3.71,
+   "short_close_pct": 8.16
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "ASX",
@@ -534,10 +550,14 @@
    "open": 32.03,
    "p1030": 31.98,
    "high_before_open": 34.0,
+   "close": 31.22,
+   "day_high": 32.91,
    "short_open_pct": 5.79,
-   "short_p1030_pct": 5.94
+   "short_p1030_pct": 5.94,
+   "short_close_pct": 8.18
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "BE",
@@ -557,10 +577,14 @@
    "open": 189.32,
    "p1030": 185.3,
    "high_before_open": 200.44,
+   "close": 180.31,
+   "day_high": 194.8,
    "short_open_pct": 5.34,
-   "short_p1030_pct": 7.35
+   "short_p1030_pct": 7.35,
+   "short_close_pct": 9.84
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "NVDA",
@@ -580,10 +604,14 @@
    "open": 130.77,
    "p1030": 128.3,
    "high_before_open": 136.89,
+   "close": 125.51,
+   "day_high": 132.89,
    "short_open_pct": 4.47,
-   "short_p1030_pct": 6.28
+   "short_p1030_pct": 6.28,
+   "short_close_pct": 8.31
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "MU",
@@ -715,10 +743,14 @@
    "open": 30.04,
    "p1030": 29.67,
    "high_before_open": 31.97,
+   "close": 29.59,
+   "day_high": 30.44,
    "short_open_pct": 6.04,
-   "short_p1030_pct": 7.19
+   "short_p1030_pct": 7.19,
+   "short_close_pct": 7.44
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "CLDX",
@@ -738,10 +770,14 @@
    "open": 28.16,
    "p1030": 28.53,
    "high_before_open": 29.98,
+   "close": 28.07,
+   "day_high": 29.76,
    "short_open_pct": 6.07,
-   "short_p1030_pct": 4.84
+   "short_p1030_pct": 4.84,
+   "short_close_pct": 6.37
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "NSC",
@@ -761,10 +797,14 @@
    "open": 326.92,
    "p1030": 324.13,
    "high_before_open": 348.0,
+   "close": 321.38,
+   "day_high": 328.65,
    "short_open_pct": 6.06,
-   "short_p1030_pct": 6.86
+   "short_p1030_pct": 6.86,
+   "short_close_pct": 7.65
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "GKOS",
@@ -788,10 +828,14 @@
    "open": 260.77,
    "p1030": 267.08,
    "high_before_open": 265.0,
+   "close": 254.74,
+   "day_high": 268.69,
    "short_open_pct": 1.6,
-   "short_p1030_pct": -0.78
+   "short_p1030_pct": -0.78,
+   "short_close_pct": 3.87
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "HUM",
@@ -815,9 +859,49 @@
    "open": 428.19,
    "p1030": 431.57,
    "high_before_open": 439.48,
+   "close": 425.25,
+   "day_high": 436.5,
    "short_open_pct": 2.57,
-   "short_p1030_pct": 1.8
+   "short_p1030_pct": 1.8,
+   "short_close_pct": 3.24
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
+ },
+ {
+  "ticker": "PCAR",
+  "base_close": 106.77,
+  "price": 111.0,
+  "gap_pct": 4.0,
+  "rise_pct": 4.0,
+  "sess_high": 111.0,
+  "cap_b": 56.2,
+  "volume": 0,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-10T16:15-05:00",
+  "headline": "Lucid Group (LCID) Down 38.5% Since Last Earnings Report: Can It Rebound?",
+  "avg_volume": 3498011,
+  "volume_feed": "SIP",
+  "runup_pct": -5.6,
+  "news_grade": "C"
+ },
+ {
+  "ticker": "APO",
+  "base_close": 112.23,
+  "price": 116.39,
+  "gap_pct": 3.7,
+  "rise_pct": 3.7,
+  "sess_high": 116.39,
+  "cap_b": 66.3,
+  "volume": 0,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-10T16:15-05:00",
+  "headline": "Apollo CEO Marc Rowan: SpaceX Asked for $40 Billion and Got $44 Billion",
+  "avg_volume": 3230476,
+  "volume_feed": "SIP",
+  "runup_pct": -9.7,
+  "news_grade": "C"
  }
 ]
