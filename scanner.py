@@ -143,6 +143,55 @@ def alpaca_overnight(tickers):
     return out
 
 
+def session_closes(tickers, now):
+    """Close of the most recent regular session that ended before `now` (the session that just ended)."""
+    out = {}
+    for i in range(0, len(tickers), 200):
+        batch = tickers[i:i + 200]
+        daily = yf.download(batch, period="10d", interval="1d", progress=False, group_by="ticker", threads=True)
+        for t, d in bars(batch, period="5d").items():
+            reg = d.between_time("09:30", "15:59")
+            reg = reg[reg.index < now - pd.Timedelta(minutes=5)]
+            if reg.empty:
+                continue
+            day = reg.index[-1].date()
+            if day == now.date() and now.hour * 60 + now.minute < 16 * 60:
+                continue  # regular session still running
+            close = float(reg["Close"].iloc[-1])
+            try:   # prefer Yahoo's official close for that same day when it is already published
+                dc = daily[t]["Close"].dropna()
+                dc = dc[[x.date() == day for x in dc.index]]
+                if not dc.empty:
+                    close = float(dc.iloc[-1])
+            except KeyError:
+                pass
+            out[t] = close
+    return out
+
+
+def fix_log():
+    """Re-check overnight alerts against the close of the session that just ended."""
+    log = load_log()
+    changed = 0
+    for a in log:
+        if a.get("session") != "night" or a.get("checked_close"):
+            continue
+        at = pd.Timestamp(a["alert_time"])
+        c = session_closes([a["ticker"]], at.tz_convert(NY)).get(a["ticker"])
+        if not c:
+            continue
+        old = a["base_close"]
+        a["base_close"] = round(c, 2)
+        a["gap_pct"] = round((a["price"] / c - 1) * 100, 1)
+        a["checked_close"] = True
+        if a["gap_pct"] < MIN_GAP_MEGA * 100:
+            a["invalid"] = True
+        print("fixlog", a["ticker"], a["alert_time"], old, "->", a["base_close"], a["gap_pct"], "INVALID" if a.get("invalid") else "")
+        changed += 1
+    if changed:
+        save_log(log)
+
+
 def scan(session, now):
     caps = universe()
     log = load_log()
@@ -155,14 +204,12 @@ def scan(session, now):
         night = alpaca_overnight([t for t in tickers if "-" not in t and "." not in t])
         print(f"alpaca overnight prices: {len(night)} tickers"
               + (f", e.g. {next(iter(night.items()))}" if night else ""))
-        closes = yf.download(list(night), period="5d", interval="1d", progress=False,
-                             group_by="ticker", threads=True)
+        closes = session_closes(list(night), now)
         for t, (last, ts) in night.items():
             if now - ts.tz_convert(NY) > pd.Timedelta(minutes=90):
                 continue  # stale print
-            try:
-                base = float(closes[t]["Close"].dropna().iloc[-1])
-            except (KeyError, IndexError):
+            base = closes.get(t)
+            if not base:
                 continue
             gap = last / base - 1
             need = MIN_GAP_MEGA if caps.get(t, 0) >= MEGA_CAP else MIN_GAP
@@ -197,7 +244,7 @@ def scan(session, now):
     weekend = ((session == "post" and now.weekday() == 4) or (session == "pre" and now.weekday() == 0)
                or (session == "night" and (now.weekday() == 6 or (now.weekday() == 0 and now.hour < 4))))
     # one alert per ticker per pending setup (not yet reported)
-    open_tickers = {a["ticker"] for a in log if not a.get("open_done")}
+    open_tickers = {a["ticker"] for a in log if not a.get("open_done") and not a.get("invalid")}
     new = [h for h in sorted(hits, key=lambda h: -h["gap_pct"]) if h["ticker"] not in open_tickers]
     for h in new:
         h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
@@ -350,7 +397,7 @@ def story(p, c, o):
 
 def report(now, final=False):
     log = load_log()
-    todo = [a for a in log if not (a.get("close_done") if final else a.get("open_done"))]
+    todo = [a for a in log if not a.get("invalid") and not (a.get("close_done") if final else a.get("open_done"))]
     if not todo:
         print("report: nothing pending")
         return
@@ -421,7 +468,7 @@ def replay(ticker, day):
 
 def write_review(now):
     """Save a per-day review and a running scoreboard under reviews/ (no messages)."""
-    log = [a for a in load_log() if a.get("close_done") and "result" in a]
+    log = [a for a in load_log() if a.get("close_done") and "result" in a and not a.get("invalid")]
     if not log:
         return
     out = HERE / "reviews"
@@ -476,6 +523,10 @@ def main():
         summary(now)
     if "--report" in sys.argv:
         report(now, final=m >= 16 * 60 + 5)
+    if "--fixlog" in sys.argv:
+        fix_log()
+        write_review(now)
+        return
     if "--closes" in sys.argv:
         for t in sys.argv[sys.argv.index("--closes") + 1].split(","):
             dd = yf.download([t], period="5d", interval="1d", progress=False, group_by="ticker", threads=False)
