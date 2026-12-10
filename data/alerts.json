@@ -661,5 +661,19 @@
   "alert_time": "2026-12-10T07:45-05:00",
   "headline": "",
   "news_grade": "D"
+ },
+ {
+  "ticker": "NSC",
+  "base_close": 329.71,
+  "price": 348.0,
+  "gap_pct": 5.5,
+  "rise_pct": 0.0,
+  "sess_high": 348.0,
+  "cap_b": 74.1,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-10T08:00-05:00",
+  "headline": "STB slates January environmental review meetings for Union Pacific-Norfolk Southern rail merger",
+  "news_grade": "A"
  }
 ]
