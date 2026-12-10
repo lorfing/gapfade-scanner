@@ -921,5 +921,23 @@
   "volume_feed": "SIP",
   "runup_pct": -9.1,
   "news_grade": "C"
+ },
+ {
+  "ticker": "WFC",
+  "base_close": 76.82,
+  "price": 79.5,
+  "gap_pct": 3.5,
+  "rise_pct": 3.6,
+  "sess_high": 80.17,
+  "cap_b": 230.6,
+  "volume": 3500386,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-10T17:30-05:00",
+  "headline": "Wells Fargo\u2019s Top 5 Retail and Softlines Picks for 2027",
+  "avg_volume": 10754561,
+  "volume_feed": "SIP",
+  "runup_pct": -5.2,
+  "news_grade": "C"
  }
 ]
