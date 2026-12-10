@@ -255,11 +255,12 @@ def scan(session, now):
     for h in new:
         h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
         h["headline"] = headline(h["ticker"], now)
-        try:
-            h["volume"], h["avg_volume"] = session_volume(h["ticker"], session, now)
-            h["volume_feed"] = "overnight" if session == "night" else "IEX"
-        except Exception as e:
-            print("volume:", repr(e))
+        if session != "night":   # overnight volume comes from the Alpaca snapshot
+            try:
+                h["volume"], h["avg_volume"] = session_volume(h["ticker"], session, now)
+                h["volume_feed"] = "SIP"
+            except Exception as e:
+                print("volume:", repr(e))
         h["runup_pct"] = prior_runup(h["ticker"], h["base_close"])
         log.append(h)
     if new:
@@ -341,14 +342,17 @@ def session_volume(ticker, session, now):
         start = now.normalize() + pd.Timedelta(hours=20) if now.hour >= 20 else now.normalize() - pd.Timedelta(hours=4)
         feed = "overnight"
     elif session == "pre":
-        start, feed = now.normalize() + pd.Timedelta(hours=4), "iex"
+        start, feed = now.normalize() + pd.Timedelta(hours=4), "sip"
     else:
-        start, feed = now.normalize() + pd.Timedelta(hours=16), "iex"
+        start, feed = now.normalize() + pd.Timedelta(hours=16), "sip"
+    # free plan: all-exchange (SIP) data is available up to 15 minutes ago
+    end = now - pd.Timedelta(minutes=16)
     bars5 = alpaca_get("/v2/stocks/bars", symbols=ticker, timeframe="5Min", feed=feed, limit=1000,
-                       start=start.tz_convert("UTC").isoformat(), end=now.tz_convert("UTC").isoformat())
+                       start=start.tz_convert("UTC").isoformat(), end=end.tz_convert("UTC").isoformat())
     vol = sum(b.get("v", 0) for b in (bars5.get("bars") or {}).get(ticker, []))
-    day = alpaca_get("/v2/stocks/bars", symbols=ticker, timeframe="1Day", feed="iex", limit=30,
-                     start=(now - pd.Timedelta(days=45)).tz_convert("UTC").isoformat())
+    day = alpaca_get("/v2/stocks/bars", symbols=ticker, timeframe="1Day", feed="sip", limit=30,
+                     start=(now - pd.Timedelta(days=45)).tz_convert("UTC").isoformat(),
+                     end=end.tz_convert("UTC").isoformat())
     dv = [b.get("v", 0) for b in (day.get("bars") or {}).get(ticker, [])][-20:]
     return int(vol), int(sum(dv) / len(dv)) if dv else 0
 
@@ -374,7 +378,7 @@ def fmt_vol(v):
 def extra_lines(h):
     out = []
     v, avg = h.get("volume") or 0, h.get("avg_volume") or 0
-    if v and avg and h.get("volume_feed") == "IEX":
+    if v and avg and h.get("volume_feed") in ("SIP", "IEX"):
         share = v / avg * 100
         word = "thin" if share < 2 else "normal" if share < 10 else "heavy"
         out.append(f"Volume: {fmt_vol(v)} · {word} ({share:.0f}% of a normal day)")
@@ -545,7 +549,7 @@ def replay(ticker, day):
         a["news_grade_override"] = "? (old date, news not available)"
     try:
         a["volume"], a["avg_volume"] = session_volume(ticker, "pre", t + pd.Timedelta(minutes=5))
-        a["volume_feed"] = "IEX"
+        a["volume_feed"] = "SIP"
     except Exception:
         pass
     a["runup_pct"] = prior_runup(ticker, base)
@@ -621,11 +625,6 @@ def main():
             print("daily", t, dd[t]["Close"].round(2).to_dict())
             b = bars([t])[t]
             r = b.between_time("09:30", "15:59")
-            nowny = pd.Timestamp.now(tz=NY)
-            for feed in ("iex", "sip", "overnight"):
-                r = alpaca_get("/v2/stocks/bars", symbols=t, timeframe="5Min", feed=feed, limit=5, sort="desc",
-                               start=(nowny - pd.Timedelta(hours=10)).tz_convert("UTC").isoformat())
-                print("alpaca", feed, t, str(r)[:400])
             print("5m-reg-last-per-day", t, r.groupby(r.index.date)["Close"].last().round(2).to_dict())
             pre = b.between_time("04:00", "09:29")
             print("pre-volume-per-day", t, pre.groupby(pre.index.date)["Volume"].sum().to_dict())
