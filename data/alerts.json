@@ -957,5 +957,23 @@
   "volume_feed": "SIP",
   "runup_pct": -0.7,
   "news_grade": "C"
+ },
+ {
+  "ticker": "RY",
+  "base_close": 181.21,
+  "price": 191.57,
+  "gap_pct": 5.7,
+  "rise_pct": 0.0,
+  "sess_high": 191.57,
+  "cap_b": 249.3,
+  "volume": 211,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T05:15-05:00",
+  "headline": "",
+  "avg_volume": 1011139,
+  "volume_feed": "SIP",
+  "runup_pct": -3.4,
+  "news_grade": "D"
  }
 ]
