@@ -975,5 +975,23 @@
   "volume_feed": "SIP",
   "runup_pct": -3.4,
   "news_grade": "D"
+ },
+ {
+  "ticker": "NET",
+  "base_close": 330.72,
+  "price": 341.5,
+  "gap_pct": 3.3,
+  "rise_pct": 1.9,
+  "sess_high": 342.4,
+  "cap_b": 118.6,
+  "volume": 10426,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T05:30-05:00",
+  "headline": "Cloudflare CEO doubles down on Bitcoin warning without proof",
+  "avg_volume": 4365498,
+  "volume_feed": "SIP",
+  "runup_pct": -11.5,
+  "news_grade": "C"
  }
 ]
