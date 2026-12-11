@@ -1209,5 +1209,41 @@
   "volume_feed": "SIP",
   "runup_pct": -7.5,
   "news_grade": "D"
+ },
+ {
+  "ticker": "ACAD",
+  "base_close": 17.8,
+  "price": 18.79,
+  "gap_pct": 5.6,
+  "rise_pct": 4.5,
+  "sess_high": 18.79,
+  "cap_b": 3.1,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T08:45-05:00",
+  "headline": "",
+  "avg_volume": 1782008,
+  "volume_feed": "SIP",
+  "runup_pct": -0.6,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "GFI",
+  "base_close": 37.3,
+  "price": 39.21,
+  "gap_pct": 5.1,
+  "rise_pct": 2.1,
+  "sess_high": 39.28,
+  "cap_b": 32.5,
+  "volume": 153943,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T08:45-05:00",
+  "headline": "",
+  "avg_volume": 3561352,
+  "volume_feed": "SIP",
+  "runup_pct": 2.5,
+  "news_grade": "D"
  }
 ]
