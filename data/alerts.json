@@ -1029,5 +1029,41 @@
   "volume_feed": "SIP",
   "runup_pct": -2.9,
   "news_grade": "C"
+ },
+ {
+  "ticker": "LI",
+  "base_close": 10.62,
+  "price": 11.18,
+  "gap_pct": 5.2,
+  "rise_pct": 1.1,
+  "sess_high": 11.18,
+  "cap_b": 10.4,
+  "volume": 25332,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T06:45-05:00",
+  "headline": "",
+  "avg_volume": 3743347,
+  "volume_feed": "SIP",
+  "runup_pct": -9.5,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "MU",
+  "base_close": 709.0,
+  "price": 731.64,
+  "gap_pct": 3.2,
+  "rise_pct": 4.3,
+  "sess_high": 732.4,
+  "cap_b": 805.5,
+  "volume": 628259,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T06:45-05:00",
+  "headline": "Social Buzz: Wallstreetbets Stocks Mixed Premarket Friday; Micron Technology to Advance, GameStop to Decline",
+  "avg_volume": 36763098,
+  "volume_feed": "SIP",
+  "runup_pct": -6.8,
+  "news_grade": "C"
  }
 ]
