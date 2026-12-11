@@ -1191,5 +1191,23 @@
   "volume_feed": "SIP",
   "runup_pct": -3.0,
   "news_grade": "C"
+ },
+ {
+  "ticker": "CORT",
+  "base_close": 69.04,
+  "price": 86.82,
+  "gap_pct": 25.8,
+  "rise_pct": 26.7,
+  "sess_high": 95.0,
+  "cap_b": 7.6,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T08:15-05:00",
+  "headline": "",
+  "avg_volume": 960335,
+  "volume_feed": "SIP",
+  "runup_pct": -7.5,
+  "news_grade": "D"
  }
 ]
