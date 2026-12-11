@@ -1580,5 +1580,23 @@
   },
   "open_done": true,
   "close_done": true
+ },
+ {
+  "ticker": "PFG",
+  "base_close": 89.61,
+  "price": 95.82,
+  "gap_pct": 6.9,
+  "rise_pct": 6.9,
+  "sess_high": 96.02,
+  "cap_b": 19.0,
+  "volume": 966159,
+  "session": "post",
+  "weekend": true,
+  "alert_time": "2026-12-11T17:00-05:00",
+  "headline": "Principal 401(k)s remain inaccessible. Customers are suing.",
+  "avg_volume": 1104767,
+  "volume_feed": "SIP",
+  "runup_pct": -18.3,
+  "news_grade": "C"
  }
 ]
