@@ -993,5 +993,23 @@
   "volume_feed": "SIP",
   "runup_pct": -11.5,
   "news_grade": "C"
+ },
+ {
+  "ticker": "APP",
+  "base_close": 438.47,
+  "price": 452.0,
+  "gap_pct": 3.1,
+  "rise_pct": 4.9,
+  "sess_high": 452.0,
+  "cap_b": 145.2,
+  "volume": 19304,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T05:45-05:00",
+  "headline": "Wedbush Sees Major Upside in AppLovin Stock Despite Risks",
+  "avg_volume": 4715103,
+  "volume_feed": "SIP",
+  "runup_pct": 9.4,
+  "news_grade": "C"
  }
 ]
