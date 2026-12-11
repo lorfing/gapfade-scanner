@@ -939,5 +939,23 @@
   "volume_feed": "SIP",
   "runup_pct": -5.2,
   "news_grade": "C"
+ },
+ {
+  "ticker": "RYAAY",
+  "base_close": 55.63,
+  "price": 58.58,
+  "gap_pct": 5.3,
+  "rise_pct": 2.6,
+  "sess_high": 58.58,
+  "cap_b": 28.8,
+  "volume": 3075,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T05:00-05:00",
+  "headline": "Auto & Transport Roundup: Market Talk",
+  "avg_volume": 838692,
+  "volume_feed": "SIP",
+  "runup_pct": -0.7,
+  "news_grade": "C"
  }
 ]
