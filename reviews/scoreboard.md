@@ -1,6 +1,6 @@
 # Scoreboard 2026-12-09 to 2026-12-22
 
-Updated 2026-12-11 17:00 NY. Short from the alert price, before costs.
+Updated 2026-12-11 17:15 NY. Short from the alert price, before costs.
 
 | Group | Trades | Worked at open | Avg short to open | Avg short to close |
 |---|---|---|---|---|
