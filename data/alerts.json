@@ -1011,5 +1011,23 @@
   "volume_feed": "SIP",
   "runup_pct": 9.4,
   "news_grade": "C"
+ },
+ {
+  "ticker": "WPM",
+  "base_close": 132.8,
+  "price": 136.85,
+  "gap_pct": 3.0,
+  "rise_pct": 1.6,
+  "sess_high": 136.85,
+  "cap_b": 60.3,
+  "volume": 788,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T06:15-05:00",
+  "headline": "Wheaton Precious Metals Sinks 5%, Agnico Eagle Down 6% as Gold Miners Slide With the Market",
+  "avg_volume": 1740828,
+  "volume_feed": "SIP",
+  "runup_pct": -2.9,
+  "news_grade": "C"
  }
 ]
