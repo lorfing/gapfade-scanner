@@ -1065,5 +1065,23 @@
   "volume_feed": "SIP",
   "runup_pct": -6.8,
   "news_grade": "C"
+ },
+ {
+  "ticker": "DAL",
+  "base_close": 80.18,
+  "price": 82.75,
+  "gap_pct": 3.2,
+  "rise_pct": 2.5,
+  "sess_high": 82.75,
+  "cap_b": 52.7,
+  "volume": 25696,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-11T07:00-05:00",
+  "headline": "Delta Air Lines (DAL) Stock Moves -2.45%: What You Should Know",
+  "avg_volume": 4992128,
+  "volume_feed": "SIP",
+  "runup_pct": -4.5,
+  "news_grade": "C"
  }
 ]
