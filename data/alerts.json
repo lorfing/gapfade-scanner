@@ -1603,10 +1603,14 @@
    "open": 90.5,
    "p1030": 92.95,
    "high_before_open": 96.0,
+   "close": 94.16,
+   "day_high": 97.06,
    "short_open_pct": 5.55,
-   "short_p1030_pct": 3.0
+   "short_p1030_pct": 3.0,
+   "short_close_pct": 1.73
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "PRM",
@@ -1630,9 +1634,85 @@
    "open": 30.15,
    "p1030": 32.66,
    "high_before_open": 30.2,
+   "close": 31.5,
+   "day_high": 33.44,
    "short_open_pct": -1.55,
-   "short_p1030_pct": -10.0
+   "short_p1030_pct": -10.0,
+   "short_close_pct": -6.1
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
+ },
+ {
+  "ticker": "RLAY",
+  "base_close": 19.57,
+  "price": 20.77,
+  "gap_pct": 6.1,
+  "rise_pct": 6.1,
+  "sess_high": 23.55,
+  "cap_b": 4.3,
+  "volume": 0,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-14T16:15-05:00",
+  "headline": "",
+  "avg_volume": 3100375,
+  "volume_feed": "SIP",
+  "runup_pct": 1.7,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "NET",
+  "base_close": 311.54,
+  "price": 329.99,
+  "gap_pct": 5.9,
+  "rise_pct": 5.9,
+  "sess_high": 329.99,
+  "cap_b": 111.7,
+  "volume": 0,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-14T16:15-05:00",
+  "headline": "Cloudflare Stocks Surge 6.42% After Jefferies Upgrade Lifts Target to $500",
+  "avg_volume": 5450536,
+  "volume_feed": "SIP",
+  "runup_pct": -14.0,
+  "news_grade": "B"
+ },
+ {
+  "ticker": "RYN",
+  "base_close": 19.49,
+  "price": 20.54,
+  "gap_pct": 5.4,
+  "rise_pct": 5.3,
+  "sess_high": 20.54,
+  "cap_b": 5.8,
+  "volume": 0,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-14T16:15-05:00",
+  "headline": "",
+  "avg_volume": 2646628,
+  "volume_feed": "SIP",
+  "runup_pct": -7.0,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "ORCL",
+  "base_close": 98.62,
+  "price": 102.75,
+  "gap_pct": 4.2,
+  "rise_pct": 4.2,
+  "sess_high": 105.74,
+  "cap_b": 307.4,
+  "volume": 0,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-14T16:15-05:00",
+  "headline": "Oracle beats on earnings and revenue",
+  "avg_volume": 32331080,
+  "volume_feed": "SIP",
+  "runup_pct": 4.0,
+  "news_grade": "B"
  }
 ]
