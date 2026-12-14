@@ -1732,5 +1732,23 @@
   "volume_feed": "SIP",
   "runup_pct": -5.0,
   "news_grade": "D"
+ },
+ {
+  "ticker": "T",
+  "base_close": 22.55,
+  "price": 23.79,
+  "gap_pct": 5.5,
+  "rise_pct": 5.5,
+  "sess_high": 23.79,
+  "cap_b": 151.9,
+  "volume": 11465126,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-14T17:15-05:00",
+  "headline": "AST SpaceMobile vs. Rocket Lab: Which Space Stock Is a Better Buy for 2027?",
+  "avg_volume": 46903327,
+  "volume_feed": "SIP",
+  "runup_pct": -1.9,
+  "news_grade": "C"
  }
 ]
