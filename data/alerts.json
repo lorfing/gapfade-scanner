@@ -1822,5 +1822,23 @@
   "volume_feed": "SIP",
   "runup_pct": -8.3,
   "news_grade": "D"
+ },
+ {
+  "ticker": "NEM",
+  "base_close": 103.44,
+  "price": 107.94,
+  "gap_pct": 4.4,
+  "rise_pct": 4.3,
+  "sess_high": 107.94,
+  "cap_b": 107.5,
+  "volume": 1020220,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-14T17:45-05:00",
+  "headline": "The Dates That Matter Most For Newmont Stock Now",
+  "avg_volume": 7383662,
+  "volume_feed": "SIP",
+  "runup_pct": -8.1,
+  "news_grade": "C"
  }
 ]
