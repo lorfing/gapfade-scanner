@@ -1597,7 +1597,16 @@
   "avg_volume": 1104767,
   "volume_feed": "SIP",
   "runup_pct": -18.3,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-14",
+   "open": 90.5,
+   "p1030": 92.95,
+   "high_before_open": 96.0,
+   "short_open_pct": 5.55,
+   "short_p1030_pct": 3.0
+  },
+  "open_done": true
  },
  {
   "ticker": "PRM",
@@ -1615,6 +1624,15 @@
   "avg_volume": 1035776,
   "volume_feed": "SIP",
   "runup_pct": -8.9,
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-14",
+   "open": 30.15,
+   "p1030": 32.66,
+   "high_before_open": 30.2,
+   "short_open_pct": -1.55,
+   "short_p1030_pct": -10.0
+  },
+  "open_done": true
  }
 ]
