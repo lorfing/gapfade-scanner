@@ -1946,5 +1946,23 @@
   "volume_feed": "SIP",
   "runup_pct": -5.6,
   "news_grade": "C"
+ },
+ {
+  "ticker": "MU",
+  "base_close": 738.38,
+  "price": 761.68,
+  "gap_pct": 3.2,
+  "rise_pct": 0.7,
+  "sess_high": 762.35,
+  "cap_b": 839.5,
+  "volume": 422928,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-15T07:45-05:00",
+  "headline": "HBM4E Could Bring \u201c53% More Revenue per Stack,\u201d per Shay Boloor. Micron\u2019s Guidance Should Show the Same Lift",
+  "avg_volume": 38733510,
+  "volume_feed": "SIP",
+  "runup_pct": 8.9,
+  "news_grade": "B"
  }
 ]
