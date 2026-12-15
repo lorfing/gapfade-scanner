@@ -1928,5 +1928,23 @@
   "volume_feed": "SIP",
   "runup_pct": -16.9,
   "news_grade": "A"
+ },
+ {
+  "ticker": "ABVX",
+  "base_close": 71.38,
+  "price": 76.42,
+  "gap_pct": 7.1,
+  "rise_pct": 5.8,
+  "sess_high": 76.42,
+  "cap_b": 6.2,
+  "volume": 20644,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-15T07:30-05:00",
+  "headline": "Abivax Maintains Obefazimod Regulatory Timeline as Cash Reserves Reach \u20ac1.04 Billion and Shares Rise",
+  "avg_volume": 2117929,
+  "volume_feed": "SIP",
+  "runup_pct": -5.6,
+  "news_grade": "C"
  }
 ]
