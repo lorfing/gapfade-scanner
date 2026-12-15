@@ -1874,5 +1874,23 @@
   "headline": "Anthropic, GM, and Hilton stocks set to join the Nasdaq-100 next week, while CoreWeave will get booted",
   "runup_pct": 6.5,
   "news_grade": "C"
+ },
+ {
+  "ticker": "TEX",
+  "base_close": 55.39,
+  "price": 58.47,
+  "gap_pct": 5.6,
+  "rise_pct": 5.5,
+  "sess_high": 58.47,
+  "cap_b": 6.2,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-15T04:15-05:00",
+  "headline": "",
+  "avg_volume": 1549490,
+  "volume_feed": "SIP",
+  "runup_pct": -6.0,
+  "news_grade": "D"
  }
 ]
