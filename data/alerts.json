@@ -1910,5 +1910,23 @@
   "volume_feed": "SIP",
   "runup_pct": -4.9,
   "news_grade": "D"
+ },
+ {
+  "ticker": "SYM",
+  "base_close": 30.72,
+  "price": 32.5,
+  "gap_pct": 5.8,
+  "rise_pct": 3.2,
+  "sess_high": 32.5,
+  "cap_b": 18.6,
+  "volume": 6435,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-15T07:15-05:00",
+  "headline": "SoftBank Just Set Up a $311 Million Deal Against Its Symbotic Stake",
+  "avg_volume": 2898654,
+  "volume_feed": "SIP",
+  "runup_pct": -16.9,
+  "news_grade": "A"
  }
 ]
