@@ -1975,10 +1975,14 @@
    "open": 105.0,
    "p1030": 103.59,
    "high_before_open": 107.94,
+   "close": 103.08,
+   "day_high": 105.02,
    "short_open_pct": 2.72,
-   "short_p1030_pct": 4.03
+   "short_p1030_pct": 4.03,
+   "short_close_pct": 4.5
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "SLB",

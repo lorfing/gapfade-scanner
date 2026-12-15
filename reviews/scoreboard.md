@@ -1,17 +1,17 @@
 # Scoreboard 2026-12-09 to 2026-12-22
 
-Updated 2026-12-15 16:15 NY. Short from the alert price, before costs.
+Updated 2026-12-15 16:30 NY. Short from the alert price, before costs.
 
 | Group | Trades | Worked at open | Avg short to open | Avg short to close |
 |---|---|---|---|---|
-| All | 67 | 72% | +2.17% | +2.11% |
+| All | 68 | 72% | +2.18% | +2.14% |
 | Weekend | 2 | 50% | +2.00% | -2.18% |
-| Weekday | 65 | 72% | +2.17% | +2.24% |
+| Weekday | 66 | 73% | +2.18% | +2.27% |
 | News A | 5 | 80% | +2.26% | +3.82% |
 | News B | 7 | 71% | +2.73% | +2.61% |
-| News C | 32 | 84% | +2.26% | +2.18% |
+| News C | 33 | 85% | +2.27% | +2.25% |
 | News D | 17 | 71% | +3.49% | +4.50% |
-| Gap under 10% | 61 | 75% | +2.27% | +2.52% |
+| Gap under 10% | 62 | 76% | +2.28% | +2.55% |
 | Gap 10-20% | 4 | 25% | -1.26% | -6.74% |
 | Gap 20%+ | 2 | 50% | +5.83% | +7.40% |
 
