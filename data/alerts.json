@@ -1982,5 +1982,23 @@
   "volume_feed": "SIP",
   "runup_pct": 21.6,
   "news_grade": "B"
+ },
+ {
+  "ticker": "SMTC",
+  "base_close": 107.06,
+  "price": 112.75,
+  "gap_pct": 5.3,
+  "rise_pct": 2.5,
+  "sess_high": 112.75,
+  "cap_b": 10.0,
+  "volume": 2365,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-15T09:00-05:00",
+  "headline": "",
+  "avg_volume": 2689601,
+  "volume_feed": "SIP",
+  "runup_pct": 5.8,
+  "news_grade": "D"
  }
 ]
