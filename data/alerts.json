@@ -2538,5 +2538,21 @@
   "headline": "10 Best 10x Stocks to Buy Now: Ranked by Hedge Fund Sentiment",
   "runup_pct": -2.1,
   "news_grade": "C"
+ },
+ {
+  "ticker": "SNDK",
+  "base_close": 82.23,
+  "price": 85.04,
+  "gap_pct": 3.4,
+  "rise_pct": 0.0,
+  "sess_high": 85.04,
+  "cap_b": 93.6,
+  "volume": 369950,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-16T03:45-05:00",
+  "headline": "The Zacks Analyst Blog Highlights NVIDIA, AMD, Micron Technology and Sandisk",
+  "runup_pct": -9.5,
+  "news_grade": "A"
  }
 ]
