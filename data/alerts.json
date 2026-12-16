@@ -2474,5 +2474,53 @@
   "headline": "Bloom Energy Is Up 107% This Year but Has Tumbled 8% in the Past Week. What Will It Take to Get BE Stock Back to $190?",
   "runup_pct": -8.8,
   "news_grade": "C"
+ },
+ {
+  "ticker": "MRVL",
+  "base_close": 149.14,
+  "price": 154.24,
+  "gap_pct": 3.4,
+  "rise_pct": 0.0,
+  "sess_high": 154.24,
+  "cap_b": 134.2,
+  "volume": 40585,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-16T00:30-05:00",
+  "headline": "Marvell\u2019s (MRVL) Growth Has More Room to Run",
+  "runup_pct": -1.8,
+  "news_grade": "C"
+ },
+ {
+  "ticker": "LRCX",
+  "base_close": 171.26,
+  "price": 176.78,
+  "gap_pct": 3.2,
+  "rise_pct": 0.0,
+  "sess_high": 176.78,
+  "cap_b": 213.9,
+  "volume": 6663,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-16T00:30-05:00",
+  "headline": "David Tepper Buys Lam Research as Druckenmiller Exits\u2014One Billionaire Sees a Chip Trap",
+  "runup_pct": -10.1,
+  "news_grade": "C"
+ },
+ {
+  "ticker": "AMAT",
+  "base_close": 290.1,
+  "price": 298.99,
+  "gap_pct": 3.1,
+  "rise_pct": 0.0,
+  "sess_high": 298.99,
+  "cap_b": 228.4,
+  "volume": 4263,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-16T00:30-05:00",
+  "headline": "Top Research Reports for Amazon, Morgan Stanley & Applied Materials",
+  "runup_pct": -7.0,
+  "news_grade": "C"
  }
 ]
