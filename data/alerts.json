@@ -2362,5 +2362,37 @@
   "headline": "",
   "runup_pct": 15.1,
   "news_grade": "D"
+ },
+ {
+  "ticker": "ANT",
+  "base_close": 129.22,
+  "price": 133.64,
+  "gap_pct": 3.4,
+  "rise_pct": 0.0,
+  "sess_high": 133.64,
+  "cap_b": 1727.2,
+  "volume": 179480,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-15T22:45-05:00",
+  "headline": "Dow Jones Futures Rise, Techs Jump After Dow, Nvidia Hit New Lows; Anthropic, SpaceX, Cloudflare Lead",
+  "runup_pct": 11.7,
+  "news_grade": "A"
+ },
+ {
+  "ticker": "AMD",
+  "base_close": 415.59,
+  "price": 429.43,
+  "gap_pct": 3.3,
+  "rise_pct": 0.0,
+  "sess_high": 429.43,
+  "cap_b": 688.2,
+  "volume": 18318,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-15T22:45-05:00",
+  "headline": "Stock Market Today, Dec. 15: Why Nvidia Stock Plunged Today as AMD and Broadcom Bucked the Semiconductor Sell-Off",
+  "runup_pct": -3.1,
+  "news_grade": "A"
  }
 ]
