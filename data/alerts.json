@@ -2554,5 +2554,41 @@
   "headline": "The Zacks Analyst Blog Highlights NVIDIA, AMD, Micron Technology and Sandisk",
   "runup_pct": -9.5,
   "news_grade": "A"
+ },
+ {
+  "ticker": "GRAL",
+  "base_close": 86.96,
+  "price": 96.31,
+  "gap_pct": 10.8,
+  "rise_pct": -0.6,
+  "sess_high": 96.91,
+  "cap_b": 3.9,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-16T04:15-05:00",
+  "headline": "Grail Wins Approval For Cancer-Detecting Blood Test; Why The Stock Looks Gory",
+  "avg_volume": 568164,
+  "volume_feed": "SIP",
+  "runup_pct": -20.3,
+  "news_grade": "A"
+ },
+ {
+  "ticker": "LITE",
+  "base_close": 585.22,
+  "price": 603.24,
+  "gap_pct": 3.1,
+  "rise_pct": 0.0,
+  "sess_high": 603.24,
+  "cap_b": 53.1,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-16T04:15-05:00",
+  "headline": "Marvell Stock Climbs as BofA Reverses Its Lumentum Downgrade",
+  "avg_volume": 4379202,
+  "volume_feed": "SIP",
+  "runup_pct": 6.0,
+  "news_grade": "C"
  }
 ]
