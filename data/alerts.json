@@ -2394,5 +2394,37 @@
   "headline": "Stock Market Today, Dec. 15: Why Nvidia Stock Plunged Today as AMD and Broadcom Bucked the Semiconductor Sell-Off",
   "runup_pct": -3.1,
   "news_grade": "A"
+ },
+ {
+  "ticker": "ASX",
+  "base_close": 28.83,
+  "price": 29.78,
+  "gap_pct": 3.3,
+  "rise_pct": 0.0,
+  "sess_high": 29.78,
+  "cap_b": 63.6,
+  "volume": 190181,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-15T23:00-05:00",
+  "headline": "",
+  "runup_pct": -10.4,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "ARM",
+  "base_close": 156.42,
+  "price": 161.12,
+  "gap_pct": 3.0,
+  "rise_pct": 0.0,
+  "sess_high": 161.12,
+  "cap_b": 167.4,
+  "volume": 5587,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-15T23:00-05:00",
+  "headline": "Why Arm Holdings Stock Was Moving Higher Today",
+  "runup_pct": 1.7,
+  "news_grade": "C"
  }
 ]
