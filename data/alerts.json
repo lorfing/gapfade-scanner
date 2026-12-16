@@ -2314,5 +2314,37 @@
   "volume_feed": "SIP",
   "runup_pct": -9.9,
   "news_grade": "C"
+ },
+ {
+  "ticker": "ET",
+  "base_close": 18.22,
+  "price": 18.86,
+  "gap_pct": 3.5,
+  "rise_pct": 0.0,
+  "sess_high": 18.86,
+  "cap_b": 62.7,
+  "volume": 102,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-15T22:15-05:00",
+  "headline": "Energy Transfer (ET) Lifts Distribution Again But Does The Undervalued Case Still Hold",
+  "runup_pct": -3.5,
+  "news_grade": "C"
+ },
+ {
+  "ticker": "SKHY",
+  "base_close": 117.45,
+  "price": 121.03,
+  "gap_pct": 3.0,
+  "rise_pct": 0.0,
+  "sess_high": 121.03,
+  "cap_b": 828.3,
+  "volume": 49069,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-15T22:15-05:00",
+  "headline": "SK hynix Stocks Fall 3.02% as Japan Packaging Plant Report Meets Seoul Chip Selloff",
+  "runup_pct": -5.8,
+  "news_grade": "C"
  }
 ]
