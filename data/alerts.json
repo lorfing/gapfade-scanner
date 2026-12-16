@@ -2277,7 +2277,16 @@
   "avg_volume": 2180876,
   "volume_feed": "SIP",
   "runup_pct": -14.0,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 15.29,
+   "p1030": 14.73,
+   "high_before_open": 16.3,
+   "short_open_pct": 6.2,
+   "short_p1030_pct": 9.63
+  },
+  "open_done": true
  },
  {
   "ticker": "NEM",
@@ -2295,7 +2304,16 @@
   "avg_volume": 7386849,
   "volume_feed": "SIP",
   "runup_pct": -7.4,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 100.8,
+   "p1030": 101.5,
+   "high_before_open": 110.26,
+   "short_open_pct": 8.58,
+   "short_p1030_pct": 7.94
+  },
+  "open_done": true
  },
  {
   "ticker": "AMRX",
@@ -2313,7 +2331,16 @@
   "avg_volume": 2150101,
   "volume_feed": "SIP",
   "runup_pct": -9.9,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 20.29,
+   "p1030": 20.89,
+   "high_before_open": 22.0,
+   "short_open_pct": 7.77,
+   "short_p1030_pct": 5.05
+  },
+  "open_done": true
  },
  {
   "ticker": "ET",
@@ -2329,7 +2356,16 @@
   "alert_time": "2026-12-15T22:15-05:00",
   "headline": "Energy Transfer (ET) Lifts Distribution Again But Does The Undervalued Case Still Hold",
   "runup_pct": -3.5,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 18.24,
+   "p1030": 18.42,
+   "high_before_open": 18.86,
+   "short_open_pct": 3.29,
+   "short_p1030_pct": 2.33
+  },
+  "open_done": true
  },
  {
   "ticker": "SKHY",
@@ -2345,7 +2381,16 @@
   "alert_time": "2026-12-15T22:15-05:00",
   "headline": "SK hynix Stocks Fall 3.02% as Japan Packaging Plant Report Meets Seoul Chip Selloff",
   "runup_pct": -5.8,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 124.28,
+   "p1030": 125.68,
+   "high_before_open": 124.65,
+   "short_open_pct": -2.69,
+   "short_p1030_pct": -3.84
+  },
+  "open_done": true
  },
  {
   "ticker": "GRND",
@@ -2361,7 +2406,16 @@
   "alert_time": "2026-12-15T22:30-05:00",
   "headline": "",
   "runup_pct": 15.1,
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 17.45,
+   "p1030": 17.34,
+   "high_before_open": 18.48,
+   "short_open_pct": 5.57,
+   "short_p1030_pct": 6.17
+  },
+  "open_done": true
  },
  {
   "ticker": "ANT",
@@ -2377,7 +2431,16 @@
   "alert_time": "2026-12-15T22:45-05:00",
   "headline": "Dow Jones Futures Rise, Techs Jump After Dow, Nvidia Hit New Lows; Anthropic, SpaceX, Cloudflare Lead",
   "runup_pct": 11.7,
-  "news_grade": "A"
+  "news_grade": "A",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 132.77,
+   "p1030": 131.39,
+   "high_before_open": 135.31,
+   "short_open_pct": 0.65,
+   "short_p1030_pct": 1.68
+  },
+  "open_done": true
  },
  {
   "ticker": "AMD",
@@ -2393,7 +2456,16 @@
   "alert_time": "2026-12-15T22:45-05:00",
   "headline": "Stock Market Today, Dec. 15: Why Nvidia Stock Plunged Today as AMD and Broadcom Bucked the Semiconductor Sell-Off",
   "runup_pct": -3.1,
-  "news_grade": "A"
+  "news_grade": "A",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 444.7,
+   "p1030": 442.92,
+   "high_before_open": 448.87,
+   "short_open_pct": -3.56,
+   "short_p1030_pct": -3.14
+  },
+  "open_done": true
  },
  {
   "ticker": "ASX",
@@ -2409,7 +2481,16 @@
   "alert_time": "2026-12-15T23:00-05:00",
   "headline": "",
   "runup_pct": -10.4,
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 30.47,
+   "p1030": 30.62,
+   "high_before_open": 30.6,
+   "short_open_pct": -2.32,
+   "short_p1030_pct": -2.82
+  },
+  "open_done": true
  },
  {
   "ticker": "ARM",
@@ -2425,7 +2506,16 @@
   "alert_time": "2026-12-15T23:00-05:00",
   "headline": "Why Arm Holdings Stock Was Moving Higher Today",
   "runup_pct": 1.7,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 168.98,
+   "p1030": 167.43,
+   "high_before_open": 168.97,
+   "short_open_pct": -4.88,
+   "short_p1030_pct": -3.92
+  },
+  "open_done": true
  },
  {
   "ticker": "MU",
@@ -2441,7 +2531,16 @@
   "alert_time": "2026-12-16T00:00-05:00",
   "headline": "Micron Reports on Thursday. History Says What Sandisk Stock Usually Does the Day After.",
   "runup_pct": 9.7,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 795.3,
+   "p1030": 788.89,
+   "high_before_open": 797.17,
+   "short_open_pct": -3.57,
+   "short_p1030_pct": -2.74
+  },
+  "open_done": true
  },
  {
   "ticker": "WDC",
@@ -2457,7 +2556,16 @@
   "alert_time": "2026-12-16T00:15-05:00",
   "headline": "Sandisk vs. Western Digital: Which Memory Stock Is a Better Buy for 2027?",
   "runup_pct": 4.8,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 331.0,
+   "p1030": 336.12,
+   "high_before_open": 333.51,
+   "short_open_pct": -2.49,
+   "short_p1030_pct": -4.07
+  },
+  "open_done": true
  },
  {
   "ticker": "BE",
@@ -2473,7 +2581,16 @@
   "alert_time": "2026-12-16T00:15-05:00",
   "headline": "Bloom Energy Is Up 107% This Year but Has Tumbled 8% in the Past Week. What Will It Take to Get BE Stock Back to $190?",
   "runup_pct": -8.8,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 187.61,
+   "p1030": 187.5,
+   "high_before_open": 187.97,
+   "short_open_pct": -2.16,
+   "short_p1030_pct": -2.1
+  },
+  "open_done": true
  },
  {
   "ticker": "MRVL",
@@ -2489,7 +2606,16 @@
   "alert_time": "2026-12-16T00:30-05:00",
   "headline": "Marvell\u2019s (MRVL) Growth Has More Room to Run",
   "runup_pct": -1.8,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 157.62,
+   "p1030": 155.06,
+   "high_before_open": 157.61,
+   "short_open_pct": -2.19,
+   "short_p1030_pct": -0.53
+  },
+  "open_done": true
  },
  {
   "ticker": "LRCX",
@@ -2505,7 +2631,16 @@
   "alert_time": "2026-12-16T00:30-05:00",
   "headline": "David Tepper Buys Lam Research as Druckenmiller Exits\u2014One Billionaire Sees a Chip Trap",
   "runup_pct": -10.1,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 180.95,
+   "p1030": 183.99,
+   "high_before_open": 181.85,
+   "short_open_pct": -2.36,
+   "short_p1030_pct": -4.08
+  },
+  "open_done": true
  },
  {
   "ticker": "AMAT",
@@ -2521,7 +2656,16 @@
   "alert_time": "2026-12-16T00:30-05:00",
   "headline": "Top Research Reports for Amazon, Morgan Stanley & Applied Materials",
   "runup_pct": -7.0,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 306.0,
+   "p1030": 303.69,
+   "high_before_open": 306.83,
+   "short_open_pct": -2.34,
+   "short_p1030_pct": -1.57
+  },
+  "open_done": true
  },
  {
   "ticker": "STM",
@@ -2537,7 +2681,16 @@
   "alert_time": "2026-12-16T03:30-05:00",
   "headline": "10 Best 10x Stocks to Buy Now: Ranked by Hedge Fund Sentiment",
   "runup_pct": -2.1,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 43.09,
+   "p1030": 43.02,
+   "high_before_open": 43.54,
+   "short_open_pct": -2.45,
+   "short_p1030_pct": -2.28
+  },
+  "open_done": true
  },
  {
   "ticker": "SNDK",
@@ -2553,7 +2706,16 @@
   "alert_time": "2026-12-16T03:45-05:00",
   "headline": "The Zacks Analyst Blog Highlights NVIDIA, AMD, Micron Technology and Sandisk",
   "runup_pct": -9.5,
-  "news_grade": "A"
+  "news_grade": "A",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 86.92,
+   "p1030": 89.5,
+   "high_before_open": 87.06,
+   "short_open_pct": -2.21,
+   "short_p1030_pct": -5.24
+  },
+  "open_done": true
  },
  {
   "ticker": "GRAL",
@@ -2571,7 +2733,16 @@
   "avg_volume": 568164,
   "volume_feed": "SIP",
   "runup_pct": -20.3,
-  "news_grade": "A"
+  "news_grade": "A",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 93.74,
+   "p1030": 89.75,
+   "high_before_open": 96.31,
+   "short_open_pct": 2.67,
+   "short_p1030_pct": 6.81
+  },
+  "open_done": true
  },
  {
   "ticker": "LITE",
@@ -2589,7 +2760,16 @@
   "avg_volume": 4379202,
   "volume_feed": "SIP",
   "runup_pct": 6.0,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 615.93,
+   "p1030": 607.28,
+   "high_before_open": 615.54,
+   "short_open_pct": -2.1,
+   "short_p1030_pct": -0.67
+  },
+  "open_done": true
  },
  {
   "ticker": "STX",
@@ -2607,7 +2787,16 @@
   "avg_volume": 3987411,
   "volume_feed": "SIP",
   "runup_pct": -6.0,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 548.64,
+   "p1030": 548.74,
+   "high_before_open": 549.0,
+   "short_open_pct": -3.69,
+   "short_p1030_pct": -3.71
+  },
+  "open_done": true
  },
  {
   "ticker": "KLAC",
@@ -2625,6 +2814,15 @@
   "avg_volume": 12470342,
   "volume_feed": "SIP",
   "runup_pct": -5.4,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-16",
+   "open": 141.25,
+   "p1030": 140.62,
+   "high_before_open": 142.09,
+   "short_open_pct": -3.13,
+   "short_p1030_pct": -2.67
+  },
+  "open_done": true
  }
 ]
