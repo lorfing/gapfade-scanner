@@ -3776,5 +3776,23 @@
   "volume_feed": "SIP",
   "runup_pct": -8.1,
   "news_grade": "C"
+ },
+ {
+  "ticker": "TER",
+  "base_close": 237.52,
+  "price": 250.08,
+  "gap_pct": 5.3,
+  "rise_pct": 1.4,
+  "sess_high": 250.08,
+  "cap_b": 37.1,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-17T05:15-05:00",
+  "headline": "Is Teradyne (TER) a Buy as Wall Street Analysts Look Optimistic?",
+  "avg_volume": 0,
+  "volume_feed": "SIP",
+  "runup_pct": 3.9,
+  "news_grade": "C"
  }
 ]
