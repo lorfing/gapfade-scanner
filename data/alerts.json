@@ -5826,5 +5826,23 @@
   },
   "open_done": true,
   "close_done": true
+ },
+ {
+  "ticker": "GEV",
+  "base_close": 805.43,
+  "price": 842.5,
+  "gap_pct": 4.6,
+  "rise_pct": 4.6,
+  "sess_high": 842.5,
+  "cap_b": 213.1,
+  "volume": 0,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-17T17:15-05:00",
+  "headline": "GE Vernova (GEV) Could Be 7% Undervalued After Dividend And Buyback Boost",
+  "avg_volume": 0,
+  "volume_feed": "SIP",
+  "runup_pct": 16.4,
+  "news_grade": "C"
  }
 ]
