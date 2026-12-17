@@ -3938,5 +3938,23 @@
   "volume_feed": "SIP",
   "runup_pct": -8.6,
   "news_grade": "D"
+ },
+ {
+  "ticker": "CELC",
+  "base_close": 62.55,
+  "price": 66.0,
+  "gap_pct": 5.5,
+  "rise_pct": 0.0,
+  "sess_high": 66.0,
+  "cap_b": 3.1,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-17T06:30-05:00",
+  "headline": "",
+  "avg_volume": 0,
+  "volume_feed": "SIP",
+  "runup_pct": -10.5,
+  "news_grade": "D"
  }
 ]
