@@ -276,7 +276,8 @@ def scan(session, now):
         prev = pending.get(h["ticker"])
         if prev is None:
             new.append(h)
-        elif h["price"] >= prev["price"] * (1 + FOLLOWUP_STEP) and h["price"] > prev["base_close"]:
+        elif (h["price"] >= prev["price"] * (1 + FOLLOWUP_STEP)
+              or (prev["gap_pct"] < DANGER_GAP * 100 <= h["gap_pct"])) and h["price"] > prev["base_close"]:
             # follow-up: same setup, still running higher (Moderna Dec 17: alerted +7%, ran to +40%)
             h.update(followup=True, prev_price=prev["price"], prev_time=prev["alert_time"])
             new.append(h)
@@ -440,9 +441,10 @@ def fmt_alert(new, session, weekend, now):
     for h in new:
         grade = h.get("news_grade_override") or news_grade(h["ticker"], h.get("headline"))
         h["news_grade"] = grade
+        big = [f"🚨🚨 {h['ticker']} UP {h['gap_pct']:.0f}% · 20%+ MOVER 🚨🚨"] if h["gap_pct"] >= DANGER_GAP * 100 else []
         if h.get("followup"):
             pt = pd.Timestamp(h["prev_time"]).tz_convert("Europe/Rome")
-            lines = [f"📈 {h['ticker']} STILL RISING · News {grade}",
+            lines = big + [f"📈 {h['ticker']} STILL RISING · News {grade}",
                      f"Previous close: {h['base_close']:.2f}",
                      f"Now: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)",
                      f"Last alert: {h['prev_price']:.2f} at {pt:%H:%M}",
@@ -453,7 +455,7 @@ def fmt_alert(new, session, weekend, now):
             lines += danger(h)
             out.append("\n".join(lines))
             continue
-        lines = (["🗓 WEEKEND SCAN"] if weekend else []) + [f"🔔 {h['ticker']} · News {grade}",
+        lines = big + (["🗓 WEEKEND SCAN"] if weekend else []) + [f"🔔 {h['ticker']} · News {grade}",
                  f"Previous close: {h['base_close']:.2f}",
                  f"Overnight price: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)",
                  when]
