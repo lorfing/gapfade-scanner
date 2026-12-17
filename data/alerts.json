@@ -5844,5 +5844,41 @@
   "volume_feed": "SIP",
   "runup_pct": 16.4,
   "news_grade": "C"
+ },
+ {
+  "ticker": "B",
+  "base_close": 34.39,
+  "price": 35.51,
+  "gap_pct": 3.3,
+  "rise_pct": 3.2,
+  "sess_high": 35.51,
+  "cap_b": 56.0,
+  "volume": 743232,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-17T17:28-05:00",
+  "headline": "",
+  "avg_volume": 13209938,
+  "volume_feed": "SIP",
+  "runup_pct": -1.4,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "NVO",
+  "base_close": 40.22,
+  "price": 41.44,
+  "gap_pct": 3.1,
+  "rise_pct": 3.0,
+  "sess_high": 43.07,
+  "cap_b": 177.0,
+  "volume": 1501864,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-17T17:28-05:00",
+  "headline": "2 Weight-Loss Drug Stocks to Buy That Aren't Eli Lilly or Novo Nordisk",
+  "avg_volume": 11153758,
+  "volume_feed": "SIP",
+  "runup_pct": -0.9,
+  "news_grade": "C"
  }
 ]
