@@ -4532,5 +4532,23 @@
   "volume_feed": "SIP",
   "runup_pct": 6.0,
   "news_grade": "C"
+ },
+ {
+  "ticker": "MET",
+  "base_close": 85.99,
+  "price": 89.17,
+  "gap_pct": 3.7,
+  "rise_pct": 3.7,
+  "sess_high": 89.17,
+  "cap_b": 54.0,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-17T09:00-05:00",
+  "headline": "Allstate, MetLife, Athene all impacted by wave of attacks targeting insurance sector",
+  "avg_volume": 0,
+  "volume_feed": "SIP",
+  "runup_pct": -13.2,
+  "news_grade": "C"
  }
 ]
