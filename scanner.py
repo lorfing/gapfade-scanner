@@ -37,6 +37,7 @@ MIN_MARKET_CAP = 2e9       # bigger names are easier to borrow/short
 MIN_AVG_VOLUME = 1_000_000
 MIN_PRICE = 10
 MAX_TICKERS = 1500
+FOLLOWUP_STEP = 0.10      # re-alert when an alerted stock runs another +10% above its last alert price
 DANGER_GAP = 0.20         # bigger gaps were a coin flip in the backtest
 TAKEOVER_WORDS = ("acquire", "acquisition", "buyout", "takeover", "take-private", "take private",
                   "merger", "to be bought", "agrees to buy", "agreed to buy", "deal to buy", "tender offer")
@@ -266,8 +267,19 @@ def scan(session, now):
     weekend = ((session == "post" and now.weekday() == 4) or (session == "pre" and now.weekday() == 0)
                or (session == "night" and (now.weekday() == 6 or (now.weekday() == 0 and now.hour < 4))))
     # one alert per ticker per pending setup (not yet reported)
-    open_tickers = {a["ticker"] for a in log if not a.get("open_done") and not a.get("invalid")}
-    new = [h for h in sorted(hits, key=lambda h: -h["gap_pct"]) if h["ticker"] not in open_tickers]
+    pending = {}
+    for a in log:
+        if not a.get("open_done") and not a.get("invalid"):
+            pending[a["ticker"]] = a          # latest pending alert per ticker
+    new = []
+    for h in sorted(hits, key=lambda h: -h["gap_pct"]):
+        prev = pending.get(h["ticker"])
+        if prev is None:
+            new.append(h)
+        elif h["price"] >= prev["price"] * (1 + FOLLOWUP_STEP) and h["price"] > prev["base_close"]:
+            # follow-up: same setup, still running higher (Moderna Dec 17: alerted +7%, ran to +40%)
+            h.update(followup=True, prev_price=prev["price"], prev_time=prev["alert_time"])
+            new.append(h)
     for h in new:
         h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
         h["headline"] = headline(h["ticker"], now)
@@ -309,7 +321,8 @@ def headline(ticker, when, hours=36):
         except Exception:
             continue
         if title and when - pd.Timedelta(hours=hours) <= ts <= when + pd.Timedelta(minutes=5):
-            rank = (any(k in title.lower() for k in keys), ts)   # about this company first, then newest
+            tl = title.lower()
+            rank = (any(k in tl for k in keys), any(a in tl for a in GRADE_A), ts)   # this company, then a real catalyst, then newest
             if best is None or rank > best[0]:
                 best = (rank, title)
     NAMED[ticker] = bool(best and best[0][0])
@@ -320,7 +333,9 @@ GRADE_A = ("fda approv", "approval", "acquire", "acquisition", "buyout", "takeov
            "agrees to buy", "raises guidance", "raised guidance", "raises outlook", "record revenue", "blowout",
            "pentagon", "department of defense", " nsa ", "nsa ", "white house", "federal", "government",
            "quantum", "post-quantum", "national security", "executive order", "tariff", "ban", "government contract", "billion contract", "billion deal",
-           "nvidia", "openai", "microsoft", "apple", "amazon", "google", "s&p 500", "breakthrough", "phase 3")
+           "nvidia", "openai", "microsoft", "apple", "amazon", "google", "s&p 500", "breakthrough", "phase 3",
+           # clinical / biotech catalysts (Moderna Dec 17: cancer vaccine trial data, +40%)
+           "phase 2", "phase 1", "trial", "vaccine", "clinical", "topline", "cancer", "data readout", "positive data")
 GRADE_B = ("earnings", "results", "revenue", "beats", "beat ", "guidance", "upgrade", "price target", "contract",
            "partnership", "partners", "launch", "deal", "agreement", "wins", "awarded", "quarter", "q1", "q2", "q3", "q4",
            "jumps", "soars", "surges", "spikes", "rallies")
@@ -425,6 +440,19 @@ def fmt_alert(new, session, weekend, now):
     for h in new:
         grade = h.get("news_grade_override") or news_grade(h["ticker"], h.get("headline"))
         h["news_grade"] = grade
+        if h.get("followup"):
+            pt = pd.Timestamp(h["prev_time"]).tz_convert("Europe/Rome")
+            lines = [f"📈 {h['ticker']} STILL RISING · News {grade}",
+                     f"Previous close: {h['base_close']:.2f}",
+                     f"Now: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)",
+                     f"Last alert: {h['prev_price']:.2f} at {pt:%H:%M}",
+                     when]
+            hl = h.get("headline")
+            if hl:
+                lines.append("📰 " + (hl if len(hl) <= 90 else hl[:87] + "..."))
+            lines += danger(h)
+            out.append("\n".join(lines))
+            continue
         lines = (["🗓 WEEKEND SCAN"] if weekend else []) + [f"🔔 {h['ticker']} · News {grade}",
                  f"Previous close: {h['base_close']:.2f}",
                  f"Overnight price: {h['price']:.2f}  (gap +{h['gap_pct']:.1f}%)",
