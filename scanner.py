@@ -127,6 +127,21 @@ def bars(tickers, period="5d"):
     return res
 
 
+def alpaca_denied(status):
+    """Alpaca rejected the keys: warn on Telegram once a day instead of failing silently."""
+    if status not in (401, 403):
+        return
+    day = pd.Timestamp.now(tz=NY).strftime("%Y-%m-%d")
+    st = json.loads(STATE.read_text()) if STATE.exists() else {}
+    if st.get("alpaca_warned") == day:
+        return
+    st["alpaca_warned"] = day
+    STATE.parent.mkdir(exist_ok=True)
+    STATE.write_text(json.dumps(st))
+    notify("⚠️ Alfredo: Alpaca rejected the API keys. Overnight scans and the volume line are off "
+           "until new keys are saved in GitHub (ALPACA_KEY_ID, ALPACA_SECRET_KEY).")
+
+
 def alpaca_overnight(tickers):
     """Latest overnight (20:00-04:00 NY, Blue Ocean) trade per ticker from Alpaca's free 'overnight' feed."""
     key, sec = os.getenv("ALPACA_KEY_ID"), os.getenv("ALPACA_SECRET_KEY")
@@ -137,6 +152,7 @@ def alpaca_overnight(tickers):
                          headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec}, timeout=30)
         if r.status_code != 200:
             print("alpaca:", r.status_code, r.text[:200])
+            alpaca_denied(r.status_code)
             continue
         j = r.json()
         j = j.get("snapshots", j)
@@ -331,7 +347,11 @@ def alpaca_get(path, **params):
         return {}
     r = requests.get("https://data.alpaca.markets" + path, params=params, timeout=30,
                      headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec})
-    return r.json() if r.status_code == 200 else {}
+    if r.status_code != 200:
+        print("alpaca:", r.status_code, path)
+        alpaca_denied(r.status_code)
+        return {}
+    return r.json()
 
 
 def session_volume(ticker, session, now):
@@ -648,9 +668,10 @@ def main():
 
 
 def in_window(now):
-    """Keep the loop alive Sun 20:00 to Fri 20:00 NY (GitHub's timer is too unreliable to restart it daily)."""
-    wd, m = now.weekday(), now.hour * 60 + now.minute
-    return not (wd == 5 or (wd == 4 and m >= 20 * 60) or (wd == 6 and m < 20 * 60))
+    """Keep the loop alive all week, weekends included. GitHub's timer failed to restart it on
+    Sunday night (Dec 13-14), so Sunday night and Monday pre-market were never scanned.
+    On weekends cycle() does nothing until the Sunday 20:00 NY overnight scan."""
+    return True
 
 
 def commit_log():
