@@ -3794,5 +3794,41 @@
   "volume_feed": "SIP",
   "runup_pct": 3.9,
   "news_grade": "C"
+ },
+ {
+  "ticker": "COIN",
+  "base_close": 86.6,
+  "price": 91.2,
+  "gap_pct": 5.3,
+  "rise_pct": 1.5,
+  "sess_high": 91.2,
+  "cap_b": 22.9,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-17T05:30-05:00",
+  "headline": "Coinbase Puts S&P 500, Gold and Bitcoin ETF Exposure on Base With Tokens Tied to 11 iShares ETFs",
+  "avg_volume": 0,
+  "volume_feed": "SIP",
+  "runup_pct": -19.4,
+  "news_grade": "A"
+ },
+ {
+  "ticker": "CRCL",
+  "base_close": 40.68,
+  "price": 42.81,
+  "gap_pct": 5.2,
+  "rise_pct": 1.4,
+  "sess_high": 42.81,
+  "cap_b": 10.4,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-17T05:30-05:00",
+  "headline": "Circle Leads Stablecoins but Trails Rivals Where USDC Is Actually Being Used",
+  "avg_volume": 0,
+  "volume_feed": "SIP",
+  "runup_pct": -16.6,
+  "news_grade": "C"
  }
 ]
