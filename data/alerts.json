@@ -3830,5 +3830,41 @@
   "volume_feed": "SIP",
   "runup_pct": -16.6,
   "news_grade": "C"
+ },
+ {
+  "ticker": "RMBS",
+  "base_close": 87.87,
+  "price": 92.3,
+  "gap_pct": 5.0,
+  "rise_pct": 1.0,
+  "sess_high": 92.3,
+  "cap_b": 9.4,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-17T06:00-05:00",
+  "headline": "5 stocks poised to gain from data center post-quantum cryptography upgrades",
+  "avg_volume": 0,
+  "volume_feed": "SIP",
+  "runup_pct": 7.2,
+  "news_grade": "B"
+ },
+ {
+  "ticker": "TSM",
+  "base_close": 333.39,
+  "price": 343.79,
+  "gap_pct": 3.1,
+  "rise_pct": 0.8,
+  "sess_high": 343.88,
+  "cap_b": 1729.2,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-17T06:00-05:00",
+  "headline": "Nvidia chip deal beneficiaries: TSMC, SK Hynix and memory suppliers",
+  "avg_volume": 0,
+  "volume_feed": "SIP",
+  "runup_pct": -2.1,
+  "news_grade": "A"
  }
 ]
