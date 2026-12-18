@@ -5843,7 +5843,16 @@
   "avg_volume": 0,
   "volume_feed": "SIP",
   "runup_pct": 16.4,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-18",
+   "open": 801.25,
+   "p1030": 812.08,
+   "high_before_open": 842.5,
+   "short_open_pct": 4.9,
+   "short_p1030_pct": 3.61
+  },
+  "open_done": true
  },
  {
   "ticker": "B",
@@ -5861,7 +5870,16 @@
   "avg_volume": 13209938,
   "volume_feed": "SIP",
   "runup_pct": -1.4,
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-18",
+   "open": 33.52,
+   "p1030": 34.2,
+   "high_before_open": 35.51,
+   "short_open_pct": 5.6,
+   "short_p1030_pct": 3.69
+  },
+  "open_done": true
  },
  {
   "ticker": "NVO",
@@ -5879,7 +5897,16 @@
   "avg_volume": 11153758,
   "volume_feed": "SIP",
   "runup_pct": -0.9,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-18",
+   "open": 39.8,
+   "p1030": 38.7,
+   "high_before_open": 41.44,
+   "short_open_pct": 3.96,
+   "short_p1030_pct": 6.61
+  },
+  "open_done": true
  },
  {
   "ticker": "SNN",
@@ -5895,7 +5922,16 @@
   "alert_time": "2026-12-18T01:45-05:00",
   "headline": "",
   "runup_pct": 2.4,
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-18",
+   "open": 31.45,
+   "p1030": 31.44,
+   "high_before_open": 33.24,
+   "short_open_pct": 5.39,
+   "short_p1030_pct": 5.42
+  },
+  "open_done": true
  },
  {
   "ticker": "MRNA",
@@ -5911,7 +5947,16 @@
   "alert_time": "2026-12-18T03:00-05:00",
   "headline": "Moderna (MRNA) Sees Bladder Cancer Vaccine Milestone In Interim Phase 2 Data",
   "runup_pct": 1.4,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-18",
+   "open": 242.12,
+   "p1030": 233.63,
+   "high_before_open": 249.99,
+   "short_open_pct": 2.96,
+   "short_p1030_pct": 6.36
+  },
+  "open_done": true
  },
  {
   "ticker": "NAMS",
@@ -5929,7 +5974,16 @@
   "avg_volume": 1503193,
   "volume_feed": "SIP",
   "runup_pct": 6.7,
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-18",
+   "open": 24.12,
+   "p1030": 24.06,
+   "high_before_open": 25.5,
+   "short_open_pct": 5.41,
+   "short_p1030_pct": 5.65
+  },
+  "open_done": true
  },
  {
   "ticker": "CBSH",
@@ -5947,7 +6001,16 @@
   "avg_volume": 1165030,
   "volume_feed": "SIP",
   "runup_pct": -4.0,
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-18",
+   "open": 45.41,
+   "p1030": 45.47,
+   "high_before_open": 48.2,
+   "short_open_pct": 5.79,
+   "short_p1030_pct": 5.66
+  },
+  "open_done": true
  },
  {
   "ticker": "DRI",
@@ -5965,6 +6028,15 @@
   "avg_volume": 1075291,
   "volume_feed": "SIP",
   "runup_pct": -0.5,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-18",
+   "open": 246.8,
+   "p1030": 243.32,
+   "high_before_open": 250.0,
+   "short_open_pct": -0.22,
+   "short_p1030_pct": 1.19
+  },
+  "open_done": true
  }
 ]
