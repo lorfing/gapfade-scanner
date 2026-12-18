@@ -5948,5 +5948,23 @@
   "volume_feed": "SIP",
   "runup_pct": -4.0,
   "news_grade": "D"
+ },
+ {
+  "ticker": "DRI",
+  "base_close": 232.02,
+  "price": 246.25,
+  "gap_pct": 6.1,
+  "rise_pct": 4.9,
+  "sess_high": 246.25,
+  "cap_b": 26.2,
+  "volume": 12302,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-18T08:15-05:00",
+  "headline": "Darden Restaurants Shares Rise More Than 2% as FY2027 Sales Forecast Exceeds Wall Street Estimates",
+  "avg_volume": 1075291,
+  "volume_feed": "SIP",
+  "runup_pct": -0.5,
+  "news_grade": "C"
  }
 ]
