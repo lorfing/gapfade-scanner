@@ -6070,5 +6070,23 @@
   },
   "open_done": true,
   "close_done": true
+ },
+ {
+  "ticker": "MOS",
+  "base_close": 21.42,
+  "price": 22.95,
+  "gap_pct": 7.2,
+  "rise_pct": 7.1,
+  "sess_high": 22.95,
+  "cap_b": 6.8,
+  "volume": 78943095,
+  "session": "post",
+  "weekend": true,
+  "alert_time": "2026-12-18T17:15-05:00",
+  "headline": "For Friday: Triple Witching Volume, Anthropic Moves Onto Nasdaq-100",
+  "avg_volume": 7999513,
+  "volume_feed": "SIP",
+  "runup_pct": 3.6,
+  "news_grade": "C"
  }
 ]
