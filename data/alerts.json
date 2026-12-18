@@ -5849,10 +5849,14 @@
    "open": 801.25,
    "p1030": 812.08,
    "high_before_open": 842.5,
+   "close": 818.28,
+   "day_high": 822.66,
    "short_open_pct": 4.9,
-   "short_p1030_pct": 3.61
+   "short_p1030_pct": 3.61,
+   "short_close_pct": 2.87
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "B",
@@ -5876,10 +5880,14 @@
    "open": 33.52,
    "p1030": 34.2,
    "high_before_open": 35.51,
+   "close": 34.64,
+   "day_high": 34.97,
    "short_open_pct": 5.6,
-   "short_p1030_pct": 3.69
+   "short_p1030_pct": 3.69,
+   "short_close_pct": 2.45
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "NVO",
@@ -5903,10 +5911,14 @@
    "open": 39.8,
    "p1030": 38.7,
    "high_before_open": 41.44,
+   "close": 38.52,
+   "day_high": 39.86,
    "short_open_pct": 3.96,
-   "short_p1030_pct": 6.61
+   "short_p1030_pct": 6.61,
+   "short_close_pct": 7.05
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "SNN",
@@ -5928,10 +5940,14 @@
    "open": 31.45,
    "p1030": 31.44,
    "high_before_open": 33.24,
+   "close": 30.95,
+   "day_high": 31.54,
    "short_open_pct": 5.39,
-   "short_p1030_pct": 5.42
+   "short_p1030_pct": 5.42,
+   "short_close_pct": 6.89
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "MRNA",
@@ -5953,10 +5969,14 @@
    "open": 242.12,
    "p1030": 233.63,
    "high_before_open": 249.99,
+   "close": 240.77,
+   "day_high": 247.88,
    "short_open_pct": 2.96,
-   "short_p1030_pct": 6.36
+   "short_p1030_pct": 6.36,
+   "short_close_pct": 3.5
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "NAMS",
@@ -5980,10 +6000,14 @@
    "open": 24.12,
    "p1030": 24.06,
    "high_before_open": 25.5,
+   "close": 23.83,
+   "day_high": 24.5,
    "short_open_pct": 5.41,
-   "short_p1030_pct": 5.65
+   "short_p1030_pct": 5.65,
+   "short_close_pct": 6.55
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "CBSH",
@@ -6007,10 +6031,14 @@
    "open": 45.41,
    "p1030": 45.47,
    "high_before_open": 48.2,
+   "close": 45.16,
+   "day_high": 45.81,
    "short_open_pct": 5.79,
-   "short_p1030_pct": 5.66
+   "short_p1030_pct": 5.66,
+   "short_close_pct": 6.31
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "DRI",
@@ -6034,9 +6062,13 @@
    "open": 246.8,
    "p1030": 243.32,
    "high_before_open": 250.0,
+   "close": 245.37,
+   "day_high": 250.53,
    "short_open_pct": -0.22,
-   "short_p1030_pct": 1.19
+   "short_p1030_pct": 1.19,
+   "short_close_pct": 0.36
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  }
 ]
