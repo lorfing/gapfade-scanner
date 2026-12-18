@@ -5896,5 +5896,21 @@
   "headline": "",
   "runup_pct": 2.4,
   "news_grade": "D"
+ },
+ {
+  "ticker": "MRNA",
+  "base_close": 242.05,
+  "price": 249.5,
+  "gap_pct": 3.1,
+  "rise_pct": 0.0,
+  "sess_high": 249.5,
+  "cap_b": 97.9,
+  "volume": 26319,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-18T03:00-05:00",
+  "headline": "Moderna (MRNA) Sees Bladder Cancer Vaccine Milestone In Interim Phase 2 Data",
+  "runup_pct": 1.4,
+  "news_grade": "C"
  }
 ]
