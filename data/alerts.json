@@ -6256,5 +6256,21 @@
   "headline": "Alibaba Billionaire Joseph Tsai\u2019s Family Office Has 63% of Its $33.23 Million Stock Portfolio in a Single Biotech Stock",
   "runup_pct": -4.1,
   "news_grade": "C"
+ },
+ {
+  "ticker": "GOOGL",
+  "base_close": 282.49,
+  "price": 291.0,
+  "gap_pct": 3.0,
+  "rise_pct": 0.0,
+  "sess_high": 291.0,
+  "cap_b": 3472.9,
+  "volume": 113004,
+  "session": "night",
+  "weekend": true,
+  "alert_time": "2026-12-20T22:15-05:00",
+  "headline": "Amazon and Google Now Own About $575 Billion of Anthropic Stock",
+  "runup_pct": 5.1,
+  "news_grade": "A"
  }
 ]
