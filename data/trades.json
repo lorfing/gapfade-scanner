@@ -71,5 +71,41 @@
   "entry_order": "8c88e558-1408-477c-9a91-ccef0a591fae",
   "placed": "2026-12-21T09:12-05:00",
   "status": "unfilled"
+ },
+ {
+  "ticker": "APAM",
+  "qty": 153,
+  "entry_limit": 32.55,
+  "alert_price": 32.71,
+  "base_close": 31.08,
+  "gap_pct": 5.2,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "D",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-21T17:45-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "33cba88f-e56d-4f54-89c2-98255d07619e",
+  "placed": "2026-12-21T17:45-05:00",
+  "status": "pending"
+ },
+ {
+  "ticker": "ABT",
+  "qty": 45,
+  "entry_limit": 109.76,
+  "alert_price": 110.31,
+  "base_close": 105.54,
+  "gap_pct": 4.5,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "D",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-21T17:45-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "923247c5-02b9-4d62-afb8-191002587165",
+  "placed": "2026-12-21T17:45-05:00",
+  "status": "pending"
  }
 ]
