@@ -304,6 +304,20 @@ def check():
         return
     print("bot check:", {k: a.get(k) for k in ("status", "account_number", "equity", "buying_power",
                                                  "multiplier", "shorting_enabled", "trading_blocked")})
+    print("positions:")
+    for p in api("GET", "/v2/positions") or []:
+        print("  POS", p["symbol"], p["side"], p["qty"], "avg", p["avg_entry_price"], "now", p.get("current_price"),
+              "unrealized", p.get("unrealized_pl"))
+    print("orders since yesterday:")
+    since = (pd.Timestamp.now(tz=NY) - pd.Timedelta(days=1)).isoformat()
+    for o in sorted(api("GET", "/v2/orders", params=dict(status="all", after=since, limit=200)) or [],
+                    key=lambda o: o["submitted_at"]):
+        print("  ORD", o["submitted_at"][11:19], o["symbol"], o["side"], o["type"], o["time_in_force"],
+              "qty", o["qty"], "lim", o.get("limit_price"), "->", o["status"], "filled", o.get("filled_qty"),
+              "@", o.get("filled_avg_price"), o["id"][:8])
+    print("fills:")
+    for f in api("GET", "/v2/account/activities/FILL", params=dict(after=since)) or []:
+        print("  FILL", f.get("transaction_time", "")[11:19], f["symbol"], f["side"], f["qty"], "@", f["price"])
     for sym in ("PANW", "MRNA", "AAPL"):
         s = api("GET", f"/v2/assets/{sym}") or {}
         print("asset", sym, {k: s.get(k) for k in ("shortable", "easy_to_borrow", "overnight_tradable")})
