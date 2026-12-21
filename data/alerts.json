@@ -6160,5 +6160,21 @@
   "volume_feed": "SIP",
   "runup_pct": -3.8,
   "news_grade": "D"
+ },
+ {
+  "ticker": "AGLT",
+  "base_close": 13.49,
+  "price": 14.39,
+  "gap_pct": 6.7,
+  "rise_pct": 0.0,
+  "sess_high": 14.39,
+  "cap_b": 3.3,
+  "volume": 3151,
+  "session": "night",
+  "weekend": true,
+  "alert_time": "2026-12-20T20:15-05:00",
+  "headline": "Agility Robotics Targets 2027 Digit 5 Deliveries With $300 Million in Committed Orders",
+  "runup_pct": 29.5,
+  "news_grade": "C"
  }
 ]
