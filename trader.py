@@ -501,7 +501,7 @@ def write_xlsx():
     wb = Workbook()
     ws = wb.active
     ws.title = "Gianno trades"
-    head = ["Date", "Ticker", "Alfredo alert price", "Entry order", "Short price (fill)", "Shares",
+    head = ["Date", "Ticker", "Alfredo alert price", "Entry order", "Short price (fill)", "Fill vs alert", "Shares",
             "Exit order", "Cover price (fill)", "Outcome", "Won / lost $", "Won / lost %"]
     ws.append(head)
     for c in ws[1]:
@@ -511,7 +511,9 @@ def write_xlsx():
         closed = t["status"] == "closed"
         out = ("Won" if t["pnl"] > 0 else "Lost") if closed else ("Open" if t["status"] == "open" else "Waiting for fill")
         ws.append([t["alert_time"][:10], t["ticker"], t.get("alert_price"),
-                   f"Short sell · limit ${t['entry_limit']:.2f}", t.get("entry_price"), t.get("qty"),
+                   f"Short sell · limit ${t['entry_limit']:.2f}", t.get("entry_price"),
+                   (t["entry_price"] / t["alert_price"] - 1) if t.get("entry_price") and t.get("alert_price") else None,
+                   t.get("qty"),
                    EXIT_NAMES.get(t.get("exit_reason") or t.get("cover_reason"), "Buy to cover · at the open"),
                    t.get("exit_price") if closed else None, out,
                    t.get("pnl") if closed else None, (t.get("pnl_pct") or 0) / 100 if closed else None])
@@ -519,25 +521,92 @@ def write_xlsx():
         if closed:
             for c in ws[r]:
                 c.fill = green if t["pnl"] > 0 else red
-        for col in "CEH":
+        for col in "CEI":
             ws[f"{col}{r}"].number_format = '"$"#,##0.00'
-        ws[f"J{r}"].number_format = '"$"#,##0.00;[Red]-"$"#,##0.00'
-        ws[f"K{r}"].number_format = "0.00%"
+        ws[f"F{r}"].number_format = "0.00%"
+        ws[f"K{r}"].number_format = '"$"#,##0.00;[Red]-"$"#,##0.00'
+        ws[f"L{r}"].number_format = "0.00%"
     n = max(ws.max_row, 2)
-    ws["M1"], ws["N1"] = "Totals", ""
-    ws["M1"].font = Font(bold=True)
-    rows = [("Closed trades", f'=COUNTIF(I2:I{n},"Won")+COUNTIF(I2:I{n},"Lost")', "0"),
-            ("Won", f'=COUNTIF(I2:I{n},"Won")', "0"),
-            ("Lost", f'=COUNTIF(I2:I{n},"Lost")', "0"),
-            ("Win rate", "=IF(N2=0,0,N3/N2)", "0.0%"),
-            ("Total won / lost $", f"=SUM(J2:J{n})", '"$"#,##0.00;[Red]-"$"#,##0.00')]
+    ws["N1"], ws["O1"] = "Totals", ""
+    ws["N1"].font = Font(bold=True)
+    rows = [("Closed trades", f'=COUNTIF(J2:J{n},"Won")+COUNTIF(J2:J{n},"Lost")', "0"),
+            ("Won", f'=COUNTIF(J2:J{n},"Won")', "0"),
+            ("Lost", f'=COUNTIF(J2:J{n},"Lost")', "0"),
+            ("Win rate", "=IF(O2=0,0,O3/O2)", "0.0%"),
+            ("Total won / lost $", f"=SUM(K2:K{n})", '"$"#,##0.00;[Red]-"$"#,##0.00'),
+            ("Avg fill vs alert", f"=IFERROR(AVERAGE(F2:F{n}),0)", "0.00%")]
     for i, (k, f, fmt) in enumerate(rows, start=2):
-        ws[f"M{i}"], ws[f"N{i}"] = k, f
-        ws[f"N{i}"].number_format = fmt
-    for col, w in zip("ABCDEFGHIJKMN", (11, 8, 12, 22, 12, 8, 34, 12, 16, 13, 12, 20, 14)):
+        ws[f"N{i}"], ws[f"O{i}"] = k, f
+        ws[f"O{i}"].number_format = fmt
+    for col, w in zip("ABCDEFGHIJKLNO", (11, 8, 12, 22, 12, 10, 8, 34, 12, 16, 13, 12, 20, 14)):
         ws.column_dimensions[col].width = w
     XLSX.parent.mkdir(exist_ok=True)
     wb.save(XLSX)
+
+
+def retro():
+    """Re-check Alfredo's past alerts against real all-exchange trades (Alpaca SIP, overnight
+    feed at night): could a short really have been placed near the alert price, and what would
+    a Gianno-style short (fill at the live price within 30 min while the gap is still 2%+) have
+    made to the open? Writes reviews/tradable.md."""
+    from scanner import load_log
+    rows = []
+    for a in load_log():
+        res = a.get("result") or {}
+        if a.get("invalid") or res.get("short_open_pct") is None or not res.get("open"):
+            continue
+        st = pd.Timestamp(a["alert_time"])
+        feed = "overnight" if a["session"] == "night" else "sip"
+        r = requests.get(f"{DATA}/v2/stocks/bars", headers=_hdr(), timeout=30,
+                         params=dict(symbols=a["ticker"], timeframe="1Min", feed=feed, limit=1000,
+                                     start=st.tz_convert("UTC").isoformat(),
+                                     end=(st + pd.Timedelta(minutes=30)).tz_convert("UTC").isoformat()))
+        bars = (r.json().get("bars") or {}).get(a["ticker"], []) if r.ok else []
+        near = any(b["h"] >= a["price"] * (1 - LIMIT_UNDER) for b in bars)
+        fill = None
+        for b in bars:
+            if b["c"] >= a["base_close"] * (1 + GAP_ALIVE):
+                fill = b["c"] * (1 - CHASE_UNDER)
+                break
+            if b["c"] < a["base_close"] * (1 + GAP_ALIVE):
+                break
+        rows.append(dict(a=a, near=near, fill=fill, trades=sum(b.get("n", 0) for b in bars),
+                         ret=(fill / res["open"] - 1) * 100 if fill else None))
+    def stats(name, xs, key):
+        v = [key(x) for x in xs if key(x) is not None]
+        if not v:
+            return f"| {name} | 0 | | | |"
+        by, cap = {}, []
+        for x in sorted(xs, key=lambda x: x["a"]["alert_time"]):
+            if key(x) is None:
+                continue
+            d = x["a"]["result"]["trade_day"]
+            by[d] = by.get(d, 0) + 1
+            if by[d] <= 20:
+                cap.append(key(x))
+        return (f"| {name} | {len(v)} | {sum(y > 0 for y in v) / len(v):.0%} | {sum(v) / len(v):+.2f}% | "
+                f"${sum(cap) * SIZE / 100:+,.0f} |")
+    alf = lambda x: x["a"]["result"]["short_open_pct"]
+    out = ["# Alfredo vs what was really tradable", "",
+           f"{len(rows)} recapped alerts, Dec 8 onward. Tradable = Alpaca's all-exchange trades in the 30 min "
+           "after the alert. $100k column: $5k per short, first 20 a day, before costs.", "",
+           "| Group | Trades | Won | Avg to open | $100k result |", "|---|---|---|---|---|",
+           stats("Alfredo's recap, all alerts", rows, alf),
+           stats("Alfredo's recap, only alerts that traded near the alert price", [x for x in rows if x["near"]], alf),
+           stats("Gianno-style short at the real live price", rows, lambda x: x["ret"]),
+           "", f"Never traded within 2% gap in 30 min (no real short possible): "
+           f"{sum(x['fill'] is None for x in rows)} of {len(rows)}.",
+           f"Never traded near the alert price: {sum(not x['near'] for x in rows)} of {len(rows)}.", "",
+           "| Alert | Stock | Session | Alert price | Trades 30 min | Real fill | Open | Recap | Real |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    for x in rows:
+        a = x["a"]
+        out.append(f"| {a['alert_time'][:16]} | {a['ticker']} | {a['session']} | {a['price']:.2f} | {x['trades']} | "
+                   + (f"{x['fill']:.2f}" if x["fill"] else "none") + f" | {a['result']['open']:.2f} | "
+                   f"{alf(x):+.1f}% | " + (f"{x['ret']:+.1f}%" if x["ret"] is not None else "–") + " |")
+    (HERE / "reviews").mkdir(exist_ok=True)
+    (HERE / "reviews" / "tradable.md").write_text("\n".join(out) + "\n")
+    print("\n".join(out[:14]))
 
 
 def check():

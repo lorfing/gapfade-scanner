@@ -37,6 +37,10 @@ on:
         description: "Paper bot: check the Alpaca paper account (read-only)"
         type: boolean
         default: false
+      retro:
+        description: "Re-check past alerts against real Alpaca trades (writes reviews/tradable.md)"
+        type: boolean
+        default: false
       fixlog:
         description: "Re-check past overnight alerts against the right close"
         type: boolean
@@ -90,6 +94,7 @@ jobs:
           ${{ inputs.closes && format('--closes {0}', inputs.closes) || '' }}
           ${{ inputs.fixlog && '--fixlog' || '' }}
           ${{ inputs.botcheck && '--botcheck' || '' }}
+          ${{ inputs.retro && '--retro' || '' }}
       - name: Save alert log to the repo
         if: always()
         run: |
