@@ -33,6 +33,10 @@ on:
         description: "Run the overnight (Alpaca) scan now"
         type: boolean
         default: false
+      botcheck:
+        description: "Paper bot: check the Alpaca paper account (read-only)"
+        type: boolean
+        default: false
       fixlog:
         description: "Re-check past overnight alerts against the right close"
         type: boolean
@@ -85,6 +89,7 @@ jobs:
           ${{ inputs.replay && format('--replay {0}', inputs.replay) || '' }}
           ${{ inputs.closes && format('--closes {0}', inputs.closes) || '' }}
           ${{ inputs.fixlog && '--fixlog' || '' }}
+          ${{ inputs.botcheck && '--botcheck' || '' }}
       - name: Save alert log to the repo
         if: always()
         run: |
