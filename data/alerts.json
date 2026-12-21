@@ -6192,5 +6192,37 @@
   "headline": "",
   "runup_pct": 0.5,
   "news_grade": "D"
+ },
+ {
+  "ticker": "TXG",
+  "base_close": 71.33,
+  "price": 74.99,
+  "gap_pct": 5.1,
+  "rise_pct": 0.0,
+  "sess_high": 74.99,
+  "cap_b": 9.4,
+  "volume": 510,
+  "session": "night",
+  "weekend": true,
+  "alert_time": "2026-12-20T21:30-05:00",
+  "headline": "",
+  "runup_pct": 19.0,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "CRWD",
+  "base_close": 255.14,
+  "price": 263.3,
+  "gap_pct": 3.2,
+  "rise_pct": 0.0,
+  "sess_high": 263.3,
+  "cap_b": 262.9,
+  "volume": 9073,
+  "session": "night",
+  "weekend": true,
+  "alert_time": "2026-12-20T21:30-05:00",
+  "headline": "CrowdStrike leads a stock rally few saw coming",
+  "runup_pct": 10.3,
+  "news_grade": "C"
  }
 ]
