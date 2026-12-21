@@ -6240,5 +6240,21 @@
   "headline": "",
   "runup_pct": 32.4,
   "news_grade": "D"
+ },
+ {
+  "ticker": "BABA",
+  "base_close": 83.64,
+  "price": 86.17,
+  "gap_pct": 3.0,
+  "rise_pct": 0.0,
+  "sess_high": 86.17,
+  "cap_b": 208.2,
+  "volume": 78469,
+  "session": "night",
+  "weekend": true,
+  "alert_time": "2026-12-20T22:00-05:00",
+  "headline": "Alibaba Billionaire Joseph Tsai\u2019s Family Office Has 63% of Its $33.23 Million Stock Portfolio in a Single Biotech Stock",
+  "runup_pct": -4.1,
+  "news_grade": "C"
  }
 ]
