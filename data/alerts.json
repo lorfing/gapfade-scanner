@@ -6424,5 +6424,23 @@
   "volume_feed": "SIP",
   "runup_pct": 3.5,
   "news_grade": "D"
+ },
+ {
+  "ticker": "VST",
+  "base_close": 139.85,
+  "price": 147.1,
+  "gap_pct": 5.2,
+  "rise_pct": 3.7,
+  "sess_high": 147.65,
+  "cap_b": 47.5,
+  "volume": 33966,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-21T06:00-05:00",
+  "headline": "Vistra, Amazon-backed X-energy sign agreement on proposed US nuclear project",
+  "avg_volume": 4874913,
+  "volume_feed": "SIP",
+  "runup_pct": 11.5,
+  "news_grade": "A"
  }
 ]
