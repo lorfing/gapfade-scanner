@@ -1,0 +1,19 @@
+[
+ {
+  "ticker": "OKLO",
+  "qty": 214,
+  "entry_limit": 23.27,
+  "alert_price": 23.39,
+  "base_close": 21.88,
+  "gap_pct": 6.9,
+  "session": "pre",
+  "weekend": true,
+  "news_grade": "C",
+  "stop_pct": 0.015,
+  "tp_pct": 0.03,
+  "alert_time": "2026-12-21T08:45-05:00",
+  "entry_order": "88c32082-823f-4d2d-bc78-dbdb4226d85a",
+  "placed": "2026-12-21T08:45-05:00",
+  "status": "pending"
+ }
+]

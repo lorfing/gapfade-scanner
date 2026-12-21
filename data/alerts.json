@@ -6514,5 +6514,23 @@
   "volume_feed": "SIP",
   "runup_pct": -4.4,
   "news_grade": "D"
+ },
+ {
+  "ticker": "OKLO",
+  "base_close": 21.88,
+  "price": 23.39,
+  "gap_pct": 6.9,
+  "rise_pct": 5.6,
+  "sess_high": 23.39,
+  "cap_b": 4.3,
+  "volume": 349663,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-21T08:45-05:00",
+  "headline": "Nuclear stocks rally as AI funding fears ease, Wedbush says",
+  "avg_volume": 8927583,
+  "volume_feed": "SIP",
+  "runup_pct": 20.7,
+  "news_grade": "C"
  }
 ]
