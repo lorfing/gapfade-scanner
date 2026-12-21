@@ -88,7 +88,7 @@
   "alpaca_price_at_alert": null,
   "entry_order": "33cba88f-e56d-4f54-89c2-98255d07619e",
   "placed": "2026-12-21T17:45-05:00",
-  "status": "pending"
+  "status": "unfilled"
  },
  {
   "ticker": "ABT",
@@ -106,6 +106,6 @@
   "alpaca_price_at_alert": null,
   "entry_order": "923247c5-02b9-4d62-afb8-191002587165",
   "placed": "2026-12-21T17:45-05:00",
-  "status": "pending"
+  "status": "unfilled"
  }
 ]
