@@ -26,6 +26,8 @@ TP = None                   # no take profit: hold to the open like Alfredo's re
 SL = 0.08                   # safety stop; never triggered on Alfredo's 194 recapped alerts
 LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get filled
 ENTRY_TTL_MIN = 30          # cancel an unfilled entry after 30 minutes
+CHASE_UNDER = 0.003         # re-priced entry: 0.3% under the live price
+GAP_ALIVE = 0.02            # stop chasing once the stock is less than 2% above its prior close
 LAST_ENTRY = 9 * 60 + 20    # no new shorts after 9:20 NY (too late for the opening auction)
 MOO_FROM, MOO_CUTOFF = 7 * 60, 9 * 60 + 27   # Alpaca rejects opening-auction orders after 9:28
 USE_OPG = False             # Alpaca PAPER does not fill opening-auction orders (OKLO's expired on Dec 21),
@@ -267,13 +269,36 @@ def manage(now):
                 changed = True
             elif o.get("status") in ("canceled", "expired", "rejected"):
                 t["status"] = "unfilled"
+                t.setdefault("unfilled_reason", "order " + o.get("status", "ended"))
+                msgs.append(f"⚪ {sym} NOT shorted: {t['unfilled_reason']}")
                 changed = True
                 continue
             elif (now - pd.Timestamp(t["placed"]) > pd.Timedelta(minutes=ENTRY_TTL_MIN)
                   or (wd <= 4 and LAST_ENTRY <= m < 16 * 60)):   # never open a short into the open
-                api("DELETE", f"/v2/orders/{t['entry_order']}")
+                t.setdefault("unfilled_reason", f"no buyer at ${t['entry_limit']:.2f} or better within "
+                             f"{ENTRY_TTL_MIN} min (last price ${t.get('last_seen') or 0:.2f})")
+                cancel_wait(t["entry_order"])
+                changed = True
                 continue   # next pass records it as unfilled (or a partial fill)
             else:
+                # chase the price: Alfredo's alert price can be a single thin print (APAM Dec 21:
+                # one 100-share trade) or already stale (GTES). Re-price to the live price while
+                # the gap is still there; give up if the stock has fallen back toward its close.
+                px = last_price(sym, now)
+                if px:
+                    t["last_seen"] = px
+                    changed = True
+                    if px < t["base_close"] * (1 + GAP_ALIVE):
+                        t["unfilled_reason"] = (f"gap faded before a fill (now ${px:.2f}, "
+                                                f"prior close ${t['base_close']:.2f})")
+                        cancel_wait(t["entry_order"])
+                        continue
+                    lim = round(px * (1 - CHASE_UNDER), 2)
+                    if lim < t["entry_limit"] - 0.01:
+                        r = api("PATCH", f"/v2/orders/{t['entry_order']}", json=dict(limit_price=str(lim)))
+                        if r and r.get("id"):
+                            print(f"bot: {sym} entry re-priced {t['entry_limit']} -> {lim}")
+                            t.update(entry_order=r["id"], entry_limit=lim)
                 continue
         # --- open short ---
         if t.get("cover_order"):
@@ -385,7 +410,7 @@ def review_md():
         day = (t.get("closed") or t["alert_time"])[:10]
         head = f"| {day} | {t['ticker']} | {t['gap_pct']:.1f}% | {t.get('news_grade') or '?'} | {rs} | "
         if t["status"] != "closed":
-            return head + f"– | {'no fill' if t['status'] == 'unfilled' else 'skipped: ' + t['reason']} | – | – |"
+            return head + f"– | {('no fill: ' + t.get('unfilled_reason', '?')) if t['status'] == 'unfilled' else 'skipped: ' + t['reason']} | – | – |"
         diff = "" if r is None or (t["pnl"] > 0) == (r > 0) else " ⚠️"
         return head + (f"{t['pnl_pct']:+.1f}% | {why.get(t['exit_reason'], t['exit_reason'])} | "
                        f"{t['entry_price']:.2f} → {t['exit_price']:.2f} | {t['pnl']:+.0f}{diff} |")
@@ -548,6 +573,20 @@ def check():
             yv = repr(e)
         print("  PRICE", sym, "alpaca mark", p.get("current_price"), "iex last", alpaca_trade_price(sym, now, 60),
               "yahoo 1m", yv)
+    for t in load()[-6:]:
+        if t["status"] not in ("unfilled", "pending"):
+            continue
+        st = pd.Timestamp(t["placed"])
+        r = requests.get(f"{DATA}/v2/stocks/bars", headers=_hdr(), timeout=30,
+                         params=dict(symbols=t["ticker"], timeframe="1Min", feed="sip",
+                                     start=(st - pd.Timedelta(minutes=20)).tz_convert("UTC").isoformat(),
+                                     end=min(st + pd.Timedelta(minutes=40),
+                                             pd.Timestamp.now(tz=NY) - pd.Timedelta(minutes=16)).tz_convert("UTC").isoformat()))
+        bars = (r.json().get("bars") or {}).get(t["ticker"], []) if r.ok else r.text[:200]
+        print("  UNFILLED", t["ticker"], "limit", t["entry_limit"], "alert", t["alert_price"], "placed", t["placed"])
+        for b in bars if isinstance(bars, list) else [bars]:
+            print("    BAR", b if isinstance(b, str) else (pd.Timestamp(b["t"]).tz_convert(NY).strftime("%H:%M"),
+                  "o", b["o"], "h", b["h"], "l", b["l"], "c", b["c"], "v", b["v"]))
     for sym in ("PANW", "MRNA", "AAPL"):
         s = api("GET", f"/v2/assets/{sym}") or {}
         print("asset", sym, {k: s.get(k) for k in ("shortable", "easy_to_borrow", "overnight_tradable")})
