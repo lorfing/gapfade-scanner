@@ -1,0 +1,273 @@
+"""
+Paper-trading bot for Alfredo's alerts (Alpaca PAPER account only).
+
+Plan agreed with yann (Dec 21 2026, see thread):
+  entry  - when Alfredo alerts, short with a limit order just under the alert price
+           (after-hours, overnight or pre-market; Alpaca only takes limit orders then)
+  size   - $5,000 per trade (20%+ movers too); as many shorts as the $100k capital allows
+           (no margin: open shorts stay under the account equity)
+  exit   - take profit TP below entry, stop loss at half that above entry (yann, Dec 21);
+           otherwise buy back in the opening auction (market-on-open), same as the
+           scoreboard's "short to open"; anything still open after 9:35 is bought at market.
+           Alpaca runs no stop orders outside 9:30-16:00, so the bot checks prices every
+           5 minutes itself.
+  re-alerts ("STILL RISING") never add to a short.
+Trades are logged in data/trades.json.
+"""
+import json, math, os
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+ENABLED = True              # master switch: no orders are sent while False (go-live: yann, Dec 21)
+SIZE = 5000
+TP = 0.03                   # take profit: average winning short-to-open in Alfredo's log (Dec 8-18)
+SL = TP / 2                 # stop loss: half the take profit
+LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get filled
+ENTRY_TTL_MIN = 30          # cancel an unfilled entry after 30 minutes
+LAST_ENTRY = 9 * 60 + 20    # no new shorts after 9:20 NY (too late for the opening auction)
+MOO_FROM, MOO_CUTOFF = 7 * 60, 9 * 60 + 27   # Alpaca rejects opening-auction orders after 9:28
+
+TRADING = "https://paper-api.alpaca.markets"   # paper only, never the live endpoint
+DATA = "https://data.alpaca.markets"
+HERE = Path(__file__).parent
+TRADES = HERE / "data" / "trades.json"
+NY = "America/New_York"
+
+
+def _hdr():
+    return {"APCA-API-KEY-ID": os.getenv("ALPACA_KEY_ID", "").strip(),
+            "APCA-API-SECRET-KEY": os.getenv("ALPACA_SECRET_KEY", "").strip()}
+
+
+def api(method, path, **kw):
+    r = requests.request(method, TRADING + path, headers=_hdr(), timeout=30, **kw)
+    if r.status_code >= 300:
+        print("alpaca trade:", method, path, r.status_code, r.text[:300])
+        return None
+    return r.json() if r.text else {}
+
+
+def load():
+    return json.loads(TRADES.read_text()) if TRADES.exists() else []
+
+
+def save(t):
+    TRADES.parent.mkdir(exist_ok=True)
+    TRADES.write_text(json.dumps(t, indent=1))
+
+
+def _notify(text):
+    from scanner import notify
+    notify(text)
+
+
+def last_price(sym, now):
+    """Latest trade: Alpaca overnight feed at night, IEX otherwise, Yahoo as fallback."""
+    m = now.hour * 60 + now.minute
+    feed = "overnight" if (m >= 20 * 60 or m < 4 * 60) else "iex"
+    try:
+        r = requests.get(f"{DATA}/v2/stocks/{sym}/trades/latest", params={"feed": feed},
+                         headers=_hdr(), timeout=20)
+        if r.ok:
+            tr = r.json().get("trade") or {}
+            ts = pd.Timestamp(tr.get("t")) if tr.get("t") else None
+            if tr.get("p") and ts is not None and now - ts.tz_convert(NY) < pd.Timedelta(minutes=20):
+                return float(tr["p"])
+    except Exception as e:
+        print("price:", sym, repr(e))
+    try:
+        import yfinance as yf
+        d = yf.download([sym], period="1d", interval="1m", prepost=True, progress=False, threads=False)
+        return float(d["Close"].dropna().iloc[-1].squeeze())
+    except Exception as e:
+        print("yahoo price:", sym, repr(e))
+    return None
+
+
+def open_trades(trades):
+    return [t for t in trades if t["status"] in ("pending", "open")]
+
+
+def on_alerts(new, session, now):
+    """Called by the scanner with the alerts it just sent."""
+    if not ENABLED:
+        return
+    m = now.hour * 60 + now.minute
+    if session == "pre" and m >= LAST_ENTRY:
+        print("bot: too close to the open, no new shorts")
+        return
+    trades = load()
+    live = open_trades(trades)
+    exposure = sum(t["qty"] * t["entry_limit"] for t in live)
+    held = {t["ticker"] for t in live}
+    equity = float((api("GET", "/v2/account") or {}).get("equity") or 0)
+    msgs = []
+    for h in new:
+        sym = h["ticker"]
+        if h.get("followup") or sym in held:
+            continue                     # never add to a short
+        size = SIZE
+        if exposure + size > equity:
+            msgs.append(f"⏸ {sym} skipped: capital fully used (${exposure:,.0f} short)")
+            continue
+        asset = api("GET", f"/v2/assets/{sym}") or {}
+        if not (asset.get("shortable") and asset.get("easy_to_borrow")):
+            msgs.append(f"⏸ {sym} skipped: not shortable on Alpaca")
+            continue
+        if session == "night" and asset.get("overnight_tradable") is False:
+            msgs.append(f"⏸ {sym} skipped: no overnight trading on Alpaca")
+            continue
+        limit = round(h["price"] * (1 - LIMIT_UNDER), 2)
+        qty = math.floor(size / limit)
+        if qty < 1:
+            continue
+        o = api("POST", "/v2/orders", json=dict(symbol=sym, qty=str(qty), side="sell", type="limit",
+                                                 time_in_force="day", limit_price=str(limit),
+                                                 extended_hours=True))
+        if not o:
+            msgs.append(f"⏸ {sym} short order rejected")
+            continue
+        t = dict(ticker=sym, qty=qty, entry_limit=limit, alert_price=h["price"],
+                 base_close=h["base_close"], gap_pct=h["gap_pct"], session=session,
+                 weekend=h.get("weekend", False), news_grade=h.get("news_grade"),
+                 stop_pct=SL, tp_pct=TP, alert_time=h["alert_time"],
+                 entry_order=o["id"], placed=now.isoformat(timespec="minutes"), status="pending")
+        trades.append(t)
+        live.append(t)
+        held.add(sym)
+        exposure += qty * limit
+    save(trades)
+    if msgs:
+        _notify("🤖 Paper bot\n" + "\n".join(msgs))
+
+
+def _order(oid):
+    return api("GET", f"/v2/orders/{oid}") or {}
+
+
+def _close(t, price, why, now):
+    t.update(status="closed", exit_price=round(price, 2), exit_reason=why,
+             closed=now.isoformat(timespec="minutes"))
+    t["pnl"] = round((t["entry_price"] - price) * t["qty"], 2)
+    t["pnl_pct"] = round((1 - price / t["entry_price"]) * 100, 2)
+
+
+def manage(now):
+    """Every 5 minutes: record fills, cancel stale entries, run stops, cover at the open."""
+    if not ENABLED:
+        return
+    trades = load()
+    if not open_trades(trades):
+        return
+    m, wd = now.hour * 60 + now.minute, now.weekday()
+    msgs, changed = [], False
+    for t in open_trades(trades):
+        sym = t["ticker"]
+        if t["status"] == "pending":
+            o = _order(t["entry_order"])
+            filled = float(o.get("filled_qty") or 0)
+            if o.get("status") == "filled" or (filled and o.get("status") in ("canceled", "expired")):
+                t.update(status="open", qty=int(filled), entry_price=float(o["filled_avg_price"]))
+                stop = t["entry_price"] * (1 + t["stop_pct"])
+                tp = t["entry_price"] * (1 - t["tp_pct"])
+                msgs.append(f"🔻 SHORT {sym} {t['qty']} @ ${t['entry_price']:.2f} · TP ${tp:.2f} · stop ${stop:.2f}")
+                changed = True
+            elif o.get("status") in ("canceled", "expired", "rejected"):
+                t["status"] = "unfilled"
+                changed = True
+                continue
+            elif now - pd.Timestamp(t["placed"]) > pd.Timedelta(minutes=ENTRY_TTL_MIN):
+                api("DELETE", f"/v2/orders/{t['entry_order']}")
+                continue   # next pass records it as unfilled (or a partial fill)
+            else:
+                continue
+        # --- open short ---
+        if t.get("cover_order"):
+            o = _order(t["cover_order"])
+            if o.get("status") == "filled":
+                _close(t, float(o["filled_avg_price"]), t.get("cover_reason", "open"), now)
+                msgs.append(_closed_line(t))
+                changed = True
+                continue
+            if o.get("status") in ("canceled", "expired", "rejected"):
+                t.pop("cover_order")
+                changed = True
+            elif t.get("cover_reason") in ("stop", "tp"):
+                continue   # buy-back already working
+        rth = wd <= 4 and 9 * 60 + 30 <= m < 16 * 60
+        # stop: bot-managed, because Alpaca has no stop orders outside regular hours
+        px = last_price(sym, now)
+        hit = None
+        if px and px >= t["entry_price"] * (1 + t["stop_pct"]):
+            hit = "stop"
+        elif px and px <= t["entry_price"] * (1 - t.get("tp_pct", TP)):
+            hit = "tp"
+        if hit:
+            if t.get("cover_order"):
+                api("DELETE", f"/v2/orders/{t['cover_order']}")
+            body = dict(symbol=sym, qty=str(t["qty"]), side="buy")
+            body.update(dict(type="market", time_in_force="day") if rth else
+                        dict(type="limit", time_in_force="day", extended_hours=True,
+                             limit_price=str(round(px * 1.01, 2))))
+            o = api("POST", "/v2/orders", json=body)
+            if o:
+                t.update(cover_order=o["id"], cover_reason=hit)
+                msgs.append(f"🛑 STOP {sym} hit at ${px:.2f}, buying back" if hit == "stop"
+                            else f"🎯 TAKE PROFIT {sym} at ${px:.2f}, buying back")
+                changed = True
+            continue
+        # exit at the open: opening-auction order between 7:00 and 9:27 NY on weekdays
+        if wd <= 4 and MOO_FROM <= m <= MOO_CUTOFF and not t.get("cover_order"):
+            o = api("POST", "/v2/orders", json=dict(symbol=sym, qty=str(t["qty"]), side="buy",
+                                                     type="market", time_in_force="opg"))
+            if o:
+                t.update(cover_order=o["id"], cover_reason="open")
+                changed = True
+        # missed the auction (entered late or order rejected): buy back at market after 9:35
+        elif rth and m >= 9 * 60 + 35 and not t.get("cover_order"):
+            o = api("POST", "/v2/orders", json=dict(symbol=sym, qty=str(t["qty"]), side="buy",
+                                                     type="market", time_in_force="day"))
+            if o:
+                t.update(cover_order=o["id"], cover_reason="after open")
+                changed = True
+    if changed:
+        save(trades)
+    if msgs:
+        _notify("🤖 Paper bot\n" + "\n".join(msgs))
+
+
+def _closed_line(t):
+    icon = "✅" if t["pnl"] > 0 else "❌"
+    why = {"open": "at the open", "stop": "stop", "tp": "take profit", "after open": "after the open"}.get(t["exit_reason"], t["exit_reason"])
+    return (f"{icon} COVER {t['ticker']} ${t['entry_price']:.2f} → ${t['exit_price']:.2f} ({why}) "
+            f"{'+' if t['pnl'] >= 0 else '-'}${abs(t['pnl']):,.0f} ({t['pnl_pct']:+.1f}%)")
+
+
+def review_md():
+    """Short P&L table for reviews/bot.md."""
+    done = [t for t in load() if t["status"] == "closed"]
+    if not done:
+        return None
+    win = sum(t["pnl"] > 0 for t in done)
+    rows = "\n".join(f"| {t['closed'][:10]} | {t['ticker']} | {t['gap_pct']:.1f}% | {t.get('news_grade') or '?'} | "
+                     f"{t['session']} | {t['entry_price']:.2f} | {t['exit_price']:.2f} | {t['exit_reason']} | {t['pnl']:+.0f} |"
+                     for t in done)
+    return (f"# Paper bot\n\n{len(done)} trades, {win} won ({win / len(done):.0%}), "
+            f"total ${sum(t['pnl'] for t in done):+,.0f} before costs.\n\n"
+            "| Day | Stock | Gap | News | Session | Short | Cover | Exit | P&L $ |\n|---|---|---|---|---|---|---|---|---|\n"
+            + rows + "\n")
+
+
+def check():
+    """Read-only: is the paper account reachable and allowed to short?"""
+    a = api("GET", "/v2/account")
+    if not a:
+        print("bot check: account not reachable with these keys")
+        return
+    print("bot check:", {k: a.get(k) for k in ("status", "account_number", "equity", "buying_power",
+                                                 "multiplier", "shorting_enabled", "trading_blocked")})
+    for sym in ("PANW", "MRNA", "AAPL"):
+        s = api("GET", f"/v2/assets/{sym}") or {}
+        print("asset", sym, {k: s.get(k) for k in ("shortable", "easy_to_borrow", "overnight_tradable")})

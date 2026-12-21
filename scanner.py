@@ -8,7 +8,8 @@ alert price pay?
 Data: Yahoo Finance via the open-source `yfinance` library (free, delayed,
 overnight 20:00-04:00 NY prices from Alpaca's free 'overnight' feed when
 ALPACA_KEY_ID / ALPACA_SECRET_KEY are set). Alerts: Telegram and/or WhatsApp.
-Not financial advice. It only flags candidates and logs outcomes; it never trades.
+Not financial advice. The scanner itself never trades; trader.py can short its alerts
+on an Alpaca PAPER account when its ENABLED switch is on.
 
 Modes (picked automatically from New York time, or forced with a flag):
   after-hours scan   16:00-20:00 ET   (22:00-02:00 Rome)  heads-up the evening before
@@ -27,6 +28,8 @@ import pandas as pd
 import requests
 import yfinance as yf
 from yfinance import EquityQuery
+
+import trader
 
 # ---- thresholds (tune these) -------------------------------------------
 MIN_GAP = 0.05             # >= +5% vs last regular close ...
@@ -295,6 +298,10 @@ def scan(session, now):
     if new:
         notify(fmt_alert(new, session, weekend, now))
         save_log(log)
+        try:
+            trader.on_alerts(new, session, now)
+        except Exception as e:
+            print("bot:", repr(e))
     print(f"{session} scan: {len(hits)} hits, {len(new)} new")
 
 
@@ -610,6 +617,10 @@ def replay(ticker, day):
 
 def write_review(now):
     """Save a per-day review and a running scoreboard under reviews/ (no messages)."""
+    bot = trader.review_md()
+    if bot:
+        (HERE / "reviews").mkdir(exist_ok=True)
+        (HERE / "reviews" / "bot.md").write_text(bot)
     log = [a for a in load_log() if a.get("close_done") and "result" in a and not a.get("invalid")]
     if not log:
         return
@@ -685,6 +696,9 @@ def main():
         for t in sys.argv[sys.argv.index("--headline") + 1].split(","):
             print("headline", t, "=>", headline(t, now))
         return
+    if "--botcheck" in sys.argv:
+        trader.check()
+        return
     if "--night" in sys.argv:
         scan("night", now)
         return
@@ -715,18 +729,25 @@ def commit_log():
 
 
 def loop(max_minutes=320):
-    """Run a cycle every 15 minutes for up to ~5h45m (GitHub's job limit is 6h)."""
+    """Scan every 15 minutes (paper bot checks every 5) for up to ~5h45m (GitHub's job limit is 6h)."""
     start = pd.Timestamp.now(tz=NY)
+    last_cycle = None
     while True:
         now = pd.Timestamp.now(tz=NY)
         if not in_window(now) or (now - start).total_seconds() > max_minutes * 60:
             break
+        if last_cycle is None or now.floor("15min") != last_cycle:
+            last_cycle = now.floor("15min")
+            try:
+                cycle(now)
+            except Exception as e:
+                print("cycle error:", repr(e))
         try:
-            cycle(now)
+            trader.manage(pd.Timestamp.now(tz=NY))
         except Exception as e:
-            print("cycle error:", repr(e))
+            print("bot error:", repr(e))
         commit_log()
-        nxt = (now.floor("15min") + pd.Timedelta(minutes=15))
+        nxt = (now.floor("5min") + pd.Timedelta(minutes=5))
         wait = max(30, (nxt - pd.Timestamp.now(tz=NY)).total_seconds() + 20)
         if (pd.Timestamp.now(tz=NY) - start).total_seconds() + wait > max_minutes * 60:
             break   # hand over to a fresh run well before GitHub's 6h limit
