@@ -104,20 +104,26 @@ def on_alerts(new, session, now):
     held = {t["ticker"] for t in live}
     equity = float((api("GET", "/v2/account") or {}).get("equity") or 0)
     msgs = []
+
+    def skip(h, why):
+        msgs.append(f"⏸ {h['ticker']} skipped: {why}")
+        trades.append(dict(ticker=h["ticker"], alert_time=h["alert_time"], gap_pct=h["gap_pct"],
+                           session=session, news_grade=h.get("news_grade"), status="skipped", reason=why))
+
     for h in new:
         sym = h["ticker"]
         if h.get("followup") or sym in held:
             continue                     # never add to a short
         size = SIZE
         if exposure + size > equity:
-            msgs.append(f"⏸ {sym} skipped: capital fully used (${exposure:,.0f} short)")
+            skip(h, f"capital fully used (${exposure:,.0f} short)")
             continue
         asset = api("GET", f"/v2/assets/{sym}") or {}
         if not (asset.get("shortable") and asset.get("easy_to_borrow")):
-            msgs.append(f"⏸ {sym} skipped: not shortable on Alpaca")
+            skip(h, "not shortable on Alpaca")
             continue
         if session == "night" and asset.get("overnight_tradable") is False:
-            msgs.append(f"⏸ {sym} skipped: no overnight trading on Alpaca")
+            skip(h, "no overnight trading on Alpaca")
             continue
         limit = round(h["price"] * (1 - LIMIT_UNDER), 2)
         qty = math.floor(size / limit)
@@ -127,7 +133,7 @@ def on_alerts(new, session, now):
                                                  time_in_force="day", limit_price=str(limit),
                                                  extended_hours=True))
         if not o:
-            msgs.append(f"⏸ {sym} short order rejected")
+            skip(h, "short order rejected")
             continue
         t = dict(ticker=sym, qty=qty, entry_limit=limit, alert_price=h["price"],
                  base_close=h["base_close"], gap_pct=h["gap_pct"], session=session,
@@ -246,18 +252,40 @@ def _closed_line(t):
 
 
 def review_md():
-    """Short P&L table for reviews/bot.md."""
-    done = [t for t in load() if t["status"] == "closed"]
-    if not done:
+    """P&L table for reviews/bot.md, with Alfredo's recap result beside each bot trade."""
+    from scanner import load_log
+    trades = [t for t in load() if t["status"] in ("closed", "unfilled", "skipped")]
+    if not trades:
         return None
+    recap = {(a["ticker"], a["alert_time"]): a.get("result", {}).get("short_open_pct")
+             for a in load_log() if not a.get("invalid")}
+    done = [t for t in trades if t["status"] == "closed"]
     win = sum(t["pnl"] > 0 for t in done)
-    rows = "\n".join(f"| {t['closed'][:10]} | {t['ticker']} | {t['gap_pct']:.1f}% | {t.get('news_grade') or '?'} | "
-                     f"{t['session']} | {t['entry_price']:.2f} | {t['exit_price']:.2f} | {t['exit_reason']} | {t['pnl']:+.0f} |"
-                     for t in done)
-    return (f"# Paper bot\n\n{len(done)} trades, {win} won ({win / len(done):.0%}), "
-            f"total ${sum(t['pnl'] for t in done):+,.0f} before costs.\n\n"
-            "| Day | Stock | Gap | News | Session | Short | Cover | Exit | P&L $ |\n|---|---|---|---|---|---|---|---|---|\n"
-            + rows + "\n")
+    both = [(t, recap.get((t["ticker"], t["alert_time"]))) for t in done]
+    both = [(t, r) for t, r in both if r is not None]
+    agree = sum((t["pnl"] > 0) == (r > 0) for t, r in both)
+    why = {"open": "at the open", "stop": "stop 1.5%", "tp": "take profit 3%", "after open": "after the open"}
+
+    def row(t):
+        r = recap.get((t["ticker"], t["alert_time"]))
+        rs = f"{r:+.1f}%" if r is not None else "?"
+        day = (t.get("closed") or t["alert_time"])[:10]
+        head = f"| {day} | {t['ticker']} | {t['gap_pct']:.1f}% | {t.get('news_grade') or '?'} | {rs} | "
+        if t["status"] != "closed":
+            return head + f"– | {'no fill' if t['status'] == 'unfilled' else 'skipped: ' + t['reason']} | – | – |"
+        diff = "" if r is None or (t["pnl"] > 0) == (r > 0) else " ⚠️"
+        return head + (f"{t['pnl_pct']:+.1f}% | {why.get(t['exit_reason'], t['exit_reason'])} | "
+                       f"{t['entry_price']:.2f} → {t['exit_price']:.2f} | {t['pnl']:+.0f}{diff} |")
+
+    head = (f"# Paper bot\n\n{len(done)} trades, {win} won ({win / max(len(done), 1):.0%}), "
+            f"total ${sum(t['pnl'] for t in done):+,.0f} before costs. "
+            f"{len(trades) - len(done)} alerts not traded (no fill or skipped).\n\n"
+            f"Bot vs Alfredo's recap: same outcome on {agree} of {len(both)} trades. "
+            "⚠️ marks a trade where they disagree (usually the 1.5% stop, the 3% take-profit cap, "
+            "or the entry 0.5% under the alert price).\n\n"
+            "| Day | Stock | Gap | News | Recap short to open | Bot result | Bot exit | Short → cover | P&L $ |\n"
+            "|---|---|---|---|---|---|---|---|---|\n")
+    return head + "\n".join(row(t) for t in trades) + "\n"
 
 
 def check():
