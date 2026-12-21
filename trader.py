@@ -555,7 +555,8 @@ def check():
         r = requests.get(f"{DATA}/v2/stocks/bars", headers=_hdr(), timeout=30,
                          params=dict(symbols=t["ticker"], timeframe="1Min", feed="sip",
                                      start=(st - pd.Timedelta(minutes=20)).tz_convert("UTC").isoformat(),
-                                     end=(st + pd.Timedelta(minutes=40)).tz_convert("UTC").isoformat()))
+                                     end=min(st + pd.Timedelta(minutes=40),
+                                             pd.Timestamp.now(tz=NY) - pd.Timedelta(minutes=16)).tz_convert("UTC").isoformat()))
         bars = (r.json().get("bars") or {}).get(t["ticker"], []) if r.ok else r.text[:200]
         print("  UNFILLED", t["ticker"], "limit", t["entry_limit"], "alert", t["alert_price"], "placed", t["placed"])
         for b in bars if isinstance(bars, list) else [bars]:
