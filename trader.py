@@ -145,6 +145,14 @@ def on_alerts(new, session, now):
         if session == "night" and asset.get("overnight_tradable") is False:
             skip(h, "no overnight trading on Alpaca")
             continue
+        # price check: Alfredo's price (Yahoo/Alpaca bars) vs Alpaca's latest trade. The sell limit
+        # already protects us (it only fills at or above the limit), so a gap is logged and flagged.
+        try:
+            ap = alpaca_trade_price(sym, now)
+        except Exception:
+            ap = None
+        if ap and abs(ap / h["price"] - 1) > 0.03:
+            msgs.append(f"⚠️ {sym} price check: Alfredo ${h['price']:.2f} vs Alpaca ${ap:.2f}")
         limit = round(h["price"] * (1 - LIMIT_UNDER), 2)
         qty = math.floor(size / limit)
         if qty < 1:
@@ -159,7 +167,7 @@ def on_alerts(new, session, now):
                  base_close=h["base_close"], gap_pct=h["gap_pct"], session=session,
                  weekend=h.get("weekend", False), news_grade=h.get("news_grade"),
                  stop_pct=SL, tp_pct=TP, alert_time=h["alert_time"],
-                 entry_order=o["id"], placed=now.isoformat(timespec="minutes"), status="pending")
+                 alpaca_price_at_alert=ap, entry_order=o["id"], placed=now.isoformat(timespec="minutes"), status="pending")
         trades.append(t)
         live.append(t)
         held.add(sym)
@@ -185,6 +193,10 @@ def manage(now):
     if not ENABLED:
         return
     trades = load()
+    try:
+        reconcile(trades, now)
+    except Exception as e:
+        print("reconcile:", repr(e))
     if not open_trades(trades):
         return
     m, wd = now.hour * 60 + now.minute, now.weekday()
@@ -213,7 +225,7 @@ def manage(now):
                 changed = True
                 continue
             elif (now - pd.Timestamp(t["placed"]) > pd.Timedelta(minutes=ENTRY_TTL_MIN)
-                  or (wd <= 4 and MOO_CUTOFF <= m < 16 * 60)):   # never open a short into the open
+                  or (wd <= 4 and LAST_ENTRY <= m < 16 * 60)):   # never open a short into the open
                 api("DELETE", f"/v2/orders/{t['entry_order']}")
                 continue   # next pass records it as unfilled (or a partial fill)
             else:
@@ -330,6 +342,66 @@ def review_md():
     return head + "\n".join(row(t) for t in trades) + "\n"
 
 
+BOT_STATE = HERE / "data" / "bot_state.json"
+
+
+def _flag_once(key, text, now):
+    """Telegram a warning at most once a day per issue."""
+    st = json.loads(BOT_STATE.read_text()) if BOT_STATE.exists() else {}
+    k = f"{now.date()}|{key}"
+    if k in st.get("flags", []):
+        return
+    st["flags"] = [f for f in st.get("flags", []) if f.startswith(str(now.date()))] + [k]
+    BOT_STATE.write_text(json.dumps(st))
+    _notify("⚠️ Gianno check\n" + text)
+
+
+def reconcile(trades, now):
+    """Make Gianno's log agree with Alpaca's real positions; warn about anything that doesn't."""
+    r = requests.get(f"{TRADING}/v2/positions", headers=_hdr(), timeout=20)
+    r.raise_for_status()
+    pos = {p["symbol"]: p for p in r.json()}
+    changed = False
+    tracked = {t["ticker"] for t in trades if t["status"] in ("pending", "open")}
+    for t in trades:
+        if t["status"] != "open":
+            continue
+        p = pos.get(t["ticker"])
+        if not p:
+            continue          # covered: the cover order's fill closes it in manage()
+        qty, avg = abs(int(float(p["qty"]))), float(p["avg_entry_price"])
+        if p["side"] != "short":
+            _flag_once(t["ticker"] + "long", f"{t['ticker']} is LONG {qty} at Alpaca, expected a short. Check it.", now)
+            continue
+        if qty != t["qty"] or abs(avg - t["entry_price"]) > 0.005:
+            print(f"reconcile {t['ticker']}: log {t['qty']} @ {t['entry_price']} -> Alpaca {qty} @ {avg}")
+            t.update(qty=qty, entry_price=avg)
+            changed = True
+    for sym, p in pos.items():
+        if sym not in tracked:
+            _flag_once(sym + "untracked", f"Alpaca holds {p['side']} {abs(float(p['qty'])):g} {sym}, "
+                       "which Gianno did not open. Close it in Alpaca if it is not yours.", now)
+        elif p["side"] == "long":
+            _flag_once(sym + "long", f"{sym} is LONG at Alpaca, expected a short. Check it.", now)
+    if changed:
+        save(trades)
+
+
+def alpaca_trade_price(sym, now, max_age_min=15):
+    """Alpaca's latest trade (IEX feed, or overnight feed at night), if recent."""
+    m = now.hour * 60 + now.minute
+    feed = "overnight" if (m >= 20 * 60 or m < 4 * 60) else "iex"
+    r = requests.get(f"{DATA}/v2/stocks/{sym}/trades/latest", params={"feed": feed}, headers=_hdr(), timeout=20)
+    if not r.ok:
+        return None
+    tr = r.json().get("trade") or {}
+    if not tr.get("p") or not tr.get("t"):
+        return None
+    if now - pd.Timestamp(tr["t"]).tz_convert(NY) > pd.Timedelta(minutes=max_age_min):
+        return None
+    return float(tr["p"])
+
+
 def check():
     """Read-only: is the paper account reachable and allowed to short?"""
     a = api("GET", "/v2/account")
@@ -352,6 +424,17 @@ def check():
     print("fills:")
     for f in api("GET", "/v2/account/activities/FILL", params=dict(after=since)) or []:
         print("  FILL", f.get("transaction_time", "")[11:19], f["symbol"], f["side"], f["qty"], "@", f["price"])
+    now = pd.Timestamp.now(tz=NY)
+    for p in api("GET", "/v2/positions") or []:
+        sym = p["symbol"]
+        try:
+            import yfinance as yf
+            d = yf.download([sym], period="1d", interval="1m", prepost=True, progress=False, threads=False)
+            yv = float(d["Close"].dropna().iloc[-1].squeeze())
+        except Exception as e:
+            yv = repr(e)
+        print("  PRICE", sym, "alpaca mark", p.get("current_price"), "iex last", alpaca_trade_price(sym, now, 60),
+              "yahoo 1m", yv)
     for sym in ("PANW", "MRNA", "AAPL"):
         s = api("GET", f"/v2/assets/{sym}") or {}
         print("asset", sym, {k: s.get(k) for k in ("shortable", "easy_to_borrow", "overnight_tradable")})
