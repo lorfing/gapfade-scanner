@@ -6417,7 +6417,16 @@
   "alert_time": "2026-12-20T23:15-05:00",
   "headline": "Palo Alto Networks Stock Is Up 244% Since February. Time to Take Profits?",
   "runup_pct": 10.8,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-21",
+   "open": 498.0,
+   "p1030": 481.48,
+   "high_before_open": 503.0,
+   "short_open_pct": 0.85,
+   "short_p1030_pct": 4.14
+  },
+  "open_done": true
  },
  {
   "ticker": "NET",
