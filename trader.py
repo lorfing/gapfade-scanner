@@ -28,6 +28,9 @@ LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get fil
 ENTRY_TTL_MIN = 30          # cancel an unfilled entry after 30 minutes
 LAST_ENTRY = 9 * 60 + 20    # no new shorts after 9:20 NY (too late for the opening auction)
 MOO_FROM, MOO_CUTOFF = 7 * 60, 9 * 60 + 27   # Alpaca rejects opening-auction orders after 9:28
+USE_OPG = False             # Alpaca PAPER does not fill opening-auction orders (OKLO's expired on Dec 21),
+                            # so the paper bot sends a market order right at 9:30 instead. Live: True.
+OPEN_EXIT_UNTIL = 9 * 60 + 40   # market buy-back window after the bell
 
 TRADING = "https://paper-api.alpaca.markets"   # paper only, never the live endpoint
 DATA = "https://data.alpaca.markets"
@@ -173,6 +176,10 @@ def on_alerts(new, session, now):
         held.add(sym)
         exposure += qty * limit
     save(trades)
+    try:
+        write_xlsx()
+    except Exception as e:
+        print("xlsx:", repr(e))
     if msgs:
         _notify("🤖 Gianno\n" + "\n".join(msgs))
 
@@ -181,7 +188,42 @@ def _order(oid):
     return api("GET", f"/v2/orders/{oid}") or {}
 
 
+def cancel_wait(oid, secs=20):
+    """Cancel an order and wait until Alpaca confirms, so its shares are free for the next order."""
+    import time
+    api("DELETE", f"/v2/orders/{oid}")
+    for _ in range(secs):
+        o = _order(oid)
+        if o.get("status") in ("canceled", "filled", "expired", "rejected"):
+            return o
+        time.sleep(1)
+    return _order(oid)
+
+
+def _set_cover(t, o, reason):
+    t.update(cover_order=o["id"], cover_reason=reason)
+    t.setdefault("cover_orders", []).append(o["id"])
+
+
+def fills_avg(order_ids, after):
+    """Volume-weighted price of Alpaca's real fills of these orders."""
+    r = requests.get(f"{TRADING}/v2/account/activities/FILL", headers=_hdr(), timeout=20,
+                     params=dict(after=pd.Timestamp(after).tz_convert("UTC").isoformat()))
+    if not r.ok:
+        return None, 0
+    f = [x for x in r.json() if x.get("order_id") in order_ids]
+    q = sum(float(x["qty"]) for x in f)
+    return (sum(float(x["qty"]) * float(x["price"]) for x in f) / q if q else None), q
+
+
 def _close(t, price, why, now):
+    try:
+        real, q = fills_avg(set(t.get("cover_orders") or [t.get("cover_order")]), t["placed"])
+    except Exception as e:
+        print("fills:", repr(e))
+        real = None
+    if real:
+        price = real          # Alpaca's actual fills (several orders or partial fills included)
     t.update(status="closed", exit_price=round(price, 2), exit_reason=why,
              closed=now.isoformat(timespec="minutes"))
     t["pnl"] = round((t["entry_price"] - price) * t["qty"], 2)
@@ -202,11 +244,14 @@ def manage(now):
     m, wd = now.hour * 60 + now.minute, now.weekday()
     msgs, changed = [], False
     for t in open_trades(trades):          # current rules apply to shorts already open
+        if t.get("cover_order") and t["cover_order"] not in t.setdefault("cover_orders", []):
+            t["cover_orders"].append(t["cover_order"])
+            changed = True
         if (t.get("stop_pct"), t.get("tp_pct")) != (SL, TP):
             t.update(stop_pct=SL, tp_pct=TP)
             changed = True
         if t.get("cover_reason") == "tp" and not TP and t.get("cover_order"):
-            api("DELETE", f"/v2/orders/{t['cover_order']}")   # old take-profit order: back to cover-at-open
+            cancel_wait(t["cover_order"])   # old take-profit order: back to cover-at-open
             t.pop("cover_order"); t.pop("cover_reason")
             changed = True
     for t in open_trades(trades):
@@ -241,8 +286,13 @@ def manage(now):
             if o.get("status") in ("canceled", "expired", "rejected"):
                 t.pop("cover_order")
                 changed = True
-            elif t.get("cover_reason") in ("stop", "tp"):
-                continue   # buy-back already working
+            elif (o.get("type") == "market" and o.get("submitted_at")
+                  and now - pd.Timestamp(o["submitted_at"]).tz_convert(NY) > pd.Timedelta(minutes=3)):
+                cancel_wait(t["cover_order"])   # stuck/partial market buy: resend for what is left
+                t.pop("cover_order")
+                changed = True
+            elif o.get("time_in_force") != "opg":
+                continue   # buy-back already working (an auction order still lets the stop act)
         rth = wd <= 4 and 9 * 60 + 30 <= m < 16 * 60
         # safety: only ever buy what Alpaca shows as short, so a cover can never open a long
         try:
@@ -256,7 +306,7 @@ def manage(now):
                 msgs.append(f"ℹ️ {sym}: no short at Alpaca any more, stopped tracking it")
                 changed = True
             continue
-        t["qty"] = pos[0]
+        left = pos[0]          # shares still short at Alpaca (t["qty"] stays the shares shorted)
         # stop: bot-managed, because Alpaca has no stop orders outside regular hours
         px = last_price(sym, now)
         hit = None
@@ -266,34 +316,43 @@ def manage(now):
             hit = "tp"
         if hit:
             if t.get("cover_order"):
-                api("DELETE", f"/v2/orders/{t['cover_order']}")
-            body = dict(symbol=sym, qty=str(t["qty"]), side="buy")
+                cancel_wait(t["cover_order"])
+                pos = short_position(sym)      # some shares may have been bought in the meantime
+                if pos is None:
+                    t.pop("cover_order")
+                    continue
+                left = pos[0]
+            body = dict(symbol=sym, qty=str(left), side="buy")
             body.update(dict(type="market", time_in_force="day") if rth else
                         dict(type="limit", time_in_force="day", extended_hours=True,
                              limit_price=str(round(px * 1.01, 2))))
             o = api("POST", "/v2/orders", json=body)
             if o:
-                t.update(cover_order=o["id"], cover_reason=hit)
+                _set_cover(t, o, hit)
                 msgs.append(f"🛑 {sym} at ${px:.2f}: stop reached, buy-back order sent" if hit == "stop"
                             else f"🎯 {sym} at ${px:.2f}: take-profit level, buy-back order sent")
                 changed = True
             continue
-        # exit at the open: opening-auction order between 7:00 and 9:27 NY on weekdays
-        if wd <= 4 and MOO_FROM <= m <= MOO_CUTOFF and not t.get("cover_order"):
-            o = api("POST", "/v2/orders", json=dict(symbol=sym, qty=str(t["qty"]), side="buy",
+        # exit at the open: opening-auction order (live) or a market order at 9:30 (paper)
+        if USE_OPG and wd <= 4 and MOO_FROM <= m <= MOO_CUTOFF and not t.get("cover_order"):
+            o = api("POST", "/v2/orders", json=dict(symbol=sym, qty=str(left), side="buy",
                                                      type="market", time_in_force="opg"))
             if o:
-                t.update(cover_order=o["id"], cover_reason="open")
+                _set_cover(t, o, "open")
                 changed = True
-        # missed the auction (entered late or order rejected): buy back at market after 9:35
-        elif rth and m >= 9 * 60 + 35 and not t.get("cover_order"):
-            o = api("POST", "/v2/orders", json=dict(symbol=sym, qty=str(t["qty"]), side="buy",
+        # paper: market buy at the bell; live: only if the auction order failed
+        elif rth and not t.get("cover_order") and (not USE_OPG or m >= 9 * 60 + 35):
+            o = api("POST", "/v2/orders", json=dict(symbol=sym, qty=str(left), side="buy",
                                                      type="market", time_in_force="day"))
             if o:
-                t.update(cover_order=o["id"], cover_reason="after open")
+                _set_cover(t, o, "open" if m < OPEN_EXIT_UNTIL else "after open")
                 changed = True
     if changed:
         save(trades)
+        try:
+            write_xlsx()
+        except Exception as e:
+            print("xlsx:", repr(e))
     if msgs:
         _notify("🤖 Gianno\n" + "\n".join(msgs))
 
@@ -373,6 +432,8 @@ def reconcile(trades, now):
         if p["side"] != "short":
             _flag_once(t["ticker"] + "long", f"{t['ticker']} is LONG {qty} at Alpaca, expected a short. Check it.", now)
             continue
+        if t.get("cover_order"):
+            qty = t["qty"]    # a buy-back is under way: keep the shares originally shorted
         if qty != t["qty"] or abs(avg - t["entry_price"]) > 0.005:
             print(f"reconcile {t['ticker']}: log {t['qty']} @ {t['entry_price']} -> Alpaca {qty} @ {avg}")
             t.update(qty=qty, entry_price=avg)
@@ -400,6 +461,58 @@ def alpaca_trade_price(sym, now, max_age_min=15):
     if now - pd.Timestamp(tr["t"]).tz_convert(NY) > pd.Timedelta(minutes=max_age_min):
         return None
     return float(tr["p"])
+
+
+XLSX = HERE / "reviews" / "gianno_trades.xlsx"
+EXIT_NAMES = {"open": "Buy to cover · market at the open", "after open": "Buy to cover · market after the open",
+              "stop": "Buy to cover · stop", "tp": "Buy to cover · take profit"}
+
+
+def write_xlsx():
+    """reviews/gianno_trades.xlsx: one row per short with Alpaca's real fill prices, plus totals."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    trades = [t for t in load() if t["status"] in ("closed", "open", "pending")]
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Gianno trades"
+    head = ["Date", "Ticker", "Alfredo alert price", "Entry order", "Short price (fill)", "Shares",
+            "Exit order", "Cover price (fill)", "Outcome", "Won / lost $", "Won / lost %"]
+    ws.append(head)
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    green, red = PatternFill("solid", fgColor="C6EFCE"), PatternFill("solid", fgColor="FFC7CE")
+    for t in trades:
+        closed = t["status"] == "closed"
+        out = ("Won" if t["pnl"] > 0 else "Lost") if closed else ("Open" if t["status"] == "open" else "Waiting for fill")
+        ws.append([t["alert_time"][:10], t["ticker"], t.get("alert_price"),
+                   f"Short sell · limit ${t['entry_limit']:.2f}", t.get("entry_price"), t.get("qty"),
+                   EXIT_NAMES.get(t.get("exit_reason") or t.get("cover_reason"), "Buy to cover · at the open"),
+                   t.get("exit_price") if closed else None, out,
+                   t.get("pnl") if closed else None, (t.get("pnl_pct") or 0) / 100 if closed else None])
+        r = ws.max_row
+        if closed:
+            for c in ws[r]:
+                c.fill = green if t["pnl"] > 0 else red
+        for col in "CEH":
+            ws[f"{col}{r}"].number_format = '"$"#,##0.00'
+        ws[f"J{r}"].number_format = '"$"#,##0.00;[Red]-"$"#,##0.00'
+        ws[f"K{r}"].number_format = "0.00%"
+    n = max(ws.max_row, 2)
+    ws["M1"], ws["N1"] = "Totals", ""
+    ws["M1"].font = Font(bold=True)
+    rows = [("Closed trades", f'=COUNTIF(I2:I{n},"Won")+COUNTIF(I2:I{n},"Lost")', "0"),
+            ("Won", f'=COUNTIF(I2:I{n},"Won")', "0"),
+            ("Lost", f'=COUNTIF(I2:I{n},"Lost")', "0"),
+            ("Win rate", "=IF(N2=0,0,N3/N2)", "0.0%"),
+            ("Total won / lost $", f"=SUM(J2:J{n})", '"$"#,##0.00;[Red]-"$"#,##0.00')]
+    for i, (k, f, fmt) in enumerate(rows, start=2):
+        ws[f"M{i}"], ws[f"N{i}"] = k, f
+        ws[f"N{i}"].number_format = fmt
+    for col, w in zip("ABCDEFGHIJKMN", (11, 8, 12, 22, 12, 8, 34, 12, 16, 13, 12, 20, 14)):
+        ws.column_dimensions[col].width = w
+    XLSX.parent.mkdir(exist_ok=True)
+    wb.save(XLSX)
 
 
 def check():

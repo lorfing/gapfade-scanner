@@ -749,6 +749,10 @@ def loop(max_minutes=320):
         commit_log()
         nxt = (now.floor("5min") + pd.Timedelta(minutes=5))
         wait = max(30, (nxt - pd.Timestamp.now(tz=NY)).total_seconds() + 20)
+        bell = pd.Timestamp.now(tz=NY).normalize() + pd.Timedelta(hours=9, minutes=30, seconds=3)
+        to_bell = (bell - pd.Timestamp.now(tz=NY)).total_seconds()
+        if 0 < to_bell < wait:
+            wait = to_bell      # Gianno buys back right at the 9:30 bell
         if (pd.Timestamp.now(tz=NY) - start).total_seconds() + wait > max_minutes * 60:
             break   # hand over to a fresh run well before GitHub's 6h limit
         time.sleep(wait)
