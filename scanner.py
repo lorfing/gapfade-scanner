@@ -294,6 +294,12 @@ def scan(session, now):
             except Exception as e:
                 print("volume:", repr(e))
         h["runup_pct"] = prior_runup(h["ticker"], h["base_close"])
+        try:
+            n, dollars, last = recent_trading(h["ticker"], session, now)
+            h.update(recent_trades=n, recent_dollars=dollars, recent_last=last,
+                     thin=n < THIN_TRADES or dollars < THIN_DOLLARS)
+        except Exception as e:
+            print("recent trading:", repr(e))
         log.append(h)
     if new:
         notify(fmt_alert(new, session, weekend, now))
@@ -400,6 +406,25 @@ def session_volume(ticker, session, now):
     return int(vol), int(sum(dv) / len(dv)) if dv else 0
 
 
+THIN_TRADES = 10          # fewer trades than this in the visible hour before an alert = thin
+THIN_DOLLARS = 50_000     # ... or less than this traded
+
+
+def recent_trading(ticker, session, now):
+    """Trades in the hour before the alert (Alpaca all-exchange data, which the free plan shows
+    with a 15-minute delay). Dec 21: APAM's alert price was one 100-share trade, ABT had none."""
+    feed = "overnight" if session == "night" else "sip"
+    end = now - pd.Timedelta(minutes=16)
+    b = alpaca_get("/v2/stocks/bars", symbols=ticker, timeframe="1Min", feed=feed, limit=1000,
+                   start=(now - pd.Timedelta(minutes=76)).tz_convert("UTC").isoformat(),
+                   end=end.tz_convert("UTC").isoformat())
+    bars = (b.get("bars") or {}).get(ticker, [])
+    n = sum(x.get("n", 0) for x in bars)
+    dollars = sum(x.get("v", 0) * x.get("vw", x.get("c", 0)) for x in bars)
+    last = bars[-1]["c"] if bars else None
+    return int(n), int(dollars), last
+
+
 def prior_runup(ticker, base_close, days=5):
     """% change over the `days` sessions before the gap, ending at the reference (previous) close."""
     try:
@@ -427,6 +452,9 @@ def extra_lines(h):
         out.append(f"Volume: {fmt_vol(v)} · {word} ({share:.0f}% of a normal day)")
     elif v:
         out.append(f"Volume: {fmt_vol(v)} traded overnight")
+    if h.get("thin"):
+        out.append(f"🧊 THIN: only {h.get('recent_trades', 0)} trades (${h.get('recent_dollars', 0) / 1000:,.0f}k) "
+                   "in the last hour. The price may not be real.")
     r = h.get("runup_pct")
     if r is not None:
         out.append(f"Prior 5 days: {r:+.1f}%" + (" · already ran up" if r >= 10 else ""))
@@ -695,6 +723,9 @@ def main():
     if "--headline" in sys.argv:
         for t in sys.argv[sys.argv.index("--headline") + 1].split(","):
             print("headline", t, "=>", headline(t, now))
+        return
+    if "--retro" in sys.argv:
+        trader.retro()
         return
     if "--botcheck" in sys.argv:
         trader.check()
