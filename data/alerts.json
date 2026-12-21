@@ -6352,5 +6352,23 @@
   "headline": "Oracle and OpenAI\u2019s Project Jupiter Gas Pipeline Is Delayed Again, to May 2027",
   "runup_pct": 24.0,
   "news_grade": "A"
+ },
+ {
+  "ticker": "IREN",
+  "base_close": 14.19,
+  "price": 14.96,
+  "gap_pct": 5.4,
+  "rise_pct": 0.7,
+  "sess_high": 14.97,
+  "cap_b": 6.0,
+  "volume": 0,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-21T04:15-05:00",
+  "headline": "$1,000 in IREN Stock at Its Peak Is Now Worth About $174. Its $9.7 Billion Microsoft Deal Explains Why Bulls Haven\u2019t Given Up.",
+  "avg_volume": 82071115,
+  "volume_feed": "SIP",
+  "runup_pct": 17.7,
+  "news_grade": "A"
  }
 ]
