@@ -6568,5 +6568,23 @@
   "volume_feed": "SIP",
   "runup_pct": -0.2,
   "news_grade": "A"
+ },
+ {
+  "ticker": "KRMN",
+  "base_close": 38.43,
+  "price": 41.03,
+  "gap_pct": 6.8,
+  "rise_pct": 5.2,
+  "sess_high": 41.1,
+  "cap_b": 5.1,
+  "volume": 18501,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-21T09:22-05:00",
+  "headline": "",
+  "avg_volume": 2990502,
+  "volume_feed": "SIP",
+  "runup_pct": 11.8,
+  "news_grade": "D"
  }
 ]
