@@ -118,9 +118,6 @@ def on_alerts(new, session, now):
     if not ENABLED:
         return
     m = now.hour * 60 + now.minute
-    if session == "pre" and m >= LAST_ENTRY:
-        print("bot: too close to the open, no new shorts")
-        return
     trades = load()
     live = open_trades(trades)
     exposure = sum(t["qty"] * t["entry_limit"] for t in live)
@@ -137,6 +134,9 @@ def on_alerts(new, session, now):
         sym = h["ticker"]
         if h.get("followup") or sym in held:
             continue                     # never add to a short
+        if session == "pre" and m >= LAST_ENTRY:
+            skip(h, "alert after 15:20 Rome, too close to the open")
+            continue
         size = SIZE
         if exposure + size > equity:
             skip(h, f"capital fully used (${exposure:,.0f} short)")
