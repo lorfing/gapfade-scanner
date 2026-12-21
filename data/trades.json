@@ -14,10 +14,18 @@
   "alert_time": "2026-12-21T08:45-05:00",
   "entry_order": "88c32082-823f-4d2d-bc78-dbdb4226d85a",
   "placed": "2026-12-21T08:45-05:00",
-  "status": "open",
+  "status": "closed",
   "entry_price": 23.27028,
   "cover_reason": "after open",
-  "cover_order": "e30b7988-49bd-4227-beff-66a24b9ef195"
+  "cover_order": "e30b7988-49bd-4227-beff-66a24b9ef195",
+  "cover_orders": [
+   "e30b7988-49bd-4227-beff-66a24b9ef195"
+  ],
+  "exit_price": 24.06,
+  "exit_reason": "after open",
+  "closed": "2026-12-21T09:40-05:00",
+  "pnl": -169.0,
+  "pnl_pct": -3.39
  },
  {
   "ticker": "ASTS",
@@ -34,10 +42,18 @@
   "alert_time": "2026-12-21T09:00-05:00",
   "entry_order": "1a6b23f9-cdda-4001-98fe-a86a797c7369",
   "placed": "2026-12-21T09:00-05:00",
-  "status": "open",
+  "status": "closed",
   "entry_price": 30.9,
   "cover_reason": "stop",
-  "cover_order": "55a2c32d-9440-48cb-be1f-f72bfd79bd58"
+  "cover_order": "55a2c32d-9440-48cb-be1f-f72bfd79bd58",
+  "cover_orders": [
+   "55a2c32d-9440-48cb-be1f-f72bfd79bd58"
+  ],
+  "exit_price": 34.94,
+  "exit_reason": "stop",
+  "closed": "2026-12-21T09:40-05:00",
+  "pnl": -654.46,
+  "pnl_pct": -13.07
  },
  {
   "ticker": "GTES",
