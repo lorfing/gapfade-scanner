@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-ENABLED = False             # master switch: no orders are sent while False
+ENABLED = True              # master switch: no orders are sent while False (go-live: yann, Dec 21)
 SIZE = 5000
 TP = 0.03                   # take profit: average winning short-to-open in Alfredo's log (Dec 8-18)
 SL = TP / 2                 # stop loss: half the take profit
