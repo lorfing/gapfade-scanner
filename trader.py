@@ -548,6 +548,19 @@ def check():
             yv = repr(e)
         print("  PRICE", sym, "alpaca mark", p.get("current_price"), "iex last", alpaca_trade_price(sym, now, 60),
               "yahoo 1m", yv)
+    for t in load()[-6:]:
+        if t["status"] not in ("unfilled", "pending"):
+            continue
+        st = pd.Timestamp(t["placed"])
+        r = requests.get(f"{DATA}/v2/stocks/bars", headers=_hdr(), timeout=30,
+                         params=dict(symbols=t["ticker"], timeframe="1Min", feed="sip",
+                                     start=(st - pd.Timedelta(minutes=20)).tz_convert("UTC").isoformat(),
+                                     end=(st + pd.Timedelta(minutes=40)).tz_convert("UTC").isoformat()))
+        bars = (r.json().get("bars") or {}).get(t["ticker"], []) if r.ok else r.text[:200]
+        print("  UNFILLED", t["ticker"], "limit", t["entry_limit"], "alert", t["alert_price"], "placed", t["placed"])
+        for b in bars if isinstance(bars, list) else [bars]:
+            print("    BAR", b if isinstance(b, str) else (pd.Timestamp(b["t"]).tz_convert(NY).strftime("%H:%M"),
+                  "o", b["o"], "h", b["h"], "l", b["l"], "c", b["c"], "v", b["v"]))
     for sym in ("PANW", "MRNA", "AAPL"):
         s = api("GET", f"/v2/assets/{sym}") or {}
         print("asset", sym, {k: s.get(k) for k in ("shortable", "easy_to_borrow", "overnight_tradable")})
