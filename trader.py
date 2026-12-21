@@ -63,8 +63,28 @@ def _notify(text):
     notify(text)
 
 
+def short_position(sym):
+    """Alpaca's own view of the short: (shares, Alpaca's current price), or None if not short."""
+    r = requests.get(f"{TRADING}/v2/positions/{sym}", headers=_hdr(), timeout=20)
+    if r.status_code == 404:
+        return None
+    r.raise_for_status()
+    p = r.json()
+    if p.get("side") != "short":
+        return None
+    return abs(int(float(p["qty"]))), float(p.get("current_price") or 0) or None
+
+
 def last_price(sym, now):
-    """Latest trade: Alpaca overnight feed at night, IEX otherwise, Yahoo as fallback."""
+    """Price used for the stop: Alpaca's own mark for the open short (the same number the Alpaca
+    P&L uses). On Dec 21 the old IEX/Yahoo lookup read ASTS at $28.70 while it traded ~$31-33,
+    which fired a false take-profit. Fallbacks only if Alpaca gives no mark."""
+    try:
+        pos = short_position(sym)
+        if pos and pos[1]:
+            return pos[1]
+    except Exception as e:
+        print("position price:", sym, repr(e))
     m = now.hour * 60 + now.minute
     feed = "overnight" if (m >= 20 * 60 or m < 4 * 60) else "iex"
     try:
@@ -192,7 +212,8 @@ def manage(now):
                 t["status"] = "unfilled"
                 changed = True
                 continue
-            elif now - pd.Timestamp(t["placed"]) > pd.Timedelta(minutes=ENTRY_TTL_MIN):
+            elif (now - pd.Timestamp(t["placed"]) > pd.Timedelta(minutes=ENTRY_TTL_MIN)
+                  or (wd <= 4 and MOO_CUTOFF <= m < 16 * 60)):   # never open a short into the open
                 api("DELETE", f"/v2/orders/{t['entry_order']}")
                 continue   # next pass records it as unfilled (or a partial fill)
             else:
@@ -211,6 +232,19 @@ def manage(now):
             elif t.get("cover_reason") in ("stop", "tp"):
                 continue   # buy-back already working
         rth = wd <= 4 and 9 * 60 + 30 <= m < 16 * 60
+        # safety: only ever buy what Alpaca shows as short, so a cover can never open a long
+        try:
+            pos = short_position(sym)
+        except Exception as e:
+            print("position:", sym, repr(e))
+            continue
+        if pos is None:
+            if not t.get("cover_order"):     # closed outside the bot (e.g. by hand in Alpaca)
+                t.update(status="gone", closed=now.isoformat(timespec="minutes"))
+                msgs.append(f"ℹ️ {sym}: no short at Alpaca any more, stopped tracking it")
+                changed = True
+            continue
+        t["qty"] = pos[0]
         # stop: bot-managed, because Alpaca has no stop orders outside regular hours
         px = last_price(sym, now)
         hit = None
@@ -228,8 +262,8 @@ def manage(now):
             o = api("POST", "/v2/orders", json=body)
             if o:
                 t.update(cover_order=o["id"], cover_reason=hit)
-                msgs.append(f"🛑 STOP {sym} hit at ${px:.2f}, buying back" if hit == "stop"
-                            else f"🎯 TAKE PROFIT {sym} at ${px:.2f}, buying back")
+                msgs.append(f"🛑 {sym} at ${px:.2f}: stop reached, buy-back order sent" if hit == "stop"
+                            else f"🎯 {sym} at ${px:.2f}: take-profit level, buy-back order sent")
                 changed = True
             continue
         # exit at the open: opening-auction order between 7:00 and 9:27 NY on weekdays
@@ -304,6 +338,20 @@ def check():
         return
     print("bot check:", {k: a.get(k) for k in ("status", "account_number", "equity", "buying_power",
                                                  "multiplier", "shorting_enabled", "trading_blocked")})
+    print("positions:")
+    for p in api("GET", "/v2/positions") or []:
+        print("  POS", p["symbol"], p["side"], p["qty"], "avg", p["avg_entry_price"], "now", p.get("current_price"),
+              "unrealized", p.get("unrealized_pl"))
+    print("orders since yesterday:")
+    since = (pd.Timestamp.now(tz=NY) - pd.Timedelta(days=1)).isoformat()
+    for o in sorted(api("GET", "/v2/orders", params=dict(status="all", after=since, limit=200)) or [],
+                    key=lambda o: o["submitted_at"]):
+        print("  ORD", o["submitted_at"][11:19], o["symbol"], o["side"], o["type"], o["time_in_force"],
+              "qty", o["qty"], "lim", o.get("limit_price"), "->", o["status"], "filled", o.get("filled_qty"),
+              "@", o.get("filled_avg_price"), o["id"][:8])
+    print("fills:")
+    for f in api("GET", "/v2/account/activities/FILL", params=dict(after=since)) or []:
+        print("  FILL", f.get("transaction_time", "")[11:19], f["symbol"], f["side"], f["qty"], "@", f["price"])
     for sym in ("PANW", "MRNA", "AAPL"):
         s = api("GET", f"/v2/assets/{sym}") or {}
         print("asset", sym, {k: s.get(k) for k in ("shortable", "easy_to_borrow", "overnight_tradable")})
