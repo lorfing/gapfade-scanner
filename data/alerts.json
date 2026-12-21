@@ -6478,5 +6478,23 @@
   "volume_feed": "SIP",
   "runup_pct": 3.1,
   "news_grade": "C"
+ },
+ {
+  "ticker": "CGON",
+  "base_close": 77.37,
+  "price": 82.1,
+  "gap_pct": 6.1,
+  "rise_pct": 0.0,
+  "sess_high": 82.1,
+  "cap_b": 6.9,
+  "volume": 116,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-21T07:45-05:00",
+  "headline": "",
+  "avg_volume": 1689879,
+  "volume_feed": "SIP",
+  "runup_pct": -2.1,
+  "news_grade": "D"
  }
 ]
