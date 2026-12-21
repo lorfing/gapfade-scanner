@@ -1,15 +1,15 @@
 """
-Paper-trading bot for Alfredo's alerts (Alpaca PAPER account only).
+Gianno: paper-trading bot for Alfredo's alerts (Alpaca PAPER account only).
 
 Plan agreed with yann (Dec 21 2026, see thread):
   entry  - when Alfredo alerts, short with a limit order just under the alert price
            (after-hours, overnight or pre-market; Alpaca only takes limit orders then)
   size   - $5,000 per trade (20%+ movers too); as many shorts as the $100k capital allows
            (no margin: open shorts stay under the account equity)
-  exit   - take profit TP below entry, stop loss at half that above entry (yann, Dec 21);
-           otherwise buy back in the opening auction (market-on-open), same as the
+  exit   - match Alfredo's recap (yann, Dec 21): no take profit, buy back in the opening auction (market-on-open), same as the
            scoreboard's "short to open"; anything still open after 9:35 is bought at market.
-           Alpaca runs no stop orders outside 9:30-16:00, so the bot checks prices every
+           Safety stop at +8% above entry: on Alfredo's 194 recapped alerts (Dec 8-18) an 8%
+           stop never changed a result, while 1.5% flipped 7 winners into losses. Alpaca runs no stop orders outside 9:30-16:00, so the bot checks prices every
            5 minutes itself.
   re-alerts ("STILL RISING") never add to a short.
 Trades are logged in data/trades.json.
@@ -22,8 +22,8 @@ import requests
 
 ENABLED = True              # master switch: no orders are sent while False (go-live: yann, Dec 21)
 SIZE = 5000
-TP = 0.03                   # take profit: average winning short-to-open in Alfredo's log (Dec 8-18)
-SL = TP / 2                 # stop loss: half the take profit
+TP = None                   # no take profit: hold to the open like Alfredo's recap (was 3%)
+SL = 0.08                   # safety stop; never triggered on Alfredo's 194 recapped alerts
 LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get filled
 ENTRY_TTL_MIN = 30          # cancel an unfilled entry after 30 minutes
 LAST_ENTRY = 9 * 60 + 20    # no new shorts after 9:20 NY (too late for the opening auction)
@@ -146,7 +146,7 @@ def on_alerts(new, session, now):
         exposure += qty * limit
     save(trades)
     if msgs:
-        _notify("🤖 Paper bot\n" + "\n".join(msgs))
+        _notify("🤖 Gianno\n" + "\n".join(msgs))
 
 
 def _order(oid):
@@ -169,6 +169,10 @@ def manage(now):
         return
     m, wd = now.hour * 60 + now.minute, now.weekday()
     msgs, changed = [], False
+    for t in open_trades(trades):          # current rules apply to shorts already open
+        if (t.get("stop_pct"), t.get("tp_pct")) != (SL, TP):
+            t.update(stop_pct=SL, tp_pct=TP)
+            changed = True
     for t in open_trades(trades):
         sym = t["ticker"]
         if t["status"] == "pending":
@@ -177,8 +181,8 @@ def manage(now):
             if o.get("status") == "filled" or (filled and o.get("status") in ("canceled", "expired")):
                 t.update(status="open", qty=int(filled), entry_price=float(o["filled_avg_price"]))
                 stop = t["entry_price"] * (1 + t["stop_pct"])
-                tp = t["entry_price"] * (1 - t["tp_pct"])
-                msgs.append(f"🔻 SHORT {sym} {t['qty']} @ ${t['entry_price']:.2f} · TP ${tp:.2f} · stop ${stop:.2f}")
+                tp = f" · TP ${t['entry_price'] * (1 - t['tp_pct']):.2f}" if t.get("tp_pct") else ""
+                msgs.append(f"🔻 SHORT {sym} {t['qty']} @ ${t['entry_price']:.2f}{tp} · stop ${stop:.2f} · cover at the open")
                 changed = True
             elif o.get("status") in ("canceled", "expired", "rejected"):
                 t["status"] = "unfilled"
@@ -208,7 +212,7 @@ def manage(now):
         hit = None
         if px and px >= t["entry_price"] * (1 + t["stop_pct"]):
             hit = "stop"
-        elif px and px <= t["entry_price"] * (1 - t.get("tp_pct", TP)):
+        elif px and t.get("tp_pct") and px <= t["entry_price"] * (1 - t["tp_pct"]):
             hit = "tp"
         if hit:
             if t.get("cover_order"):
@@ -241,7 +245,7 @@ def manage(now):
     if changed:
         save(trades)
     if msgs:
-        _notify("🤖 Paper bot\n" + "\n".join(msgs))
+        _notify("🤖 Gianno\n" + "\n".join(msgs))
 
 
 def _closed_line(t):
@@ -264,7 +268,7 @@ def review_md():
     both = [(t, recap.get((t["ticker"], t["alert_time"]))) for t in done]
     both = [(t, r) for t, r in both if r is not None]
     agree = sum((t["pnl"] > 0) == (r > 0) for t, r in both)
-    why = {"open": "at the open", "stop": "stop 1.5%", "tp": "take profit 3%", "after open": "after the open"}
+    why = {"open": "at the open", "stop": "stop", "tp": "take profit", "after open": "after the open"}
 
     def row(t):
         r = recap.get((t["ticker"], t["alert_time"]))
@@ -277,11 +281,11 @@ def review_md():
         return head + (f"{t['pnl_pct']:+.1f}% | {why.get(t['exit_reason'], t['exit_reason'])} | "
                        f"{t['entry_price']:.2f} → {t['exit_price']:.2f} | {t['pnl']:+.0f}{diff} |")
 
-    head = (f"# Paper bot\n\n{len(done)} trades, {win} won ({win / max(len(done), 1):.0%}), "
+    head = (f"# Gianno (paper bot)\n\n{len(done)} trades, {win} won ({win / max(len(done), 1):.0%}), "
             f"total ${sum(t['pnl'] for t in done):+,.0f} before costs. "
             f"{len(trades) - len(done)} alerts not traded (no fill or skipped).\n\n"
             f"Bot vs Alfredo's recap: same outcome on {agree} of {len(both)} trades. "
-            "⚠️ marks a trade where they disagree (usually the 1.5% stop, the 3% take-profit cap, "
+            "⚠️ marks a trade where they disagree (usually the safety stop, a missed fill, "
             "or the entry 0.5% under the alert price).\n\n"
             "| Day | Stock | Gap | News | Recap short to open | Bot result | Bot exit | Short → cover | P&L $ |\n"
             "|---|---|---|---|---|---|---|---|---|\n")
