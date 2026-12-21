@@ -6272,5 +6272,37 @@
   "headline": "Amazon and Google Now Own About $575 Billion of Anthropic Stock",
   "runup_pct": 5.1,
   "news_grade": "A"
+ },
+ {
+  "ticker": "HSAI",
+  "base_close": 15.99,
+  "price": 16.86,
+  "gap_pct": 5.4,
+  "rise_pct": 0.0,
+  "sess_high": 16.86,
+  "cap_b": 2.5,
+  "volume": 5974,
+  "session": "night",
+  "weekend": true,
+  "alert_time": "2026-12-20T22:45-05:00",
+  "headline": "",
+  "runup_pct": 20.1,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "GOOG",
+  "base_close": 278.61,
+  "price": 287.07,
+  "gap_pct": 3.0,
+  "rise_pct": 0.0,
+  "sess_high": 287.07,
+  "cap_b": 3425.2,
+  "volume": 49217,
+  "session": "night",
+  "weekend": true,
+  "alert_time": "2026-12-20T22:45-05:00",
+  "headline": "Amazon and Google Now Own About $575 Billion of Anthropic Stock",
+  "runup_pct": 5.2,
+  "news_grade": "A"
  }
 ]
