@@ -562,6 +562,8 @@ def retro():
                                      start=st.tz_convert("UTC").isoformat(),
                                      end=(st + pd.Timedelta(minutes=30)).tz_convert("UTC").isoformat()))
         bars = (r.json().get("bars") or {}).get(a["ticker"], []) if r.ok else []
+        if feed == "overnight" and not bars:
+            continue   # no overnight-session history on the free data plan: unknown, not "no trades"
         near = any(b["h"] >= a["price"] * (1 - LIMIT_UNDER) for b in bars)
         fill = None
         for b in bars:
@@ -588,7 +590,8 @@ def retro():
                 f"${sum(cap) * SIZE / 100:+,.0f} |")
     alf = lambda x: x["a"]["result"]["short_open_pct"]
     out = ["# Alfredo vs what was really tradable", "",
-           f"{len(rows)} recapped alerts, Dec 8 onward. Tradable = Alpaca's all-exchange trades in the 30 min "
+           f"{len(rows)} recapped alerts with data, Dec 8 onward (overnight-session alerts left out: "
+           "Alpaca's free plan has no overnight trade history). Tradable = Alpaca's all-exchange trades in the 30 min "
            "after the alert. $100k column: $5k per short, first 20 a day, before costs.", "",
            "| Group | Trades | Won | Avg to open | $100k result |", "|---|---|---|---|---|",
            stats("Alfredo's recap, all alerts", rows, alf),

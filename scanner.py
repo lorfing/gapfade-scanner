@@ -724,6 +724,11 @@ def main():
         for t in sys.argv[sys.argv.index("--headline") + 1].split(","):
             print("headline", t, "=>", headline(t, now))
         return
+    if "--backtest" in sys.argv:
+        import backtest
+        sys.argv = ["backtest.py", sys.argv[sys.argv.index("--backtest") + 1]]
+        backtest.main()
+        return
     if "--retro" in sys.argv:
         trader.retro()
         return
