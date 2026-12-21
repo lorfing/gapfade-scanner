@@ -6320,5 +6320,21 @@
   "headline": "Palo Alto Networks Stock Is Up 244% Since February. Time to Take Profits?",
   "runup_pct": 10.8,
   "news_grade": "C"
+ },
+ {
+  "ticker": "NET",
+  "base_close": 374.83,
+  "price": 386.5,
+  "gap_pct": 3.1,
+  "rise_pct": 0.0,
+  "sess_high": 386.5,
+  "cap_b": 134.3,
+  "volume": 2561,
+  "session": "night",
+  "weekend": true,
+  "alert_time": "2026-12-21T00:30-05:00",
+  "headline": "Cloudflare CFO Says Its Network Will Have Post-Quantum Encryption by March 2027. AI Is Accelerating the Race Against the Clock.",
+  "runup_pct": 21.1,
+  "news_grade": "A"
  }
 ]
