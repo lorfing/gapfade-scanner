@@ -4,11 +4,13 @@ Paper-trading bot for Alfredo's alerts (Alpaca PAPER account only).
 Plan agreed with yann (Dec 21 2026, see thread):
   entry  - when Alfredo alerts, short with a limit order just under the alert price
            (after-hours, overnight or pre-market; Alpaca only takes limit orders then)
-  size   - $5,000 per trade, $2,500 for 20%+ movers; max 10 open shorts / $50k
-  exit   - buy back in the opening auction (market-on-open), same as the scoreboard's
-           "short to open"; anything still open after 9:35 is bought back at market
-  stop   - Alpaca runs no stop orders outside 9:30-16:00, so the bot checks prices
-           every 5 minutes and buys back at +8% above entry (+15% for 20%+ movers)
+  size   - $5,000 per trade (20%+ movers too); as many shorts as the $100k capital allows
+           (no margin: open shorts stay under the account equity)
+  exit   - take profit TP below entry, stop loss at half that above entry (yann, Dec 21);
+           otherwise buy back in the opening auction (market-on-open), same as the
+           scoreboard's "short to open"; anything still open after 9:35 is bought at market.
+           Alpaca runs no stop orders outside 9:30-16:00, so the bot checks prices every
+           5 minutes itself.
   re-alerts ("STILL RISING") never add to a short.
 Trades are logged in data/trades.json.
 """
@@ -20,12 +22,8 @@ import requests
 
 ENABLED = False             # master switch: no orders are sent while False
 SIZE = 5000
-SIZE_BIG = 2500             # 20%+ movers
-BIG_GAP = 20.0
-MAX_OPEN = 10
-MAX_EXPOSURE = 50000
-STOP = 0.08
-STOP_BIG = 0.15
+TP = 0.03                   # take profit: average winning short-to-open in Alfredo's log (Dec 8-18)
+SL = TP / 2                 # stop loss: half the take profit
 LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get filled
 ENTRY_TTL_MIN = 30          # cancel an unfilled entry after 30 minutes
 LAST_ENTRY = 9 * 60 + 20    # no new shorts after 9:20 NY (too late for the opening auction)
@@ -104,24 +102,21 @@ def on_alerts(new, session, now):
     live = open_trades(trades)
     exposure = sum(t["qty"] * t["entry_limit"] for t in live)
     held = {t["ticker"] for t in live}
+    equity = float((api("GET", "/v2/account") or {}).get("equity") or 0)
     msgs = []
     for h in new:
         sym = h["ticker"]
         if h.get("followup") or sym in held:
             continue                     # never add to a short
-        if len(live) >= MAX_OPEN:
-            msgs.append(f"⏸ {sym} skipped: already {MAX_OPEN} open shorts")
-            continue
-        big = h["gap_pct"] >= BIG_GAP
-        size = SIZE_BIG if big else SIZE
-        if exposure + size > MAX_EXPOSURE:
-            msgs.append(f"⏸ {sym} skipped: ${MAX_EXPOSURE:,} limit reached")
+        size = SIZE
+        if exposure + size > equity:
+            msgs.append(f"⏸ {sym} skipped: capital fully used (${exposure:,.0f} short)")
             continue
         asset = api("GET", f"/v2/assets/{sym}") or {}
         if not (asset.get("shortable") and asset.get("easy_to_borrow")):
             msgs.append(f"⏸ {sym} skipped: not shortable on Alpaca")
             continue
-        if session == "night" and not asset.get("overnight_tradable"):
+        if session == "night" and asset.get("overnight_tradable") is False:
             msgs.append(f"⏸ {sym} skipped: no overnight trading on Alpaca")
             continue
         limit = round(h["price"] * (1 - LIMIT_UNDER), 2)
@@ -137,7 +132,7 @@ def on_alerts(new, session, now):
         t = dict(ticker=sym, qty=qty, entry_limit=limit, alert_price=h["price"],
                  base_close=h["base_close"], gap_pct=h["gap_pct"], session=session,
                  weekend=h.get("weekend", False), news_grade=h.get("news_grade"),
-                 stop_pct=STOP_BIG if big else STOP, alert_time=h["alert_time"],
+                 stop_pct=SL, tp_pct=TP, alert_time=h["alert_time"],
                  entry_order=o["id"], placed=now.isoformat(timespec="minutes"), status="pending")
         trades.append(t)
         live.append(t)
@@ -176,7 +171,8 @@ def manage(now):
             if o.get("status") == "filled" or (filled and o.get("status") in ("canceled", "expired")):
                 t.update(status="open", qty=int(filled), entry_price=float(o["filled_avg_price"]))
                 stop = t["entry_price"] * (1 + t["stop_pct"])
-                msgs.append(f"🔻 SHORT {sym} {t['qty']} @ ${t['entry_price']:.2f} · stop ${stop:.2f}")
+                tp = t["entry_price"] * (1 - t["tp_pct"])
+                msgs.append(f"🔻 SHORT {sym} {t['qty']} @ ${t['entry_price']:.2f} · TP ${tp:.2f} · stop ${stop:.2f}")
                 changed = True
             elif o.get("status") in ("canceled", "expired", "rejected"):
                 t["status"] = "unfilled"
@@ -198,22 +194,28 @@ def manage(now):
             if o.get("status") in ("canceled", "expired", "rejected"):
                 t.pop("cover_order")
                 changed = True
-            elif t.get("cover_reason") == "stop":
+            elif t.get("cover_reason") in ("stop", "tp"):
                 continue   # buy-back already working
         rth = wd <= 4 and 9 * 60 + 30 <= m < 16 * 60
         # stop: bot-managed, because Alpaca has no stop orders outside regular hours
         px = last_price(sym, now)
+        hit = None
         if px and px >= t["entry_price"] * (1 + t["stop_pct"]):
+            hit = "stop"
+        elif px and px <= t["entry_price"] * (1 - t.get("tp_pct", TP)):
+            hit = "tp"
+        if hit:
             if t.get("cover_order"):
                 api("DELETE", f"/v2/orders/{t['cover_order']}")
             body = dict(symbol=sym, qty=str(t["qty"]), side="buy")
             body.update(dict(type="market", time_in_force="day") if rth else
                         dict(type="limit", time_in_force="day", extended_hours=True,
-                             limit_price=str(round(px * 1.02, 2))))
+                             limit_price=str(round(px * 1.01, 2))))
             o = api("POST", "/v2/orders", json=body)
             if o:
-                t.update(cover_order=o["id"], cover_reason="stop")
-                msgs.append(f"🛑 STOP {sym} hit at ${px:.2f}, buying back")
+                t.update(cover_order=o["id"], cover_reason=hit)
+                msgs.append(f"🛑 STOP {sym} hit at ${px:.2f}, buying back" if hit == "stop"
+                            else f"🎯 TAKE PROFIT {sym} at ${px:.2f}, buying back")
                 changed = True
             continue
         # exit at the open: opening-auction order between 7:00 and 9:27 NY on weekdays
@@ -238,7 +240,7 @@ def manage(now):
 
 def _closed_line(t):
     icon = "✅" if t["pnl"] > 0 else "❌"
-    why = {"open": "at the open", "stop": "stop", "after open": "after the open"}.get(t["exit_reason"], t["exit_reason"])
+    why = {"open": "at the open", "stop": "stop", "tp": "take profit", "after open": "after the open"}.get(t["exit_reason"], t["exit_reason"])
     return (f"{icon} COVER {t['ticker']} ${t['entry_price']:.2f} → ${t['exit_price']:.2f} ({why}) "
             f"{'+' if t['pnl'] >= 0 else '-'}${abs(t['pnl']):,.0f} ({t['pnl_pct']:+.1f}%)")
 
