@@ -6442,5 +6442,41 @@
   "volume_feed": "SIP",
   "runup_pct": 11.5,
   "news_grade": "A"
+ },
+ {
+  "ticker": "FFIN",
+  "base_close": 25.24,
+  "price": 27.9,
+  "gap_pct": 10.6,
+  "rise_pct": 10.1,
+  "sess_high": 27.9,
+  "cap_b": 3.6,
+  "volume": 3041,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-21T07:30-05:00",
+  "headline": "",
+  "avg_volume": 1479144,
+  "volume_feed": "SIP",
+  "runup_pct": -4.2,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "BKD",
+  "base_close": 10.28,
+  "price": 11.0,
+  "gap_pct": 7.0,
+  "rise_pct": 6.3,
+  "sess_high": 11.0,
+  "cap_b": 2.5,
+  "volume": 3393,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-21T07:30-05:00",
+  "headline": "3 Key Takeaways Investors Should Know About Brookdale Senior Living Stock",
+  "avg_volume": 5590085,
+  "volume_feed": "SIP",
+  "runup_pct": 3.1,
+  "news_grade": "C"
  }
 ]
