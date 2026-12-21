@@ -6550,5 +6550,23 @@
   "volume_feed": "SIP",
   "runup_pct": 17.6,
   "news_grade": "C"
+ },
+ {
+  "ticker": "GTES",
+  "base_close": 23.01,
+  "price": 24.48,
+  "gap_pct": 6.3,
+  "rise_pct": 0.0,
+  "sess_high": 24.48,
+  "cap_b": 5.8,
+  "volume": 250,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-21T09:12-05:00",
+  "headline": "Gates Industrial (GTES) Stock Looks Reasonable With Cash Flow Support",
+  "avg_volume": 2785372,
+  "volume_feed": "SIP",
+  "runup_pct": -0.2,
+  "news_grade": "A"
  }
 ]
