@@ -173,6 +173,10 @@ def manage(now):
         if (t.get("stop_pct"), t.get("tp_pct")) != (SL, TP):
             t.update(stop_pct=SL, tp_pct=TP)
             changed = True
+        if t.get("cover_reason") == "tp" and not TP and t.get("cover_order"):
+            api("DELETE", f"/v2/orders/{t['cover_order']}")   # old take-profit order: back to cover-at-open
+            t.pop("cover_order"); t.pop("cover_reason")
+            changed = True
     for t in open_trades(trades):
         sym = t["ticker"]
         if t["status"] == "pending":
