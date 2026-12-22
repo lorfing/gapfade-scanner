@@ -47,7 +47,12 @@ def _hdr():
 
 
 def api(method, path, **kw):
-    r = requests.request(method, TRADING + path, headers=_hdr(), timeout=30, **kw)
+    import time
+    for attempt in range(5):
+        r = requests.request(method, TRADING + path, headers=_hdr(), timeout=30, **kw)
+        if r.status_code != 429:
+            break
+        time.sleep(3 * (attempt + 1))
     if r.status_code >= 300:
         print("alpaca trade:", method, path, r.status_code, r.text[:300])
         return None
