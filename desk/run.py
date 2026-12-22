@@ -162,6 +162,12 @@ def main():
         if all(r["status"] == "pass" for r in rows):       # a broken bench must never judge anything
             lab = L.Lab(p)
             book = {r["id"]: r for r in brain.select("desk_strategies", order=["created_at", "asc"])}
+            for r in book.values():
+                if not r["spec_hash"] and "side" in r["spec"]:     # ideas written by hand or by the AI round
+                    try:
+                        r["spec_hash"] = L.spec_hash(r["spec"])
+                    except (KeyError, TypeError):
+                        pass
 
             def odd():
                 last = brain.state("oddities") or {}
