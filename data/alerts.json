@@ -7034,5 +7034,27 @@
   "recent_last": 16.87,
   "thin": false,
   "news_grade": "C"
+ },
+ {
+  "ticker": "AMRZ",
+  "base_close": 43.32,
+  "price": 45.62,
+  "gap_pct": 5.3,
+  "rise_pct": 1.1,
+  "sess_high": 46.0,
+  "cap_b": 23.1,
+  "volume": 60899,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-22T05:45-05:00",
+  "headline": "Amrize shares up 4% after Elliott sees room for sharper focus",
+  "avg_volume": 4394350,
+  "volume_feed": "SIP",
+  "runup_pct": 1.9,
+  "recent_trades": 28,
+  "recent_dollars": 134548,
+  "recent_last": 45.31,
+  "thin": false,
+  "news_grade": "C"
  }
 ]
