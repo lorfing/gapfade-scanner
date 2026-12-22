@@ -20,6 +20,7 @@ class Brain:
         return self.tok
 
     def call(self, **body):
+        body = {k: v for k, v in body.items() if v is not None}     # a null would reach the database as the word "null"
         for attempt in range(4):
             try:
                 r = requests.post(URL, json=body, headers={"Authorization": "Bearer " + self._token()}, timeout=60)
