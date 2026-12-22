@@ -149,6 +149,9 @@ def run(sc, now, dry=False):
         except Exception as e:
             print("big move trades:", repr(e))
     if dry:
+        if session != "night":      # also check that the overnight feed answers for the whole list
+            syms = [t for t in qs if "-" not in t and "." not in t]
+            print(f"overnight feed check: {len(sc.alpaca_overnight(syms))} of {len(syms)} stocks priced")
         print(fmt(new, now) if new else "big move: nothing to send")
         return
     for i in range(0, len(new), PER_MESSAGE):
