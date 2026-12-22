@@ -135,7 +135,12 @@
   "placed": "2026-12-22T05:45-05:00",
   "status": "open",
   "last_seen": 45.62,
-  "entry_price": 45.59
+  "entry_price": 45.59,
+  "cover_order": "7d8163a9-0cbc-4e22-9eb2-f3b624f72a3b",
+  "cover_reason": "open",
+  "cover_orders": [
+   "7d8163a9-0cbc-4e22-9eb2-f3b624f72a3b"
+  ]
  },
  {
   "ticker": "GILD",
@@ -155,7 +160,12 @@
   "placed": "2026-12-22T07:15-05:00",
   "status": "open",
   "last_seen": 160.4856,
-  "entry_price": 159.96
+  "entry_price": 159.96,
+  "cover_order": "bc69ede1-8ff9-47c6-970e-befaec89abb7",
+  "cover_reason": "open",
+  "cover_orders": [
+   "bc69ede1-8ff9-47c6-970e-befaec89abb7"
+  ]
  },
  {
   "ticker": "MP",
@@ -175,6 +185,11 @@
   "placed": "2026-12-22T07:30-05:00",
   "status": "open",
   "last_seen": 37.7447,
-  "entry_price": 37.55
+  "entry_price": 37.55,
+  "cover_order": "6df7eae2-0b53-4798-aa99-2aab451d4d59",
+  "cover_reason": "open",
+  "cover_orders": [
+   "6df7eae2-0b53-4798-aa99-2aab451d4d59"
+  ]
  }
 ]
