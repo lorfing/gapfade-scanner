@@ -194,6 +194,8 @@ def main():
             done = step(brain, "testing", lambda: work_through(brain, lab, book, tries), problems) or 0
         else:
             problems.append("bench")
+    # Gianno's paper shorts all belong to the overnight gap strategy, the only one he trades
+    step(brain, "trade links", lambda: brain.update("desk_trades", dict(strategy_id="overnight-gap-short"), [["strategy_id", "is", None]]), problems)
     step(brain, "telegram", lambda: telegram(brain), problems)
     brain.state("engine", dict(running=False, started_at=datetime.fromtimestamp(START, timezone.utc).isoformat(), finished_at=now(),
                                tested=done, tries=tries["n"], problems=problems, prices_to=str(p.dates[-1].date()) if p is not None else before.get("prices_to")))
