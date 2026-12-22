@@ -145,6 +145,10 @@ def main():
         step(brain, "fills", lambda: brain.rpc("desk_record_checks", rows=[guards.fills()]), problems)
     log("guards done")
 
+    def progress(text):
+        log(text)
+        brain.state("progress", dict(text=text, at=now()))
+
     def reading():
         new, health = corto.read(brain)
         brain.state("sources", health)
@@ -154,7 +158,7 @@ def main():
             brain.event("corto", f"Read {len(new)} new papers and articles", f"{len(good)} look useful for us" if good else "Nothing useful for us this time")
     step(brain, "reading", reading, problems)
 
-    p = step(brain, "prices", lambda: prices.panel(log), problems) if keys_ok else None
+    p = step(brain, "prices", lambda: prices.panel(progress), problems) if keys_ok else None
     done, tries = 0, brain.state("tries") or dict(n=0)
     if p is not None:
         rows = guards.bench(p)

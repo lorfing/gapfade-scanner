@@ -4,7 +4,7 @@ The free plan allows 200 requests a minute, shared with Alfredo. The desk takes 
 stops during the first 3 minutes of every quarter hour, when Alfredo scans (Dec 22: a backtest
 at full speed left 7 overnight scans half blind).
 """
-import json, os, re, time
+import json, os, re, shutil, time
 from pathlib import Path
 
 import numpy as np
@@ -146,6 +146,46 @@ def trading_days(last=None):
 
 
 def build(log=print):
+    """About an hour of polite downloading. Every finished batch is kept, so a run that is cut off
+    continues where it stopped (batches older than 2 days are thrown away)."""
+    parts, plan = HOME / "parts", HOME / "parts" / "plan.json"
+    if plan.exists() and time.time() - json.loads(plan.read_text())["at"] < 2 * 86400:
+        j = json.loads(plan.read_text())
+        keep, delisted, days = j["keep"], set(j["delisted"]), j["days"]
+        log(f"continuing an unfinished download of {len(keep)} stocks")
+    else:
+        shutil.rmtree(parts, ignore_errors=True)
+        parts.mkdir(parents=True)
+        keep, delisted = liquid_ever(log)
+        days = trading_days()
+        plan.write_text(json.dumps(dict(at=time.time(), keep=keep, delisted=sorted(delisted), days=days)))
+    ix, store = {d: i for i, d in enumerate(days)}, {}
+    for i in range(0, len(keep), 100):
+        part = parts / f"{i}.npz"
+        if part.exists():
+            z = np.load(part, allow_pickle=False)
+            for k, s in enumerate(z["syms"].tolist()):
+                store[s] = {f: z[f][:, k] for f in FIELDS}
+            continue
+        new = {}
+        for s, bs in bars(keep[i:i + 100], "1Day", START):
+            _fill(new, s, bs, ix)
+        got = sorted(new)
+        if got:
+            np.savez(parts / "tmp.npz", syms=np.array(got), **{f: np.column_stack([new[s][f] for s in got]) for f in FIELDS})
+            (parts / "tmp.npz").rename(part)
+        store.update(new)
+        if i % 500 == 0:
+            log(f"daily prices {i} of {len(keep)} stocks")
+    got = sorted(store)
+    p = Panel(days, got, {f: np.column_stack([store[s][f] for s in got]) for f in FIELDS}, {})
+    p.meta = dict(source="alpaca-sip", built=days[-1], delisted=len(delisted & set(got)), cleaned=_clean(p))
+    p.save()
+    shutil.rmtree(parts, ignore_errors=True)
+    return p
+
+
+def liquid_ever(log):
     syms, delisted = stock_list()
     log(f"{len(syms)} symbols listed, {len(delisted)} of them delisted")
     keep = set(FUNDS)
@@ -153,20 +193,8 @@ def build(log=print):
         for s, bs in bars(syms[i:i + 200], "1Month", START):
             if any(b["v"] * b.get("vw", b["c"]) >= MIN_MONTH_DOLLARS for b in bs):
                 keep.add(s)
-    keep = sorted(keep)
     log(f"{len(keep)} were liquid at some point")
-    days = trading_days()
-    ix, store = {d: i for i, d in enumerate(days)}, {}
-    for i in range(0, len(keep), 100):
-        for s, bs in bars(keep[i:i + 100], "1Day", START):
-            _fill(store, s, bs, ix)
-        if i % 1000 == 0:
-            log(f"daily prices {i}/{len(keep)}")
-    got = sorted(store)
-    p = Panel(days, got, {f: np.column_stack([store[s][f] for s in got]) for f in FIELDS}, {})
-    p.meta = dict(source="alpaca-sip", built=days[-1], delisted=len(delisted & set(got)), cleaned=_clean(p))
-    p.save()
-    return p
+    return sorted(keep), delisted
 
 
 def update(p, log=print):
