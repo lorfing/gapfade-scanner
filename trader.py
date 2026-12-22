@@ -25,6 +25,7 @@ SIZE = 5000
 TP = None                   # no take profit: hold to the open like Alfredo's recap (was 3%)
 SL = 0.08                   # safety stop; never triggered on Alfredo's 194 recapped alerts
 LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get filled
+STOP_NEW_AFTER = "2026-12-24T09:20-05:00"   # yann: finish this week; last shorts are Thu Dec 24 premarket
 ENTRY_TTL_MIN = 30          # cancel an unfilled entry after 30 minutes
 CHASE_UNDER = 0.003         # re-priced entry: 0.3% under the live price
 GAP_ALIVE = 0.02            # stop chasing once the stock is less than 2% above its prior close
@@ -143,6 +144,9 @@ def on_alerts(new, session, now):
             continue                     # never add to a short
         if session == "pre" and m >= LAST_ENTRY:
             skip(h, "alert after 15:20 Rome, too close to the open")
+            continue
+        if STOP_NEW_AFTER and now >= pd.Timestamp(STOP_NEW_AFTER):
+            skip(h, "paper test week is over (no new shorts)")
             continue
         size = SIZE
         if exposure + size > equity:
@@ -625,6 +629,7 @@ def check():
         return
     print("bot check:", {k: a.get(k) for k in ("status", "account_number", "equity", "buying_power",
                                                  "multiplier", "shorting_enabled", "trading_blocked")})
+    print("calendar:", api("GET", "/v2/calendar", params=dict(start="2026-12-22", end="2026-12-29")))
     print("positions:")
     for p in api("GET", "/v2/positions") or []:
         print("  POS", p["symbol"], p["side"], p["qty"], "avg", p["avg_entry_price"], "now", p.get("current_price"),

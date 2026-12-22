@@ -172,6 +172,48 @@ def alpaca_overnight(tickers):
     return out
 
 
+def log_night(now, night, movers, log):
+    """Overnight prices can't be fetched later on the free plan, so keep them now (data for the
+    next strategy; nothing is sent): every 3%+ mover per scan in data/night/DAY.jsonl, and the
+    overnight price path of each pending alert."""
+    try:
+        d = HERE / "data" / "night"
+        d.mkdir(parents=True, exist_ok=True)
+        with open(d / f"{now:%Y-%m-%d}.jsonl", "a") as f:
+            f.write(json.dumps(dict(t=now.isoformat(timespec="minutes"), n=len(night), movers=movers)) + "\n")
+        changed = False
+        for a in log:
+            if a.get("open_done") or a.get("invalid") or a["ticker"] not in night:
+                continue
+            last, ts, vol = night[a["ticker"]]
+            a.setdefault("night_path", []).append([now.strftime("%m-%d %H:%M"), round(last, 2), int(vol)])
+            changed = True
+        if changed:
+            save_log(log)
+    except Exception as e:
+        print("night log:", repr(e))
+
+
+CAL = {}
+HEART = {}
+
+
+def session_close_time(day):
+    """Official close for a day from Alpaca's calendar (13:00 on early-close days); 16:00 fallback."""
+    k = str(day)
+    if k not in CAL:
+        try:
+            key, sec = os.getenv("ALPACA_KEY_ID", "").strip(), os.getenv("ALPACA_SECRET_KEY", "").strip()
+            r = requests.get("https://paper-api.alpaca.markets/v2/calendar", timeout=20,
+                             params=dict(start=k, end=k),
+                             headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec})
+            j = r.json() if r.ok else []
+            CAL[k] = (j[0]["close"] if j and j[0].get("date") == k else None) if r.ok else "16:00"
+        except Exception:
+            CAL[k] = "16:00"
+    return CAL[k]      # None = market closed that day
+
+
 def session_closes(tickers, now):
     """Close of the most recent regular session that ended before `now` (the session that just ended)."""
     out = {}
@@ -184,7 +226,8 @@ def session_closes(tickers, now):
             if reg.empty:
                 continue
             day = reg.index[-1].date()
-            if day == now.date() and now.hour * 60 + now.minute < 16 * 60:
+            ct = session_close_time(day) or "16:00"
+            if day == now.date() and now.strftime("%H:%M") < ct:
                 continue  # regular session still running
             close = float(reg["Close"].iloc[-1])
             try:   # prefer Yahoo's official close for that same day when it is already published
@@ -234,6 +277,7 @@ def scan(session, now):
         print(f"alpaca overnight prices: {len(night)} tickers"
               + (f", e.g. {next(iter(night.items()))}" if night else ""))
         closes = session_closes(list(night), now)
+        movers = []
         for t, (last, ts, vol) in night.items():
             if now - ts.tz_convert(NY) > pd.Timedelta(minutes=90):
                 continue  # stale print
@@ -241,11 +285,15 @@ def scan(session, now):
             if not base:
                 continue
             gap = last / base - 1
+            if abs(gap) >= 0.03:
+                movers.append([t, round(last, 2), round(base, 2), round(gap * 100, 2), int(vol),
+                               ts.tz_convert(NY).strftime("%H:%M")])
             need = MIN_GAP_MEGA if caps.get(t, 0) >= MEGA_CAP else MIN_GAP
             if gap >= need:
                 hits.append(dict(ticker=t, base_close=round(base, 2), price=round(last, 2),
                                  gap_pct=round(gap * 100, 1), rise_pct=0.0, sess_high=round(last, 2),
                                  cap_b=round(caps.get(t, 0) / 1e9, 1), volume=int(vol)))
+        log_night(now, night, movers, log)
         tickers = []
     for i in range(0, len(tickers), 200):
         for t, d in bars(tickers[i:i + 200]).items():
@@ -313,6 +361,8 @@ def scan(session, now):
         except Exception as e:
             print("bot:", repr(e))
     print(f"{session} scan: {len(hits)} hits, {len(new)} new")
+    HEART.update(last_scan=now.isoformat(timespec="minutes"), session=session, hits=len(hits), new=len(new),
+                 prices=len(night) if session == "night" else None)
 
 
 NAMED = {}
@@ -530,7 +580,8 @@ def outcome(a, d):
     if len(first_hour) >= 12:
         o["p1030"] = round(float(first_hour["Close"].iloc[-1]), 2)
     o["high_before_open"] = round(float(max(pre["High"].max() if not pre.empty else p, p)), 2)
-    if reg.index[-1].hour >= 15 and reg.index[-1].minute >= 55:
+    ct = pd.Timestamp(f"{day} {session_close_time(day) or '16:00'}").tz_localize(NY)
+    if reg.index[-1] >= ct - pd.Timedelta(minutes=5):    # works on 13:00 early-close days too
         o["close"] = round(float(reg["Close"].iloc[-1]), 2)
         o["day_high"] = round(float(reg["High"].max()), 2)
     for k in ("open", "p1030", "close"):
@@ -790,6 +841,11 @@ def loop(max_minutes=320):
             trader.manage(pd.Timestamp.now(tz=NY))
         except Exception as e:
             print("bot error:", repr(e))
+        try:   # heartbeat: shows in the repo that the loop is alive and what the last scan saw
+            (HERE / "data" / "heartbeat.json").write_text(json.dumps(dict(
+                loop_alive=last_cycle.isoformat(timespec="minutes"), **HEART)))
+        except Exception as e:
+            print("heartbeat:", repr(e))
         commit_log()
         nxt = (now.floor("5min") + pd.Timedelta(minutes=5))
         wait = max(30, (nxt - pd.Timestamp.now(tz=NY)).total_seconds() + 20)
@@ -814,8 +870,8 @@ def cycle(now):
     if (wd == 6 and m >= 20 * 60) or (wd <= 4 and m < 4 * 60 and wd != 0) or (wd == 0 and m < 4 * 60) or (wd <= 3 and m >= 20 * 60):
         scan("night", now)   # Sun-Thu 20:00 to Mon-Fri 04:00 NY
         return
-    if wd >= 5:
-        return
+    if wd >= 5 or session_close_time(now.date()) is None:
+        return   # weekend or market holiday (e.g. Dec 25)
     if 4 * 60 <= m < 9 * 60 + 30:
         scan("pre", now)
     elif 10 * 60 + 35 <= m < 16 * 60:

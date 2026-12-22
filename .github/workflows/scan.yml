@@ -80,6 +80,7 @@ jobs:
       - name: Scan / report
         id: run
         env:
+          PYTHONUNBUFFERED: "1"
           WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
           CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
