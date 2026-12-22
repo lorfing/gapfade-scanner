@@ -133,7 +133,8 @@
   "alpaca_price_at_alert": null,
   "entry_order": "d890f1d1-b45d-44d7-ab6f-92133ed1a6e7",
   "placed": "2026-12-22T05:45-05:00",
-  "status": "pending",
-  "last_seen": 45.62
+  "status": "open",
+  "last_seen": 45.62,
+  "entry_price": 45.59
  }
 ]
