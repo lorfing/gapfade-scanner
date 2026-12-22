@@ -1,0 +1,42 @@
+name: trading-desk
+on:
+  schedule:
+    - cron: "25 */3 * * *"      # GitHub may skip some; Alfredo's loop also starts a shift each time it relaunches
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  id-token: write               # lets the desk prove to the brain that it is this workflow; no database key needed
+concurrency:
+  group: trading-desk
+  cancel-in-progress: false
+jobs:
+  shift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: desk/requirements.txt
+      - run: pip install -q -r desk/requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: deskdata
+          key: desk-prices-${{ github.run_id }}
+          restore-keys: desk-prices-
+      - name: Shift
+        env:
+          PYTHONUNBUFFERED: "1"
+          DESK_DATA: ${{ github.workspace }}/deskdata
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python desk/run.py
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('deskdata/panel.npz') != ''
+        with:
+          path: deskdata
+          key: desk-prices-${{ github.run_id }}

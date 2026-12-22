@@ -1,0 +1,45 @@
+# Lorf's trading desk
+
+Five agents around one private database, "the brain" (Supabase project *Lorf Tracker*, tables `desk_*`).
+Paper trading and research only. Nothing here can place an order, and "shortlisted" means "worth discussing".
+
+| Agent | Does | Where |
+|---|---|---|
+| Alfredo | alerts, around the clock | `../scanner.py` |
+| Gianno | tests ideas on 10 years of prices; paper trades | `lab.py`, `prices.py`; `../trader.py` |
+| Francesca | tries to kill each idea, builds stronger versions | `francesca.py` |
+| Carlo | critic, final verdict, guards against repeated mistakes | `carlo.py`, `guards.py` |
+| Corto | papers, quant blogs, firms, oddities and look-alikes in the data | `corto.py` |
+
+## How it runs
+- `desk.yml` runs a shift (`run.py`) every few hours, started by GitHub's timer and by Alfredo's loop.
+- The `desk` edge function (`edge/`) copies alerts and trades to the brain every 5 minutes and checks the ledger guards.
+- A daily AI round reads what Corto found, writes new ideas and adds written criticism. See `AI_ROUND.md`.
+- No database key is stored on GitHub: the workflow proves itself with GitHub's signed token, accepted only
+  from `desk.yml` on `main`. This repo and its logs are public, so ideas and results must never be printed or committed.
+
+## Path of an idea
+`idea` → Gianno tests → Francesca attacks (one fatal failure = `killed`) → Carlo asks questions → final exam →
+`shortlisted`, `needs_work` or `killed`. Study years 2016-2023, check years 2024 to June 2026, final exam July 2026 on.
+`needs_data` = the bench cannot test it (needs minute prices, news history, ...) or the spec had an error (see `error`).
+
+## Strategy spec
+```json
+{"side": "short", "entry": "open", "exit": {"at": "close", "days": 0},
+ "when": [["gap", ">", 5], ["ret20", "<", -10], ["spy.vs_ma200", ">", 0]],
+ "universe": {"min_dvol": 20000000}, "rank": ["gap", "high"], "max_per_day": 20}
+```
+- `entry`/`exit.at`: `open` or `close`; `exit.days` = trading days after entry (0 = same day).
+- `universe`: liquid US stocks by default, or `{"symbols": ["SPY"]}` for one or more funds listed in `prices.py`.
+- `when` features (percent, known at the previous close for an `open` entry, at that day's close for a `close` entry):
+  `ret1 ret2 ret3 ret5 ret10 ret20 ret60 ret120 ret250 momentum gap intraday close_in_range vol20 rvol dvol20
+  from_high from_low vs_ma50 vs_ma200 overnight20 intraday20 down_days up_days`. `gap` is today's for an `open` entry.
+  Prefix `spy.` for the market; `breadth` = % of stocks above their 50-day average.
+- Calendar of the entry day: `dow` (1 = Monday), `month`, `day_of_month` (trading day), `days_to_month_end` (1 = last). These also take `in` with a list.
+- `rank` picks which stocks to take when more than `max_per_day` qualify.
+
+Costs per round trip: 0.20% stocks, 0.05% funds. Metrics: `avg` per trade after costs, `edge` = avg minus the market over the same hours,
+`tstat` = the weaker of the two, measured on weekly blocks. Prices are Alpaca all-exchange daily bars, adjusted, delisted stocks included.
+
+Known limits: daily prices only; the ticker list covers what Alpaca still knows, so some dead companies are missing;
+a stock that vanishes is sold at its last price; liquidity screens use adjusted prices.

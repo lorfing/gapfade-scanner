@@ -1,4 +1,5 @@
-gapfade.env
 
 .venv/
 __pycache__/
+deskdata/
+gapfade.env

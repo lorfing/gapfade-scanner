@@ -1,0 +1,49 @@
+"""Known-answer test of the bench, run before every session: made-up prices with results worked out
+by hand. If the bench ever peeks ahead, miscounts a day or lets the final exam leak, this fails."""
+import numpy as np
+import pandas as pd
+
+import lab as L
+from prices import FIELDS, FUNDS, Panel
+
+
+def fake(T=2800, N=30, seed=1):
+    rng = np.random.default_rng(seed)
+    dates = pd.bdate_range("2016-01-01", periods=T)
+    c = 50 * np.exp(np.cumsum(rng.normal(0, 0.01, (T, N)), 0))
+    o = np.vstack([c[:1], c[:-1]]) * np.exp(rng.normal(0, 0.003, (T, N)))
+    data = dict(o=o, c=c, h=np.maximum(o, c) * 1.002, l=np.minimum(o, c) * 0.998, dv=np.full((T, N), 5e7))
+    return Panel(dates, ["SPY"] + [f"X{i}" for i in range(1, N)], {k: data[k].astype("float32") for k in FIELDS}, {})
+
+
+def run():
+    p = fake()
+    j, t = 5, 1500
+    p.o[t, j], p.c[t, j] = p.c[t - 1, j] * 1.30, p.c[t - 1, j] * 1.30 * 0.90        # one 30% gap that falls 10% by the close
+    lab = L.Lab(p)
+    gap = dict(side="short", entry="open", exit=dict(at="close", days=0), when=[["gap", ">", 20]])
+    d = lab.trades(gap)
+    assert len(d) == 1 and d.t[0] == t and abs(d.net[0] - (10 - L.COST["stocks"])) < 0.01, "gap trade priced wrong"
+    # yesterday's signal, today's entry: buying after a 20% up day must enter the NEXT open
+    big = dict(side="long", entry="open", exit=dict(at="close", days=1), when=[["ret1", ">", 15]])
+    e = lab.trades(big)
+    want = (p.c[t + 2, j] / p.o[t + 1, j] - 1) * 100 - L.COST["stocks"]
+    assert len(e) == 1 and e.t[0] == t + 1 and abs(e.net[0] - want) < 0.01, "entry day or holding time wrong"
+    # random prices: no edge may appear
+    r = lab.test(dict(side="long", entry="close", exit=dict(at="open", days=1), when=[["ret1", "<", -1]]))[0]["all"]
+    assert r["trades"] > 3000 and abs(r["edge"] + L.COST["stocks"]) < 0.05, "edge found in random prices"
+    # locked months stay locked, including trades that would end inside them
+    f = lab.trades(dict(side="long", entry="close", exit=dict(at="close", days=10), when=[["ret1", "<", 0]]))
+    assert f.t.max() + 10 < np.searchsorted(p.dates, L.FINAL_FROM), "a test touched the locked months"
+    # a stock that disappears is sold at its last price, not dropped
+    q = fake(seed=2)
+    for k in FIELDS:
+        getattr(q, k)[1000:, 3] = np.nan
+    g = L.Lab(q).trades(dict(side="long", entry="close", exit=dict(at="close", days=20), when=[["ret1", ">", -99]], max_per_day=200))
+    assert ((g.s == 3) & (g.t > 975)).any(), "delisted stock was dropped"
+    assert FUNDS[0] == "SPY"
+    return "Bench gives the right answer on 5 hand-worked cases"
+
+
+if __name__ == "__main__":
+    print(run())

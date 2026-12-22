@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""One shift of Lorf's trading desk: guards, Corto, Gianno's bench, Francesca, Carlo.
+Runs in GitHub Actions (desk.yml). Everything found goes to the private brain, not to this public log."""
+import os, re, sys, time, traceback
+from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+import requests
+
+import carlo, corto, francesca, guards, prices, words
+import lab as L
+from brain import Brain
+
+START = time.time()
+MAX_MIN = 75            # stop taking new ideas after this; the rest waits for the next shift
+MAX_GEN = 2             # Francesca may improve a strategy twice, no endless tweaking
+now = lambda: datetime.now(timezone.utc).isoformat()
+log = lambda *a: print(f"[{(time.time() - START) / 60:5.1f}m]", *a, flush=True)
+
+
+def step(brain, name, fn, problems):
+    """Run one part of the shift. A crash is logged as a mistake and never stops the other parts."""
+    try:
+        return fn()
+    except Exception as e:
+        traceback.print_exc()
+        problems.append(name)
+        brain.mistake(id=f"crash-{name}", agent={"reading": "corto", "oddities": "corto", "twins": "corto"}.get(name, "gianno"),
+                      title=f"The desk's {name} step crashed", what_happened=f"{type(e).__name__}: {str(e)[:300]}",
+                      rule="The other steps carry on, and this stays open until the cause is fixed.", status="open")
+        return None
+
+
+def telegram(brain, text=None):
+    """Sends only between 9:00 and 22:00 Rome time; anything found at night waits in the brain."""
+    wait = brain.state("telegram_waiting") or []
+    if text:
+        wait.append(text)
+    tok, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+    if wait and tok and chat and 9 <= pd.Timestamp.now(tz="Europe/Rome").hour < 22:
+        r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", data=dict(chat_id=chat, text="\n\n".join(wait)[:3500]), timeout=20)
+        wait = [] if r.ok else wait
+    brain.state("telegram_waiting", wait)
+
+
+def slug(name, taken):
+    s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60].strip("-")
+    out, k = s, 2
+    while out in taken:
+        out, k = f"{s}-{k}", k + 1
+    return out
+
+
+def propose(brain, book, idea, origin="corto", parent=None):
+    """Put a new idea in the book, unless exactly the same one was tried before."""
+    h = L.spec_hash(idea["spec"])
+    if any(r["spec_hash"] == h for r in book.values()):
+        return None
+    row = dict(id=slug(idea["name"], book), name=idea["name"][:120], idea=words.describe(idea["spec"]), why=idea.get("why", ""),
+               origin=origin, parent_id=parent, research_ids=idea.get("research_ids", []), spec=idea["spec"], spec_hash=h, stage="idea")
+    brain.insert("desk_strategies", [row])
+    book[row["id"]] = dict(row, verdict=None, verdict_reason="")
+    return book[row["id"]]
+
+
+def judge(brain, lab, book, row, tries):
+    """One idea through Gianno, Francesca and Carlo."""
+    sid, spec = row["id"], row["spec"]
+    m, df = lab.test(spec)
+    hits = francesca.attack(lab, spec, m, df, tries["n"])
+    dead = [r for r in book.values() if r.get("verdict") == "killed" and r["id"] != sid]
+    questions, verdict, reason, score, final = carlo.critique(lab, row, spec, m, df, hits, dead)
+    if final:
+        m["final"] = final
+    brain.insert("desk_tests", [dict(strategy_id=sid, engine=L.ENGINE, data_from=str(lab.p.dates[L.WARM].date()), data_to=str(lab.p.dates[-1].date()),
+                                     locked_from=str(L.FINAL_FROM.date()), metrics=m, years=L.years(df), curve=L.curve(df, spec["exit"]["days"]),
+                                     sample_trades=lab.show(df))])
+    brain.upsert("desk_reviews", [dict(r, strategy_id=sid, agent=a) for a, rows in (("francesca", hits), ("carlo", questions)) for r in rows],
+                 on_conflict="strategy_id,agent,check_key")
+    a = m["all"]
+    upd = dict(stage="judged", verdict=verdict, verdict_by="francesca" if any(r["fatal"] and r["result"] == "fail" for r in hits) else "carlo",
+               verdict_reason=reason, score=score, spec_hash=L.spec_hash(spec), idea=row["idea"] or words.describe(spec),
+               summary={k: a[k] for k in ("trades", "win", "avg", "edge", "tstat")}, error=None, updated_at=now())
+    brain.update("desk_strategies", upd, [["id", "eq", sid]])
+    row.update(upd)
+    who = upd["verdict_by"]
+    title = {"killed": "Killed", "needs_work": "Not convinced by", "shortlisted": "Worth discussing"}[verdict]
+    brain.event("gianno", f"Tested {row['name']}", f"{a['trades']:,} trades, {carlo.pct(a['avg'])} each after costs", strategy_id=sid)
+    brain.event(who, f"{title}: {row['name']}", reason, "good" if verdict == "shortlisted" else "info", sid)
+    if verdict == "shortlisted":
+        telegram(brain, f"💡 Trading desk: worth discussing\n{row['name']}\n{row['idea']}\n{reason}")
+    return m
+
+
+def generation(book, row):
+    n = 0
+    while row and row.get("parent_id"):
+        row, n = book.get(row["parent_id"]), n + 1
+    return n
+
+
+def work_through(brain, lab, book, tries):
+    queue = [r for r in book.values() if r["stage"] == "idea"]
+    done = 0
+    while queue and (time.time() - START) / 60 < MAX_MIN:
+        row = queue.pop(0)
+        if not row["spec"] or "side" not in row["spec"]:
+            brain.update("desk_strategies", dict(stage="needs_data", updated_at=now()), [["id", "eq", row["id"]]])
+            continue
+        tries["n"] += 1
+        try:
+            m = judge(brain, lab, book, row, tries)
+            done += 1
+            if row["verdict"] != "shortlisted" and generation(book, row) < MAX_GEN and m["study"]["trades"] and m["study"]["avg"] > -0.15:
+                best, n = francesca.stronger(lab, row["spec"], m)
+                tries["n"] += n
+                if best:
+                    kid = propose(brain, book, dict(name=f"{row['name']}, {best[0]}", spec=best[1], why=row["why"], research_ids=row["research_ids"]),
+                                  "francesca", row["id"])
+                    if kid:
+                        brain.event("francesca", f"Built a stronger version of {row['name']}", f"Now {best[0]}", strategy_id=kid["id"])
+                        queue.insert(0, kid)
+        except (AssertionError, ValueError) as e:          # the spec itself is wrong: park it with the reason
+            brain.update("desk_strategies", dict(stage="needs_data", error=str(e)[:300], updated_at=now()), [["id", "eq", row["id"]]])
+        brain.state("tries", tries)
+        log(f"idea {done} judged, {len(queue)} waiting")
+    return done
+
+
+def main():
+    brain, problems = Brain(), []
+    before = brain.state("engine") or {}
+    brain.state("engine", dict(before, running=True, started_at=now()))
+    brain.rpc("desk_refresh_agents")
+
+    def books():
+        row, acc = guards.keys()
+        rows = [row]
+        if acc:
+            brain.state("account", {k: float(acc[k]) for k in ("equity", "cash", "last_equity")} | dict(as_of=now()))
+            rows += [guards.closes(), guards.fills()]
+        brain.rpc("desk_record_checks", rows=rows)
+        return row["status"] == "pass"
+    keys_ok = step(brain, "guards", books, problems)
+    log("guards done")
+
+    def reading():
+        new, health = corto.read(brain)
+        brain.state("sources", health)
+        log("sources:", health)
+        good = [x for x in new if x["score"] >= 40]
+        if new:
+            brain.event("corto", f"Read {len(new)} new papers and articles", f"{len(good)} look useful for us" if good else "Nothing useful for us this time")
+    step(brain, "reading", reading, problems)
+
+    p = step(brain, "prices", lambda: prices.panel(log), problems) if keys_ok else None
+    done, tries = 0, brain.state("tries") or dict(n=0)
+    if p is not None:
+        rows = guards.bench(p)
+        brain.rpc("desk_record_checks", rows=rows)
+        log(f"prices: {len(p.dates)} days, {len(p.syms)} stocks, {p.meta['delisted']} delisted, {p.meta['cleaned']} broken prices removed")
+        if all(r["status"] == "pass" for r in rows):       # a broken bench must never judge anything
+            lab = L.Lab(p)
+            book = {r["id"]: r for r in brain.select("desk_strategies", order=["created_at", "asc"])}
+            for r in book.values():
+                if not r["spec_hash"] and "side" in r["spec"]:     # ideas written by hand or by the AI round
+                    try:
+                        r["spec_hash"] = L.spec_hash(r["spec"])
+                    except (KeyError, TypeError):
+                        pass
+
+            def odd():
+                last = brain.state("oddities") or {}
+                if last.get("at", "") > (datetime.now(timezone.utc) - timedelta(days=20)).isoformat():
+                    return
+                rows, ideas, looked = corto.oddities(lab)
+                brain.upsert("desk_research", rows)
+                sent = sum(bool(propose(brain, book, i)) for i in ideas)
+                if not last:
+                    tries["n"] += looked           # every look counts as a try, or luck would sneak in
+                brain.state("oddities", dict(at=now(), looked=looked, found=len(rows)))
+                brain.event("corto", f"Found {len(rows)} oddities in the market data", f"{sent} are big enough to test")
+            step(brain, "oddities", odd, problems)
+
+            def similar():
+                rows = corto.twins(lab)
+                known = {r["id"] for r in brain.select("desk_research", "id", [["kind", "eq", "similarity"]])}
+                brain.upsert("desk_research", rows, ignore=True)
+                if rows[0]["id"] not in known:
+                    brain.event("corto", rows[0]["title"], rows[0]["summary"])
+            step(brain, "twins", similar, problems)
+            log("research done")
+            done = step(brain, "testing", lambda: work_through(brain, lab, book, tries), problems) or 0
+        else:
+            problems.append("bench")
+    step(brain, "telegram", lambda: telegram(brain), problems)
+    brain.state("engine", dict(running=False, started_at=datetime.fromtimestamp(START, timezone.utc).isoformat(), finished_at=now(),
+                               tested=done, tries=tries["n"], problems=problems, prices_to=str(p.dates[-1].date()) if p is not None else before.get("prices_to")))
+    brain.rpc("desk_refresh_agents")
+    log(f"shift over: {done} ideas judged, problems: {problems or 'none'}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
