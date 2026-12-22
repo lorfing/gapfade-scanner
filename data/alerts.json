@@ -6993,7 +6993,16 @@
   "avg_volume": 864692,
   "volume_feed": "SIP",
   "runup_pct": -1.7,
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-22",
+   "open": 30.98,
+   "p1030": 31.03,
+   "high_before_open": 32.71,
+   "short_open_pct": 5.29,
+   "short_p1030_pct": 5.14
+  },
+  "open_done": true
  },
  {
   "ticker": "ABT",
@@ -7011,7 +7020,16 @@
   "avg_volume": 7572645,
   "volume_feed": "SIP",
   "runup_pct": 1.8,
-  "news_grade": "D"
+  "news_grade": "D",
+  "result": {
+   "trade_day": "2026-12-22",
+   "open": 107.06,
+   "p1030": 106.85,
+   "high_before_open": 110.31,
+   "short_open_pct": 2.95,
+   "short_p1030_pct": 3.14
+  },
+  "open_done": true
  },
  {
   "ticker": "AGLT",
@@ -7033,7 +7051,16 @@
   "recent_dollars": 742122,
   "recent_last": 16.87,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-22",
+   "open": 15.43,
+   "p1030": 15.84,
+   "high_before_open": 17.12,
+   "short_open_pct": 9.87,
+   "short_p1030_pct": 7.48
+  },
+  "open_done": true
  },
  {
   "ticker": "AMRZ",
@@ -7055,7 +7082,16 @@
   "recent_dollars": 134548,
   "recent_last": 45.31,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "result": {
+   "trade_day": "2026-12-22",
+   "open": 45.44,
+   "p1030": 45.28,
+   "high_before_open": 45.97,
+   "short_open_pct": 0.39,
+   "short_p1030_pct": 0.75
+  },
+  "open_done": true
  },
  {
   "ticker": "GILD",
@@ -7077,7 +7113,16 @@
   "recent_dollars": 56642,
   "recent_last": 157.34,
   "thin": false,
-  "news_grade": "A"
+  "news_grade": "A",
+  "result": {
+   "trade_day": "2026-12-22",
+   "open": 160.6,
+   "p1030": 160.26,
+   "high_before_open": 163.98,
+   "short_open_pct": -0.07,
+   "short_p1030_pct": 0.14
+  },
+  "open_done": true
  },
  {
   "ticker": "MP",
@@ -7099,6 +7144,15 @@
   "recent_dollars": 3015801,
   "recent_last": 37.2,
   "thin": false,
-  "news_grade": "B"
+  "news_grade": "B",
+  "result": {
+   "trade_day": "2026-12-22",
+   "open": 38.28,
+   "p1030": 40.9,
+   "high_before_open": 38.45,
+   "short_open_pct": -1.43,
+   "short_p1030_pct": -8.37
+  },
+  "open_done": true
  }
 ]
