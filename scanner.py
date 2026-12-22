@@ -465,6 +465,7 @@ def session_volume(ticker, session, now):
     return int(vol), int(sum(dv) / len(dv)) if dv else 0
 
 
+GIANNO_START = "2026-12-21T08:30"   # alerts from here on get Gianno-based recaps
 THIN_TRADES = 10          # fewer trades than this in the visible hour before an alert = thin
 THIN_DOLLARS = 50_000     # ... or less than this traded
 
@@ -577,6 +578,9 @@ def outcome(a, d):
     pre = after[after.index < reg.index[0]]
     p = a["price"]
     o = dict(trade_day=str(day), open=round(float(reg["Open"].iloc[0]), 2))
+    cross = official_open(a["ticker"], day)
+    if cross:     # the exchange's opening auction price (Yahoo's first bar can differ by ~0.5%)
+        o["open_yahoo"], o["open"] = o["open"], round(cross, 2)
     first_hour = reg.between_time("09:30", "10:29")
     if len(first_hour) >= 12:
         o["p1030"] = round(float(first_hour["Close"].iloc[-1]), 2)
@@ -591,20 +595,94 @@ def outcome(a, d):
     return o
 
 
+OPEN_CROSS = {}
+
+
+def official_open(ticker, day):
+    """Opening auction print (trade condition 'O') from Alpaca's all-exchange trades.
+    Dec 22: GILD auction $160.00, Yahoo's open $160.60."""
+    k = (ticker, str(day))
+    if k not in OPEN_CROSS:
+        st = pd.Timestamp(f"{day} 09:30").tz_localize(NY)
+        r = alpaca_get("/v2/stocks/trades", symbols=ticker, feed="sip", limit=10000,
+                       start=st.tz_convert("UTC").isoformat(),
+                       end=(st + pd.Timedelta(minutes=5)).tz_convert("UTC").isoformat())
+        px = [x["p"] for x in (r.get("trades") or {}).get(ticker, []) if "O" in (x.get("c") or [])]
+        if px or r:
+            OPEN_CROSS[k] = px[0] if px else None
+        return px[0] if px else None
+    return OPEN_CROSS[k]
+
+
+def gianno_trade(a):
+    """Gianno's record for this alert (same ticker and alert time), or None."""
+    for t in trader.load():
+        if t.get("ticker") == a["ticker"] and t.get("alert_time") == a.get("alert_time"):
+            return t
+    return None
+
+
+def gianno_result(a):
+    """What Gianno did with this alert, stored on the alert so recaps, scoreboard and the
+    sheet agree. 'wait' = his short is still open/pending, so hold the recap."""
+    t = gianno_trade(a)
+    if t and t["status"] in ("pending", "open"):
+        return "wait"
+    if t and t["status"] == "closed":
+        return dict(status="traded", entry=t["entry_price"], exit=t["exit_price"],
+                    exit_reason=t.get("exit_reason"), pnl=t["pnl"], pnl_pct=t["pnl_pct"])
+    if t and t["status"] == "unfilled":
+        why = t.get("unfilled_reason") or "nobody traded at the alert price"
+    elif t and t["status"] == "skipped":
+        why = t.get("reason", "skipped")
+    elif t:
+        why = t["status"]
+    else:
+        why = "Gianno placed no order"
+    return dict(status="not traded", reason=why)
+
+
 def fmt_result(a):
     o, p, c = a["result"], a["price"], a["base_close"]
     pct = lambda x: (x / c - 1) * 100
     gap = pct(p)
-    filled = (p - o["open"]) / (p - c) * 100 if p != c else 0
-    ok = o["short_open_pct"] > 0
-    s = (f"{'✅' if ok else '❌'} {a['ticker']} · short {'worked' if ok else 'did not work'}\n"
-         f"Previous close: {c:.2f}\n"
-         f"Overnight price: {p:.2f}  (gap +{gap:.1f}%)\n"
-         f"Open: {o['open']:.2f}  ({pct(o['open']):+.1f}% vs prev close) → short {o['short_open_pct']:+.1f}%\n")
-    if "close" in o:
-        s += f"Close: {o['close']:.2f}  ({pct(o['close']):+.1f}% vs prev close) → short {o['short_close_pct']:+.1f}%\n"
-    s += f"Gap closed at open: {max(filled, 0):.0f}%\n"
-    return s + story(p, c, o)
+    g = a.get("gianno")
+    if g is None:   # alerts from before Gianno: old format
+        filled = (p - o["open"]) / (p - c) * 100 if p != c else 0
+        ok = o["short_open_pct"] > 0
+        s = (f"{'✅' if ok else '❌'} {a['ticker']} · short {'worked' if ok else 'did not work'}\n"
+             f"Previous close: {c:.2f}\n"
+             f"Overnight price: {p:.2f}  (gap +{gap:.1f}%)\n"
+             f"Open: {o['open']:.2f}  ({pct(o['open']):+.1f}% vs prev close) → short {o['short_open_pct']:+.1f}%\n")
+        if "close" in o:
+            s += f"Close: {o['close']:.2f}  ({pct(o['close']):+.1f}% vs prev close) → short {o['short_close_pct']:+.1f}%\n"
+        s += f"Gap closed at open: {max(filled, 0):.0f}%\n"
+        return s + story(p, c, o)
+    if g["status"] == "traded":
+        ok = g["pnl"] > 0
+        why = {"open": "at the open", "stop": "8% stop"}.get(g["exit_reason"], g["exit_reason"])
+        s = (f"{'✅' if ok else '❌'} {a['ticker']} · Gianno's short {'worked' if ok else 'did not work'} "
+             f"{'+' if g['pnl'] >= 0 else '-'}${abs(g['pnl']):,.0f} ({g['pnl_pct']:+.1f}%)\n"
+             f"Previous close: {c:.2f}  · alert {p:.2f} (gap +{gap:.1f}%)\n"
+             f"Shorted: {g['entry']:.2f}\n"
+             f"Covered: {g['exit']:.2f} {why}  (official open {o['open']:.2f})\n")
+        if "close" in o:
+            s += f"Close: {o['close']:.2f}  ({pct(o['close']):+.1f}% vs prev close)\n"
+        return s + ("The stock was lower at the cover than where Gianno shorted, so the short worked." if ok else
+                    "The stock was higher at the cover than where Gianno shorted, so the short did not work.")
+    s = (f"⚪ {a['ticker']} · not traded by Gianno\n"
+         f"Why: {g['reason']}\n"
+         f"Previous close: {c:.2f}  · alert {p:.2f} (gap +{gap:.1f}%)\n"
+         f"Open: {o['open']:.2f}  ({pct(o['open']):+.1f}% vs prev close)\n")
+    real = a.get("recent_last")
+    if "recent_trades" not in a or (a.get("session") == "night" and not a.get("recent_trades")):
+        s += "No real-trade data for the alert time, so there is no result to count."
+    elif real and not a.get("thin") and a["recent_trades"] >= THIN_TRADES:
+        h = (real / o["open"] - 1) * 100
+        s += f"On paper only: a short at the last real trade {real:.2f} would be {h:+.1f}% at the open (not counted)."
+    else:
+        s += "The alert price barely traded, so there is no result to count."
+    return s
 
 
 def story(p, c, o):
@@ -637,6 +715,13 @@ def report(now, final=False):
         o = outcome(a, d) if d is not None else None
         if not o or (final and "close" not in o):
             continue
+        if a.get("alert_time", "") >= GIANNO_START:
+            g = gianno_result(a)
+            if g == "wait" and now.hour < 12:
+                continue
+            if g == "wait":
+                g = dict(status="not traded", reason="Gianno's cover not confirmed yet, check his sheet")
+            a["gianno"] = g
         a["result"] = o
         a["open_done"] = True
         if final:
@@ -709,7 +794,16 @@ def write_review(now):
     if bot:
         (HERE / "reviews").mkdir(exist_ok=True)
         (HERE / "reviews" / "bot.md").write_text(bot)
-    log = [a for a in load_log() if a.get("close_done") and "result" in a and not a.get("invalid")]
+    full = load_log()
+    changed = False
+    for a in full:   # fill in Gianno's result on recapped alerts that lack it
+        if "result" in a and "gianno" not in a and a.get("alert_time", "") >= GIANNO_START:
+            g = gianno_result(a)
+            if g != "wait":
+                a["gianno"], changed = g, True
+    if changed:
+        save_log(full)
+    log = [a for a in full if a.get("close_done") and "result" in a and not a.get("invalid")]
     if not log:
         return
     out = HERE / "reviews"
@@ -719,9 +813,16 @@ def write_review(now):
         return (f"| {a['ticker']} | {'weekend' if a.get('weekend') else 'weekday'} | {a.get('news_grade', '?')} "
                 f"| {a['base_close']:.2f} | {a['price']:.2f} | +{a['gap_pct']:.1f}% | {o['open']:.2f} "
                 f"| {o['short_open_pct']:+.1f}% | {o.get('short_close_pct', 0):+.1f}% "
-                f"| {'yes' if o['short_open_pct'] > 0 else 'no'} | {(a.get('headline') or '')[:70].replace('|', '/')} |")
-    head = ("| Ticker | Type | News | Prev close | Alert price | Gap | Open | Short to open | Short to close | Worked | Headline |\n"
-            "|---|---|---|---|---|---|---|---|---|---|---|")
+                f"| {'yes' if o['short_open_pct'] > 0 else 'no'} | {gcell(a)} | {(a.get('headline') or '')[:70].replace('|', '/')} |")
+    def gcell(a):
+        g = a.get("gianno")
+        if not g:
+            return "–"
+        if g["status"] == "traded":
+            return f"{g['entry']:.2f}→{g['exit']:.2f} {g['pnl_pct']:+.1f}% (${g['pnl']:+,.0f})"
+        return "not traded: " + g["reason"][:50].replace("|", "/")
+    head = ("| Ticker | Type | News | Prev close | Alert price | Gap | Open | Short to open | Short to close | Worked (alert price) | Gianno real fills | Headline |\n"
+            "|---|---|---|---|---|---|---|---|---|---|---|---|")
     days = sorted({a["result"]["trade_day"] for a in log})
     for d in days:
         rows = [a for a in log if a["result"]["trade_day"] == d]
@@ -745,7 +846,21 @@ def write_review(now):
         f"# Scoreboard {TEST_START} to {TEST_END}\n\nUpdated {now:%Y-%m-%d %H:%M} NY. Short from the alert price, before costs.\n\n"
         "| Group | Trades | Worked at open | Avg short to open | Avg short to close |\n|---|---|---|---|---|\n"
         + "\n".join(line(n, r) for n, r in groups)
+        + gianno_board(log)
         + "\n\nDaily files: " + ", ".join(f"[{d}]({d}.md)" for d in days) + "\n")
+
+
+def gianno_board(log):
+    """Gianno's real-fill score: only alerts he actually traded count."""
+    g = [a["gianno"] for a in log if a.get("gianno")]
+    tr = [x for x in g if x["status"] == "traded"]
+    if not g:
+        return ""
+    won = sum(x["pnl"] > 0 for x in tr)
+    return (f"\n\n## Gianno, real fills (alerts from {GIANNO_START[:10]})\n\n"
+            f"{len(g)} alerts: {len(tr)} traded, {len(g) - len(tr)} not traded (not counted). "
+            + (f"Traded: {won}/{len(tr)} won ({100 * won / len(tr):.0f}%), total ${sum(x['pnl'] for x in tr):+,.0f}, "
+               f"avg {sum(x['pnl_pct'] for x in tr) / len(tr):+.2f}%." if tr else ""))
 
 
 def main():
@@ -788,6 +903,9 @@ def main():
         import backtest
         sys.argv = ["backtest.py", sys.argv[sys.argv.index("--backtest") + 1]]
         backtest.main()
+        return
+    if "--diag" in sys.argv:
+        trader.diag(sys.argv[sys.argv.index("--diag") + 1])
         return
     if "--retro" in sys.argv:
         trader.retro()
@@ -835,6 +953,11 @@ def loop(max_minutes=320):
         now = pd.Timestamp.now(tz=NY)
         if not in_window(now) or (now - start).total_seconds() > max_minutes * 60:
             break
+        if 9 * 60 + 29 <= now.hour * 60 + now.minute < 9 * 60 + 45:
+            try:   # Dec 22: the 9:30 scan ran first and delayed Gianno's buy-backs by 3 minutes
+                trader.manage(now)
+            except Exception as e:
+                print("bot error:", repr(e))
         if last_cycle is None or now.floor("15min") != last_cycle:
             last_cycle = now.floor("15min")
             try:
