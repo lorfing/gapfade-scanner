@@ -638,6 +638,17 @@ def diag(spec):
                   "o", x["o"], "h", x["h"], "l", x["l"], "c", x["c"], "v", x["v"], "n", x.get("n"))
         if not r.ok:
             print("  ERR", r.text[:200])
+        if (en - st) <= pd.Timedelta(minutes=5):
+            t = requests.get(f"{DATA}/v2/stocks/trades", headers=_hdr(), timeout=30,
+                             params=dict(symbols=sym, feed="sip", limit=10000,
+                                         start=st.tz_convert("UTC").isoformat(), end=en.tz_convert("UTC").isoformat()))
+            for x in ((t.json().get("trades") or {}).get(sym, []) if t.ok else []):
+                c = x.get("c") or []
+                if "Q" in c or "O" in c or x["s"] >= 1000:
+                    print("  T", sym, pd.Timestamp(x["t"]).tz_convert(NY).strftime("%H:%M:%S.%f")[:12], x["p"], x["s"], c)
+            for f in api("GET", "/v2/account/activities/FILL", params={"date": st.strftime("%Y-%m-%d")}) or []:
+                if f.get("symbol") == sym:
+                    print("  FILL", sym, f["side"], f["qty"], f["price"], pd.Timestamp(f["transaction_time"]).tz_convert(NY).strftime("%H:%M:%S"))
         d = requests.get(f"{DATA}/v2/stocks/bars", headers=_hdr(), timeout=30,
                          params=dict(symbols=sym, timeframe="1Day", feed="sip",
                                      start=st.normalize().tz_convert("UTC").isoformat(),
