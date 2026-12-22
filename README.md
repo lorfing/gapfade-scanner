@@ -9,6 +9,12 @@ data/alerts.json, and sends a test-period summary on Fridays (TEST_START/TEST_EN
 scanner.py). Alerts go to Telegram and/or WhatsApp (CallMeBot). Data: Yahoo Finance via
 yfinance (free, delayed). Not financial advice; it only flags candidates.
 
+## BIG MOVE alert
+`bigmove.py` pings in all caps, headline BIG MOVE, when a US-listed stock is up or down
+15%+ vs its last close in pre-market, after-hours or overnight (cap $300M+, price $2+,
+200K+ average volume). Checked every 15 minutes; pings again if the move grows another
+10 points. Never traded by the paper bot; logged in data/bigmoves.json.
+
 ## Setup
 Settings -> Secrets and variables -> Actions -> New repository secret:
 - `WHATSAPP_PHONE` (e.g. +39...) and `CALLMEBOT_APIKEY`, and/or

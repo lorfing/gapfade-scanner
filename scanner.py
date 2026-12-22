@@ -29,6 +29,7 @@ import requests
 import yfinance as yf
 from yfinance import EquityQuery
 
+import bigmove
 import trader
 
 # ---- thresholds (tune these) -------------------------------------------
@@ -794,6 +795,9 @@ def main():
     if "--botcheck" in sys.argv:
         trader.check()
         return
+    if "--bigmove" in sys.argv:
+        bigmove.run(sys.modules[__name__], now, dry=True)
+        return
     if "--night" in sys.argv:
         scan("night", now)
         return
@@ -837,6 +841,10 @@ def loop(max_minutes=320):
                 cycle(now)
             except Exception as e:
                 print("cycle error:", repr(e))
+            try:
+                bigmove.run(sys.modules[__name__], now)
+            except Exception as e:
+                print("big move error:", repr(e))
         try:
             trader.manage(pd.Timestamp.now(tz=NY))
         except Exception as e:
