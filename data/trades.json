@@ -245,5 +245,25 @@
   "placed": "2026-12-22T17:15-05:00",
   "status": "open",
   "entry_price": 77.87
+ },
+ {
+  "ticker": "GEV",
+  "qty": 6,
+  "entry_limit": 820.37,
+  "alert_price": 824.49,
+  "base_close": 799.67,
+  "gap_pct": 3.1,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "C",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-22T17:30-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "f5b00a88-3e0f-44c8-b25f-38aced38bd72",
+  "placed": "2026-12-22T17:30-05:00",
+  "status": "unfilled",
+  "last_seen": 802.6536,
+  "unfilled_reason": "gap faded before a fill (now $802.65, prior close $799.67)"
  }
 ]

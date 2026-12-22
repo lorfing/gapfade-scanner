@@ -7292,5 +7292,27 @@
   "recent_last": 77.4,
   "thin": false,
   "news_grade": "B"
+ },
+ {
+  "ticker": "GEV",
+  "base_close": 799.67,
+  "price": 824.49,
+  "gap_pct": 3.1,
+  "rise_pct": 3.1,
+  "sess_high": 824.49,
+  "cap_b": 211.5,
+  "volume": 786850,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-22T17:30-05:00",
+  "headline": "Trump Says Alabama, Louisiana and West Virginia \u201cWant Your Business, Now.\u201d Can Red States Keep Nvidia\u2019s Buyers Building?",
+  "avg_volume": 3632848,
+  "volume_feed": "SIP",
+  "runup_pct": 13.2,
+  "recent_trades": 128,
+  "recent_dollars": 14228418,
+  "recent_last": 802.01,
+  "thin": false,
+  "news_grade": "C"
  }
 ]
