@@ -578,6 +578,9 @@ def outcome(a, d):
     pre = after[after.index < reg.index[0]]
     p = a["price"]
     o = dict(trade_day=str(day), open=round(float(reg["Open"].iloc[0]), 2))
+    cross = official_open(a["ticker"], day)
+    if cross:     # the exchange's opening auction price (Yahoo's first bar can differ by ~0.5%)
+        o["open_yahoo"], o["open"] = o["open"], round(cross, 2)
     first_hour = reg.between_time("09:30", "10:29")
     if len(first_hour) >= 12:
         o["p1030"] = round(float(first_hour["Close"].iloc[-1]), 2)
@@ -590,6 +593,25 @@ def outcome(a, d):
         if k in o:
             o[f"short_{k}_pct"] = round((p - o[k]) / p * 100, 2)
     return o
+
+
+OPEN_CROSS = {}
+
+
+def official_open(ticker, day):
+    """Opening auction print (trade condition 'O') from Alpaca's all-exchange trades.
+    Dec 22: GILD auction $160.00, Yahoo's open $160.60."""
+    k = (ticker, str(day))
+    if k not in OPEN_CROSS:
+        st = pd.Timestamp(f"{day} 09:30").tz_localize(NY)
+        r = alpaca_get("/v2/stocks/trades", symbols=ticker, feed="sip", limit=10000,
+                       start=st.tz_convert("UTC").isoformat(),
+                       end=(st + pd.Timedelta(minutes=5)).tz_convert("UTC").isoformat())
+        px = [x["p"] for x in (r.get("trades") or {}).get(ticker, []) if "O" in (x.get("c") or [])]
+        if px or r:
+            OPEN_CROSS[k] = px[0] if px else None
+        return px[0] if px else None
+    return OPEN_CROSS[k]
 
 
 def gianno_trade(a):
@@ -931,6 +953,11 @@ def loop(max_minutes=320):
         now = pd.Timestamp.now(tz=NY)
         if not in_window(now) or (now - start).total_seconds() > max_minutes * 60:
             break
+        if 9 * 60 + 29 <= now.hour * 60 + now.minute < 9 * 60 + 45:
+            try:   # Dec 22: the 9:30 scan ran first and delayed Gianno's buy-backs by 3 minutes
+                trader.manage(now)
+            except Exception as e:
+                print("bot error:", repr(e))
         if last_cycle is None or now.floor("15min") != last_cycle:
             last_cycle = now.floor("15min")
             try:
