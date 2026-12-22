@@ -115,17 +115,33 @@ def main():
     end = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(minutes=20)).isoformat()
     start = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=int(365 * years))).isoformat()
     rows = []
-    for i in range(0, len(syms), 50):
-        grp = syms[i:i + 50]
-        try:
-            daily = get_bars(grp, "1Day", start, end)
-            hourly = get_bars(grp, "1Hour", start, end)
-        except Exception as e:
-            print("group", i, "failed:", repr(e))
-            continue
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def one(grp):
+        daily = get_bars(grp, "1Day", start, end)
+        hourly = get_bars(grp, "1Hour", start, end)
+        out = []
         for s in grp:
-            rows += trades_for(s, hourly.get(s, []), daily.get(s, []), caps.get(s, 0))
-        print(f"{i + len(grp)}/{len(syms)} symbols, {len(rows)} trades so far", flush=True)
+            out += trades_for(s, hourly.get(s, []), daily.get(s, []), caps.get(s, 0))
+        return out
+
+    groups_ = [syms[i:i + 25] for i in range(0, len(syms), 25)]
+    done = 0
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        futs = [ex.submit(one, g) for g in groups_]
+        for f in as_completed(futs):
+            try:
+                rows += f.result()
+            except Exception as e:
+                print("group failed:", repr(e))
+            done += 1
+            print(f"{done}/{len(groups_)} groups, {len(rows)} trades so far", flush=True)
+            if done % 10 == 0 or done == len(groups_):
+                report(rows, syms, years, partial=done < len(groups_))
+    return
+
+
+def report(rows, syms, years, partial=False):
     out = HERE / "reviews"
     out.mkdir(exist_ok=True)
     if rows:
@@ -147,7 +163,7 @@ def main():
           f"{len(syms)} US stocks (today's >$2B caps). Short at the VWAP of the hour after the signal "
           f"(premarket 8-9 ET, after-hours 18-19 ET; bars with >= {MIN_TRADES} trades and "
           f">= ${MIN_DOLLARS:,} traded), cover at the official open. Net of {COST:.1%} round-trip costs. "
-          "$ column: $5k per trade, no daily cap.", "",
+          "$ column: $5k per trade, no daily cap." + (" PARTIAL RUN." if partial else ""), "",
           "| Group | Trades | Won | Avg net | Median net | $ total |", "|---|---|---|---|---|---|"]
     md += [f"| {n} | {stats(r)} |" for n, r in groups]
     (out / "backtest-real.md").write_text("\n".join(md) + "\n")
