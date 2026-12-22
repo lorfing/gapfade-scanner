@@ -66,7 +66,7 @@ def fills():
     url = "https://paper-api.alpaca.markets/v2/account/activities/FILL"
     acts, token = [], None
     while True:
-        p = dict(after=trades[0]["placed"], direction="asc", page_size=100)
+        p = dict(after=pd.Timestamp(trades[0]["placed"]).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ"), direction="asc", page_size=100)
         if token:
             p["page_token"] = token
         page = P.get(url, **p)
