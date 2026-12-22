@@ -19,7 +19,6 @@ SOURCES = [   # (name, kind, address)
     ("Quantpedia", "article", "https://quantpedia.com/feed/"),
     ("Alpha Architect", "article", "https://alphaarchitect.com/feed/"),
     ("Robot Wealth", "article", "https://robotwealth.com/feed/"),
-    ("Quantified Strategies", "article", "https://www.quantifiedstrategies.com/blog/feed/"),
     ("Alvarez Quant Trading", "article", "https://alvarezquanttrading.com/feed/"),
     ("Quantifiable Edges", "article", "https://quantifiableedges.com/feed/"),
     ("Ernie Chan", "article", "http://epchan.blogspot.com/feeds/posts/default"),
@@ -29,9 +28,7 @@ SOURCES = [   # (name, kind, address)
     ("QuantRocket", "article", "https://www.quantrocket.com/blog/rss.xml"),
     ("Jonathan Kinlay", "article", "https://jonathankinlay.com/feed/"),
     ("Proof Trading", "firm", "https://medium.com/feed/prooftrading"),
-    ("Two Sigma", "firm", "https://www.twosigma.com/feed/"),
     ("Jane Street", "firm", "https://blog.janestreet.com/feed.xml"),
-    ("Hudson River Trading", "firm", "https://www.hudsonrivertrading.com/feed/"),
 ]
 WORTH = {"overnight": 14, "intraday": 12, "reversal": 14, "momentum": 10, "anomal": 12, "earnings": 8, "seasonal": 12,
          "short sell": 12, "short-sell": 12, "short interest": 12, "gap": 6, "open": 2, "closing auction": 14, "auction": 8,
@@ -64,7 +61,11 @@ def score(title, text):
 
 
 def parse(name, kind, xml):
-    root = ET.fromstring(xml)
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:                       # some feeds contain stray control characters or bare "&"
+        txt = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", xml.decode("utf-8", "replace"))
+        root = ET.fromstring(re.sub(r"&(?!#?\w+;)", "&amp;", txt).encode())
     tag = lambda e: e.tag.rsplit("}", 1)[-1]
     out = []
     for e in root.iter():
@@ -84,7 +85,7 @@ def parse(name, kind, xml):
             continue
         body = _clean(f.get("summary") or f.get("description") or f.get("content") or f.get("encoded"), 900)
         out.append(dict(id=kind + "-" + hashlib.sha256(re.sub(r"v\d+$", "", link).encode()).hexdigest()[:14], kind=kind, source=name,
-                        title=title, url=link, summary=body, score=score(title, body),
+                        title=title, url=link, summary=body, score=score(title, body), status="new" if score(title, body) >= 20 else "ignored",
                         published_at=_when(f.get("published") or f.get("pubDate") or f.get("date") or f.get("updated"))))
     return out
 

@@ -133,15 +133,16 @@ def main():
     brain.state("engine", dict(before, running=True, started_at=now()))
     brain.rpc("desk_refresh_agents")
 
-    def books():
+    def keys():
         row, acc = guards.keys()
-        rows = [row]
+        brain.rpc("desk_record_checks", rows=[row])
         if acc:
             brain.state("account", {k: float(acc[k]) for k in ("equity", "cash", "last_equity")} | dict(as_of=now()))
-            rows += [guards.closes(), guards.fills()]
-        brain.rpc("desk_record_checks", rows=rows)
         return row["status"] == "pass"
-    keys_ok = step(brain, "guards", books, problems)
+    keys_ok = step(brain, "keys", keys, problems)
+    if keys_ok:
+        step(brain, "closes", lambda: brain.rpc("desk_record_checks", rows=[guards.closes()]), problems)
+        step(brain, "fills", lambda: brain.rpc("desk_record_checks", rows=[guards.fills()]), problems)
     log("guards done")
 
     def reading():
