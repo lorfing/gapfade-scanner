@@ -6851,7 +6851,11 @@
    "short_close_pct": 4.12
   },
   "open_done": true,
-  "close_done": true
+  "close_done": true,
+  "gianno": {
+   "status": "not traded",
+   "reason": "Gianno placed no order"
+  }
  },
  {
   "ticker": "OKLO",
@@ -6882,7 +6886,15 @@
    "short_close_pct": 6.5
   },
   "open_done": true,
-  "close_done": true
+  "close_done": true,
+  "gianno": {
+   "status": "traded",
+   "entry": 23.27028,
+   "exit": 24.06,
+   "exit_reason": "after open",
+   "pnl": -169.0,
+   "pnl_pct": -3.39
+  }
  },
  {
   "ticker": "ASTS",
@@ -6913,7 +6925,15 @@
    "short_close_pct": -6.11
   },
   "open_done": true,
-  "close_done": true
+  "close_done": true,
+  "gianno": {
+   "status": "traded",
+   "entry": 30.9,
+   "exit": 34.94,
+   "exit_reason": "stop",
+   "pnl": -654.46,
+   "pnl_pct": -13.07
+  }
  },
  {
   "ticker": "GTES",
@@ -6944,7 +6964,11 @@
    "short_close_pct": 6.17
   },
   "open_done": true,
-  "close_done": true
+  "close_done": true,
+  "gianno": {
+   "status": "not traded",
+   "reason": "nobody traded at the alert price"
+  }
  },
  {
   "ticker": "KRMN",
@@ -6975,7 +6999,11 @@
    "short_close_pct": -1.15
   },
   "open_done": true,
-  "close_done": true
+  "close_done": true,
+  "gianno": {
+   "status": "not traded",
+   "reason": "Gianno placed no order"
+  }
  },
  {
   "ticker": "APAM",
@@ -6997,12 +7025,21 @@
   "result": {
    "trade_day": "2026-12-22",
    "open": 30.98,
+   "open_yahoo": 30.98,
    "p1030": 31.03,
    "high_before_open": 32.71,
+   "close": 31.26,
+   "day_high": 31.42,
    "short_open_pct": 5.29,
-   "short_p1030_pct": 5.14
+   "short_p1030_pct": 5.14,
+   "short_close_pct": 4.43
   },
-  "open_done": true
+  "open_done": true,
+  "gianno": {
+   "status": "not traded",
+   "reason": "nobody traded at the alert price"
+  },
+  "close_done": true
  },
  {
   "ticker": "ABT",
@@ -7023,13 +7060,22 @@
   "news_grade": "D",
   "result": {
    "trade_day": "2026-12-22",
-   "open": 107.06,
+   "open": 106.84,
+   "open_yahoo": 107.06,
    "p1030": 106.85,
    "high_before_open": 110.31,
-   "short_open_pct": 2.95,
-   "short_p1030_pct": 3.14
+   "close": 105.97,
+   "day_high": 107.71,
+   "short_open_pct": 3.15,
+   "short_p1030_pct": 3.14,
+   "short_close_pct": 3.93
   },
-  "open_done": true
+  "open_done": true,
+  "gianno": {
+   "status": "not traded",
+   "reason": "nobody traded at the alert price"
+  },
+  "close_done": true
  },
  {
   "ticker": "AGLT",
@@ -7054,13 +7100,22 @@
   "news_grade": "C",
   "result": {
    "trade_day": "2026-12-22",
-   "open": 15.43,
+   "open": 15.5,
+   "open_yahoo": 15.43,
    "p1030": 15.84,
    "high_before_open": 17.12,
-   "short_open_pct": 9.87,
-   "short_p1030_pct": 7.48
+   "close": 15.82,
+   "day_high": 16.57,
+   "short_open_pct": 9.46,
+   "short_p1030_pct": 7.48,
+   "short_close_pct": 7.59
   },
-  "open_done": true
+  "open_done": true,
+  "gianno": {
+   "status": "not traded",
+   "reason": "not shortable on Alpaca"
+  },
+  "close_done": true
  },
  {
   "ticker": "AMRZ",
@@ -7085,13 +7140,26 @@
   "news_grade": "C",
   "result": {
    "trade_day": "2026-12-22",
-   "open": 45.44,
+   "open": 45.5,
+   "open_yahoo": 45.44,
    "p1030": 45.28,
    "high_before_open": 45.97,
-   "short_open_pct": 0.39,
-   "short_p1030_pct": 0.75
+   "close": 45.24,
+   "day_high": 45.67,
+   "short_open_pct": 0.26,
+   "short_p1030_pct": 0.75,
+   "short_close_pct": 0.83
   },
-  "open_done": true
+  "open_done": true,
+  "gianno": {
+   "status": "traded",
+   "entry": 45.59,
+   "exit": 45.18,
+   "exit_reason": "open",
+   "pnl": 45.06,
+   "pnl_pct": 0.9
+  },
+  "close_done": true
  },
  {
   "ticker": "GILD",
@@ -7116,13 +7184,26 @@
   "news_grade": "A",
   "result": {
    "trade_day": "2026-12-22",
-   "open": 160.6,
+   "open": 160,
+   "open_yahoo": 160.6,
    "p1030": 160.26,
    "high_before_open": 163.98,
-   "short_open_pct": -0.07,
-   "short_p1030_pct": 0.14
+   "close": 161.53,
+   "day_high": 162.96,
+   "short_open_pct": 0.31,
+   "short_p1030_pct": 0.14,
+   "short_close_pct": -0.65
   },
-  "open_done": true
+  "open_done": true,
+  "gianno": {
+   "status": "traded",
+   "entry": 159.96,
+   "exit": 162.0,
+   "exit_reason": "open",
+   "pnl": -63.24,
+   "pnl_pct": -1.28
+  },
+  "close_done": true
  },
  {
   "ticker": "MP",
@@ -7147,12 +7228,25 @@
   "news_grade": "B",
   "result": {
    "trade_day": "2026-12-22",
-   "open": 38.28,
+   "open": 38,
+   "open_yahoo": 38.34,
    "p1030": 40.9,
    "high_before_open": 38.45,
-   "short_open_pct": -1.43,
-   "short_p1030_pct": -8.37
+   "close": 40.85,
+   "day_high": 42.44,
+   "short_open_pct": -0.69,
+   "short_p1030_pct": -8.37,
+   "short_close_pct": -8.24
   },
-  "open_done": true
+  "open_done": true,
+  "gianno": {
+   "status": "traded",
+   "entry": 37.55,
+   "exit": 38.14,
+   "exit_reason": "open",
+   "pnl": -78.47,
+   "pnl_pct": -1.57
+  },
+  "close_done": true
  }
 ]
