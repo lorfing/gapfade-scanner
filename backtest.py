@@ -16,6 +16,8 @@ Rules (no look-ahead):
   Weekend = Friday after-hours or Monday premarket signal.
   Costs: COST round trip (spread + fees), shown separately.
 Limits: today's large caps only (survivorship), no news history, no overnight-session data.
+Heavy on Alpaca's shared rate limit: run it on a weekend, not while Alfredo is scanning
+(Dec 22 run left 7 overnight scans with partial prices).
 Usage: python backtest.py [years]   -> reviews/backtest-real.md + reviews/backtest-real.csv
 """
 import csv, os, sys, time
@@ -127,7 +129,7 @@ def main():
 
     groups_ = [syms[i:i + 25] for i in range(0, len(syms), 25)]
     done = 0
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         futs = [ex.submit(one, g) for g in groups_]
         for f in as_completed(futs):
             try:

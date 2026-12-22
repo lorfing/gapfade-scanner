@@ -151,9 +151,13 @@ def alpaca_overnight(tickers):
     key, sec = os.getenv("ALPACA_KEY_ID"), os.getenv("ALPACA_SECRET_KEY")
     out = {}
     for i in range(0, len(tickers), 100):
-        r = requests.get("https://data.alpaca.markets/v2/stocks/snapshots",
-                         params={"symbols": ",".join(tickers[i:i + 100]), "feed": "overnight"},
-                         headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec}, timeout=30)
+        for attempt in range(6):   # Dec 22: 429s during a backtest left 7 night scans half-blind
+            r = requests.get("https://data.alpaca.markets/v2/stocks/snapshots",
+                             params={"symbols": ",".join(tickers[i:i + 100]), "feed": "overnight"},
+                             headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec}, timeout=30)
+            if r.status_code != 429:
+                break
+            time.sleep(5 * (attempt + 1))
         if r.status_code != 200:
             print("alpaca:", r.status_code, r.text[:200])
             alpaca_denied(r.status_code)
@@ -374,8 +378,12 @@ def alpaca_get(path, **params):
     key, sec = os.getenv("ALPACA_KEY_ID"), os.getenv("ALPACA_SECRET_KEY")
     if not key:
         return {}
-    r = requests.get("https://data.alpaca.markets" + path, params=params, timeout=30,
-                     headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec})
+    for attempt in range(5):
+        r = requests.get("https://data.alpaca.markets" + path, params=params, timeout=30,
+                         headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec})
+        if r.status_code != 429:
+            break
+        time.sleep(5 * (attempt + 1))
     if r.status_code != 200:
         print("alpaca:", r.status_code, path)
         alpaca_denied(r.status_code)
