@@ -15,6 +15,9 @@ yfinance (free, delayed). Not financial advice; it only flags candidates.
 200K+ average volume). Checked every 15 minutes; pings again if the move grows another
 10 points. Never traded by the paper bot; logged in data/bigmoves.json.
 
+## Trading desk
+The five agents (Alfredo, Gianno, Francesca, Carlo, Corto) and their shared brain: see [desk/README.md](desk/README.md).
+
 ## Setup
 Settings -> Secrets and variables -> Actions -> New repository secret:
 - `WHATSAPP_PHONE` (e.g. +39...) and `CALLMEBOT_APIKEY`, and/or

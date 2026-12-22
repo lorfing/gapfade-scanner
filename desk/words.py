@@ -1,0 +1,35 @@
+"""Specs in plain words, so every strategy on the dashboard reads like a sentence."""
+F = dict(ret1="one-day move", ret2="2-day move", ret3="3-day move", ret5="one-week move", ret10="two-week move",
+         ret20="one-month move", ret60="three-month move", ret120="six-month move", ret250="one-year move",
+         momentum="last year's move without the latest month", gap="opening gap", intraday="move from open to close",
+         close_in_range="closing spot in the day's range (0 low, 100 high)", vol20="daily swings over a month",
+         rvol="trading compared with normal", dvol20="dollars traded a day (millions)", from_high="distance from the one-year high",
+         from_low="distance from the one-year low", vs_ma50="distance from the 50-day average",
+         vs_ma200="distance from the 200-day average", overnight20="sum of a month's overnight moves",
+         intraday20="sum of a month's daytime moves", down_days="down days in a row", up_days="up days in a row",
+         breadth="share of stocks above their 50-day average", dow="weekday", month="month",
+         day_of_month="trading day of the month", days_to_month_end="trading days left in the month")
+UNIT = {"rvol": "x", "dvol20": "", "down_days": "", "up_days": "", "dow": "", "month": "", "day_of_month": "",
+        "days_to_month_end": "", "close_in_range": ""}
+OPS = {"<": "under", "<=": "at most", ">": "over", ">=": "at least", "=": "exactly", "in": "one of"}
+DAYS = {1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday"}
+
+
+def cond(c):
+    name, op, v = c
+    if name == "dow":
+        return "on " + " or ".join(DAYS.get(x, str(x)) for x in (v if isinstance(v, list) else [v])) if op in ("=", "in") else f"weekday {OPS[op]} {v}"
+    spy = name.startswith("spy.")
+    base = name[4:] if spy else name
+    val = ", ".join(map(str, v)) if isinstance(v, list) else f"{v:g}{UNIT.get(base, '%')}"
+    return f"{'the S&P 500’s ' if spy else ''}{F.get(base, base)} {OPS[op]} {val}"
+
+
+def describe(s):
+    u = (s.get("universe") or {}).get("symbols")
+    what = ", ".join(u) if u else "liquid US stocks"
+    verb = "Buy" if s["side"] == "long" else "Short"
+    e, n = s["exit"], s["exit"]["days"]
+    when = " with " + ", ".join(cond(c) for c in s["when"]) if s.get("when") else ""
+    out = ("the same day's close" if n == 0 else f"the next {e['at']}" if n == 1 else f"the {e['at']} {n} trading days later")
+    return f"{verb} {what}{when}. Get in at the {s['entry']}, get out at {out}."
