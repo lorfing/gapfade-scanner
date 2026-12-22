@@ -621,6 +621,31 @@ def retro():
     print("\n".join(out[:14]))
 
 
+def diag(spec):
+    """Read-only: 1-min all-exchange bars for SYM:START:END (NY times, e.g.
+    GILD:2026-12-22T09:29:2026-12-22T09:33) plus Alpaca's shortable flags."""
+    for item in spec.split(","):
+        sym, rest = item.split(":", 1)
+        a, b = rest[:16], rest[17:]
+        st, en = pd.Timestamp(a).tz_localize(NY), pd.Timestamp(b).tz_localize(NY)
+        asset = api("GET", f"/v2/assets/{sym}") or {}
+        print("DIAG", sym, {k: asset.get(k) for k in ("shortable", "easy_to_borrow", "overnight_tradable", "tradable")})
+        r = requests.get(f"{DATA}/v2/stocks/bars", headers=_hdr(), timeout=30,
+                         params=dict(symbols=sym, timeframe="1Min", feed="sip", limit=10000,
+                                     start=st.tz_convert("UTC").isoformat(), end=en.tz_convert("UTC").isoformat()))
+        for x in ((r.json().get("bars") or {}).get(sym, []) if r.ok else []):
+            print("  B", sym, pd.Timestamp(x["t"]).tz_convert(NY).strftime("%m-%d %H:%M"),
+                  "o", x["o"], "h", x["h"], "l", x["l"], "c", x["c"], "v", x["v"], "n", x.get("n"))
+        if not r.ok:
+            print("  ERR", r.text[:200])
+        d = requests.get(f"{DATA}/v2/stocks/bars", headers=_hdr(), timeout=30,
+                         params=dict(symbols=sym, timeframe="1Day", feed="sip",
+                                     start=st.normalize().tz_convert("UTC").isoformat(),
+                                     end=(en.normalize() + pd.Timedelta(days=1)).tz_convert("UTC").isoformat()))
+        for x in ((d.json().get("bars") or {}).get(sym, []) if d.ok else []):
+            print("  DAY", sym, x["t"][:10], "official open", x["o"], "close", x["c"])
+
+
 def check():
     """Read-only: is the paper account reachable and allowed to short?"""
     a = api("GET", "/v2/account")

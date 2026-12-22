@@ -789,6 +789,9 @@ def main():
         sys.argv = ["backtest.py", sys.argv[sys.argv.index("--backtest") + 1]]
         backtest.main()
         return
+    if "--diag" in sys.argv:
+        trader.diag(sys.argv[sys.argv.index("--diag") + 1])
+        return
     if "--retro" in sys.argv:
         trader.retro()
         return

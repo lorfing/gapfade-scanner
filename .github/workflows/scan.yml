@@ -49,6 +49,10 @@ on:
         description: "Real-price backtest, years back (e.g. 2). Writes reviews/backtest-real.md"
         type: string
         default: ""
+      diag:
+        description: "Read-only: 1-min bars SYM:YYYY-MM-DDTHH:MM:YYYY-MM-DDTHH:MM (NY), comma-separated"
+        type: string
+        default: ""
       fixlog:
         description: "Re-check past overnight alerts against the right close"
         type: boolean
@@ -105,6 +109,7 @@ jobs:
           ${{ inputs.fixlog && '--fixlog' || '' }}
           ${{ inputs.botcheck && '--botcheck' || '' }}
           ${{ inputs.retro && '--retro' || '' }}
+          ${{ inputs.diag && format('--diag {0}', inputs.diag) || '' }}
           ${{ inputs.backtest && format('--backtest {0}', inputs.backtest) || '' }}
       - name: Save alert log to the repo
         if: always()
