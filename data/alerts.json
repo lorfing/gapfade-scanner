@@ -7056,5 +7056,27 @@
   "recent_last": 45.31,
   "thin": false,
   "news_grade": "C"
+ },
+ {
+  "ticker": "GILD",
+  "base_close": 155.62,
+  "price": 160.49,
+  "gap_pct": 3.1,
+  "rise_pct": 1.7,
+  "sess_high": 160.49,
+  "cap_b": 193.1,
+  "volume": 2030,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-22T07:15-05:00",
+  "headline": "FDA Decision Watch: Mineralys Eyes First Drug Approval, Gilead\u2019s Cancer Therapy Faces Key Test, Viatris Awaits Pain Treatment Verdict",
+  "avg_volume": 8241797,
+  "volume_feed": "SIP",
+  "runup_pct": -2.0,
+  "recent_trades": 10,
+  "recent_dollars": 56642,
+  "recent_last": 157.34,
+  "thin": false,
+  "news_grade": "A"
  }
 ]
