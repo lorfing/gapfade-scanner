@@ -3,7 +3,7 @@ name: market-data-study
 on:
   push:
     branches: ["claude/project-thread-kx91rk"]
-    paths: ["research/collect.py"]
+    paths: ["research/collect_first_hour.py"]
 permissions:
   contents: write
 jobs:
@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python research/collect.py
+      - run: python research/collect_first_hour.py
       - run: |
           git config user.name "gapfade-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
