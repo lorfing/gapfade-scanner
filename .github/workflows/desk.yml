@@ -36,7 +36,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python desk/run.py
       - uses: actions/cache/save@v4
-        if: always() && hashFiles('deskdata/panel.npz') != ''
+        if: always() && hashFiles('deskdata/**') != ''
         with:
           path: deskdata
           key: desk-prices-${{ github.run_id }}
