@@ -41,6 +41,10 @@ on:
         description: "Re-check past alerts against real Alpaca trades (writes reviews/tradable.md)"
         type: boolean
         default: false
+      backtest:
+        description: "Real-price backtest, years back (e.g. 2). Writes reviews/backtest-real.md"
+        type: string
+        default: ""
       fixlog:
         description: "Re-check past overnight alerts against the right close"
         type: boolean
@@ -95,6 +99,7 @@ jobs:
           ${{ inputs.fixlog && '--fixlog' || '' }}
           ${{ inputs.botcheck && '--botcheck' || '' }}
           ${{ inputs.retro && '--retro' || '' }}
+          ${{ inputs.backtest && format('--backtest {0}', inputs.backtest) || '' }}
       - name: Save alert log to the repo
         if: always()
         run: |
