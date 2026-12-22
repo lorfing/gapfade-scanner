@@ -1,6 +1,6 @@
 # Gianno (paper bot)
 
-5 trades, 1 won (20%), total $-920 before costs. 4 alerts not traded (no fill or skipped).
+5 trades, 1 won (20%), total $-920 before costs. 5 alerts not traded (no fill or skipped).
 
 Bot vs Alfredo's recap: same outcome on 3 of 5 trades. ⚠️ marks a trade where they disagree (usually the safety stop, a missed fill, or the entry 0.5% under the alert price).
 
@@ -15,3 +15,4 @@ Bot vs Alfredo's recap: same outcome on 3 of 5 trades. ⚠️ marks a trade wher
 | 2026-12-22 | AMRZ | 5.3% | C | +0.3% | +0.9% | at the open | 45.59 → 45.18 | +45 |
 | 2026-12-22 | GILD | 3.1% | A | +0.3% | -1.3% | at the open | 159.96 → 162.00 | -63 ⚠️ |
 | 2026-12-22 | MP | 5.3% | B | -0.7% | -1.6% | at the open | 37.55 → 38.14 | -78 |
+| 2026-12-22 | GEV | 3.1% | C | ? | – | no fill: gap faded before a fill (now $802.65, prior close $799.67) | – | – |
