@@ -207,5 +207,43 @@
   "closed": "2026-12-22T09:35-05:00",
   "pnl": -78.47,
   "pnl_pct": -1.57
+ },
+ {
+  "ticker": "MSTR",
+  "qty": 76,
+  "entry_limit": 64.99,
+  "alert_price": 65.32,
+  "base_close": 61.51,
+  "gap_pct": 6.2,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "C",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-22T17:15-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "d936cf20-21ac-4534-8426-d118ee8a33db",
+  "placed": "2026-12-22T17:15-05:00",
+  "status": "open",
+  "entry_price": 65.03
+ },
+ {
+  "ticker": "HOOD",
+  "qty": 64,
+  "entry_limit": 77.59,
+  "alert_price": 77.98,
+  "base_close": 75.31,
+  "gap_pct": 3.5,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "B",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-22T17:15-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "2f78c45a-e506-40d0-94da-986fa37ea53d",
+  "placed": "2026-12-22T17:15-05:00",
+  "status": "open",
+  "entry_price": 77.87
  }
 ]
