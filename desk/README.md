@@ -23,6 +23,10 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 fund, one market leading another), 25 minutes a shift, using the saved prices only, so Alfredo keeps Alpaca to himself. It sees the study years only.
 Every pattern counts as a try and raises the luck bar. At most 6 a shift, one per family, go on to the full test.
 
+A second machine does the same with prices within the day (`intraday.py`): about 267,000 patterns on 13 funds and on each
+year's 40 most traded stocks, chosen by the year before. Its 5-minute bars come from Alpaca's free plan, about an hour of
+polite downloading once, then a few requests a day. A trade gets the average price really paid in the next five minutes.
+
 ## Path of an idea
 `idea` → Gianno tests → Francesca attacks (one fatal failure = `killed`) → Carlo asks questions → final exam →
 `shortlisted`, `needs_work` or `killed`. Study years 2016-2023, check years 2024 to June 2026, final exam July 2026 on.
@@ -41,6 +45,10 @@ Every pattern counts as a try and raises the luck bar. At most 6 a shift, one pe
   from_high from_low vs_ma50 vs_ma200 overnight20 intraday20 down_days up_days`,
   and `shock range` (today in normal daily swings), `squeeze` (last week's swings / last month's), `rel5 rel20` (against the S&P 500), `max20` (best day). `gap` is today's for an `open` entry.
   Prefix `spy.` for the market, or any other fund in `prices.py` (`tlt.ret5`); `breadth` = % of stocks above their 50-day average.
+- Within the day: `"entry": "clock", "clock": "10:00"` (9:35, then every half hour to 15:30, New York time) with `exit` at a later
+  clock time or `close` (days 0), or `open` (days 1). Universe: funds, or the 40 most traded stocks when left out. Extra features,
+  in normal daily swings: `day_move open_move last_half first_half vs_vwap over_high under_low`, plus `day_spot` (0-100) and `busy`
+  (1 = normal). Prefix a fund as above (`spy.open_move`). Daily features are yesterday's, `gap` is this morning's.
 - Calendar of the entry day: `dow` (1 = Monday), `month`, `day_of_month` (trading day), `days_to_month_end` (1 = last). These also take `in` with a list.
 - `rank` picks which stocks to take when more than `max_per_day` qualify.
 

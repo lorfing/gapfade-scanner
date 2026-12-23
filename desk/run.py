@@ -7,12 +7,13 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import requests
 
-import carlo, corto, francesca, guards, prices, sweep, words
+import carlo, corto, francesca, guards, intraday, prices, sweep, words
 import lab as L
 from brain import Brain
 
 START = time.time()
 MAX_MIN = 75            # stop taking new ideas after this; the rest waits for the next shift
+DAY_MIN = 40            # minutes a shift for downloading prices within the day, until they are complete
 SWEEP_MIN = 25          # minutes a shift for the pattern machine
 MAX_GEN = 2             # Francesca may improve a strategy twice, no endless tweaking
 now = lambda: datetime.now(timezone.utc).isoformat()
@@ -65,7 +66,8 @@ def propose(brain, book, idea, origin="corto", parent=None):
 
 
 def judge(brain, lab, book, row, tries):
-    """One idea through Gianno, Francesca and Carlo."""
+    """One idea through Gianno, Francesca and Carlo. A shortlisted idea is not announced from here: twice the
+    first winners turned out to be flaws in the test (Dec 23), so the daily AI round checks it first."""
     sid, spec = row["id"], row["spec"]
     m, df = lab.test(spec)
     hits = francesca.attack(lab, spec, m, df, tries["n"])
@@ -96,8 +98,6 @@ def judge(brain, lab, book, row, tries):
     title = {"killed": "Killed", "needs_work": "Not convinced by", "shortlisted": "Worth discussing"}[verdict]
     brain.event("gianno", f"Tested {row['name']}", f"{a['trades']:,} trades, {carlo.pct(a['avg'])} each after costs", strategy_id=sid)
     brain.event(who, f"{title}: {row['name']}", reason, "good" if verdict == "shortlisted" else "info", sid)
-    if verdict == "shortlisted":
-        telegram(brain, f"💡 Trading desk: worth discussing\n{row['name']}\n{row['idea']}\n{reason}")
     return m
 
 
@@ -129,6 +129,8 @@ def work_through(brain, lab, book, tries):
                     if kid:
                         brain.event("francesca", f"Built a stronger version of {row['name']}", f"Now {best[0]}", strategy_id=kid["id"])
                         queue.insert(0, kid)
+        except L.NotReady:
+            continue                                       # stays an idea, a later shift will have the prices
         except (AssertionError, ValueError) as e:          # the spec itself is wrong: park it with the reason
             brain.update("desk_strategies", dict(stage="needs_data", error=str(e)[:300], updated_at=now()), [["id", "eq", row["id"]]])
         brain.state("tries", tries)
@@ -136,12 +138,12 @@ def work_through(brain, lab, book, tries):
     return done
 
 
-def patterns(brain, lab, book, tries):
+def patterns(brain, lab, book, tries, machine=sweep.DAILY, key="sweep"):
     """Gianno's pattern machine: a new batch every shift, and the strongest go into the book."""
-    st = brain.state("sweep") or {}
-    if st.get("grid") != sweep.GRID:
-        st = dict(grid=sweep.GRID, at=0, tried=0, strong=0, sent=0, waiting=[])
-    total = 2 * len(sweep.grid())
+    st = brain.state(key) or {}
+    if st.get("grid") != machine.name:
+        st = dict(grid=machine.name, at=0, tried=0, strong=0, sent=0, waiting=[])
+    total = 2 * len(machine.grid())
     if 2 * st["at"] >= total and not st["waiting"]:
         return
     base, n0 = dict(st), tries["n"]
@@ -151,18 +153,18 @@ def patterns(brain, lab, book, tries):
         brain.state("tries", tries)
         st.update(at=at, tried=base["tried"] + tried, total=total, strong=base["strong"] + len(found),
                   waiting=sorted(base["waiting"] + [[round(t, 2), s] for t, s in found], key=lambda x: -x[0])[:60])
-        brain.state("sweep", st)
+        brain.state(key, st)
         log(f"patterns: {st['tried']} of {total}")
-    _, tried, found = sweep.batch(lab, st["at"], SWEEP_MIN, save)
+    _, tried, found = sweep.batch(lab, st["at"], SWEEP_MIN, save, machine)
     taken = [sweep.family(r["spec"]) for r in book.values() if "side" in r["spec"]]
     specs, left = sweep.pick(lab, st["waiting"], taken)
     sent = 0
     for s in specs:
         sent += bool(propose(brain, book, dict(name=sweep.name_of(s), spec=s), origin="gianno"))
     st.update(waiting=left, sent=st["sent"] + sent)
-    brain.state("sweep", st)
+    brain.state(key, st)
     if tried or sent:
-        brain.event("gianno", f"Tried {tried:,} new patterns", f"{len(found)} looked strong in 2016-2023, {sent} go on to the full test")
+        brain.event("gianno", f"Tried {tried:,} new patterns{machine.what}", f"{len(found)} looked strong in 2016-2023, {sent} go on to the full test")
 
 
 def main():
@@ -234,6 +236,14 @@ def main():
             step(brain, "twins", similar, problems)
             log("research done")
             step(brain, "patterns", lambda: patterns(brain, lab, book, tries), problems)
+
+            def within_day():
+                st = intraday.store(lab, DAY_MIN, progress)
+                if st is not None:
+                    lab.day = intraday.Day(lab, st)
+                    brain.rpc("desk_record_checks", rows=[guards.minutes(lab)])
+                    patterns(brain, lab, book, tries, sweep.WITHIN_DAY, "sweep_day")
+            step(brain, "within day", within_day, problems)
             done = step(brain, "testing", lambda: work_through(brain, lab, book, tries), problems) or 0
         else:
             problems.append("bench")

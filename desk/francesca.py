@@ -62,8 +62,9 @@ def attack(lab, spec, m, df, tries):
 
     s = dict(copy.deepcopy(spec), delay=1)
     r = lab.test(s)[0]["all"]
-    add("one_day_late", "Still works one day late", bool(r["trades"] and r["avg"] > 0), f"{pct(r['avg'])} per trade when entered a day later", fatal=False)
-    if not (spec.get("universe") or {}).get("symbols"):
+    late = "half an hour" if spec.get("clock") else "a day"
+    add("one_day_late", f"Still works {late.replace('a day', 'one day')} late", bool(r["trades"] and r["avg"] > 0), f"{pct(r['avg'])} per trade when entered {late} later", fatal=False)
+    if not spec.get("clock") and not (spec.get("universe") or {}).get("symbols"):
         s = copy.deepcopy(spec)
         s["universe"] = dict(s.get("universe") or {}, min_dvol=100e6)
         r = lab.test(s)[0]["all"]
@@ -93,14 +94,14 @@ def stronger(lab, spec, m):
     v("only while the S&P 500 is below its 200-day average", add=["spy.vs_ma200", "<", 0])
     v("only when the market is calm", add=["spy.vol20", "<", 1])
     v("only when the market is nervous", add=["spy.vol20", ">", 1])
-    if not (spec.get("universe") or {}).get("symbols"):
+    if not (spec.get("universe") or {}).get("symbols") and not spec.get("clock"):
         v("only stocks in a long uptrend", add=["vs_ma200", ">", 0])
         v("only stocks in a long downtrend", add=["vs_ma200", "<", 0])
         v("only on unusually heavy trading", add=["rvol", ">", 2])
         v("only on normal or light trading", add=["rvol", "<", 1])
         v("only stocks trading over $100M a day", universe=dict(min_dvol=100e6))
     d = spec["exit"]["days"]
-    for n in {2 * d, d // 2} if d > 1 else {3, 5}:
+    for n in () if spec.get("clock") else {2 * d, d // 2} if d > 1 else {3, 5}:
         v(f"held for {n} trading days", exit=dict(spec["exit"], days=n))
     for i, c in enumerate(spec.get("when", [])):
         if c[0] not in L.CALENDAR and c[2]:
