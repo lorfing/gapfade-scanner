@@ -76,5 +76,20 @@
    "from_high": -5.76,
    "status": "ok"
   }
+ },
+ {
+  "ticker": "RLMD",
+  "name": "Relmada Therapeutics, Inc.",
+  "base": 3.34,
+  "price": 3.86,
+  "move": 15.6,
+  "cap": 356360768,
+  "session": "post",
+  "again": false,
+  "day": "2026-12-24",
+  "time": "2026-12-23T18:00-05:00",
+  "headline": "Relmada stock rises after IND filing for bladder cancer program",
+  "thin": false,
+  "sent": "2026-12-23T18:01:03-05:00"
  }
 ]
