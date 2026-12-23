@@ -5,7 +5,7 @@
 //    it is with GitHub's own signed token, so no database key is stored on GitHub.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
-import { alertRows, dailyRows, eventRows, guards, tradeRows } from "./ledger.ts";
+import { alertRows, bigMoveRows, dailyRows, eventRows, guards, tradeRows } from "./ledger.ts";
 
 const REPO = "lorfing/gapfade-scanner";
 const RAW = `https://raw.githubusercontent.com/${REPO}/main/data/`;
@@ -38,6 +38,20 @@ async function file(name: string, optional = false) {
   return await r.text();
 }
 
+// Its own step: a problem here must never stop the alerts and trades from being copied.
+async function syncBigMoves() {
+  try {
+    const [live, past] = await Promise.all([file("bigmoves.json", true), file("bigmoves_past.json", true)]);
+    const now = new Date().toISOString();
+    const value = { updated: now, live: bigMoveRows(JSON.parse(live ?? "[]")), past: bigMoveRows(JSON.parse(past ?? "[]")) };
+    must(await db.from("desk_state").upsert({ key: "bigmoves", value, updated_at: now }));
+    return value.live.length;
+  } catch (e) {
+    console.error("bigmoves", e);
+    return "failed";
+  }
+}
+
 async function sync(full: boolean) {
   const [a, t, h] = await Promise.all([file("alerts.json"), file("trades.json"), file("heartbeat.json")]);
   const alerts = JSON.parse(a!), trades = JSON.parse(t!), heart = JSON.parse(h!);
@@ -59,7 +73,8 @@ async function sync(full: boolean) {
   const g = guards(alerts, trades, heart, night, new Date());
   must(await db.rpc("desk_record_checks", { rows: g }));
   must(await db.rpc("desk_refresh_agents"));
-  return { alerts: ar.length, trades: tr.length, failing: g.filter((x) => x.status === "fail").map((x) => x.id) };
+  const big = await syncBigMoves();
+  return { big_moves: big, alerts: ar.length, trades: tr.length, failing: g.filter((x) => x.status === "fail").map((x) => x.id) };
 }
 
 Deno.serve(async (req) => {
