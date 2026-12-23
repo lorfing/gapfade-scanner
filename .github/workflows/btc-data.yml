@@ -1,0 +1,28 @@
+name: btc-study-data
+on:
+  push:
+    branches: [claude/project-thread-63uh2g]
+    paths: [research/btc/fetch.py]
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas requests
+      - env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python research/btc/fetch.py
+      - name: Encrypt (this repo is public, the prices are not)
+        run: tar cf out.tar out && openssl cms -encrypt -aes256 -binary -stream -outform DER -in out.tar -out out.enc research/btc/cert.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data
+          path: out.enc
+          retention-days: 3
