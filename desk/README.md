@@ -19,8 +19,8 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
   from `desk.yml` on `main`. This repo and its logs are public, so ideas and results must never be printed or committed.
 
 ## The pattern machine
-`sweep.py` tries about 56,000 simple patterns (one signal in a certain market, two signals together, one signal on one
-fund), 25 minutes a shift, using the saved prices only, so Alfredo keeps Alpaca to himself. It sees the study years only.
+`sweep.py` tries about 86,000 simple patterns (one signal in a certain market, two signals together, one signal on one
+fund, one market leading another), 25 minutes a shift, using the saved prices only, so Alfredo keeps Alpaca to himself. It sees the study years only.
 Every pattern counts as a try and raises the luck bar. At most 6 a shift, one per family, go on to the full test.
 
 ## Path of an idea
@@ -40,7 +40,7 @@ Every pattern counts as a try and raises the luck bar. At most 6 a shift, one pe
   `ret1 ret2 ret3 ret5 ret10 ret20 ret60 ret120 ret250 momentum gap intraday close_in_range vol20 rvol dvol20
   from_high from_low vs_ma50 vs_ma200 overnight20 intraday20 down_days up_days`,
   and `shock range` (today in normal daily swings), `squeeze` (last week's swings / last month's), `rel5 rel20` (against the S&P 500), `max20` (best day). `gap` is today's for an `open` entry.
-  Prefix `spy.` for the market; `breadth` = % of stocks above their 50-day average.
+  Prefix `spy.` for the market, or any other fund in `prices.py` (`tlt.ret5`); `breadth` = % of stocks above their 50-day average.
 - Calendar of the entry day: `dow` (1 = Monday), `month`, `day_of_month` (trading day), `days_to_month_end` (1 = last). These also take `in` with a list.
 - `rank` picks which stocks to take when more than `max_per_day` qualify.
 
@@ -48,7 +48,7 @@ A stock counts on a day only if its real price that day was $5 or more (before l
 typical day. Costs per round trip: 0.05% for funds; for stocks 0.10% plus 0.05 times the normal daily swing, so 0.20% for a
 calm stock and up to 1% for a wild one. Before the final exam Carlo prices 60 recent trades again with the first five
 minutes of real trading, and checks that the stocks can be borrowed. `per_year` and `drawdown` are on the whole account. Metrics: `avg` per trade after costs, `edge` = avg minus the market over the same hours,
-`tstat` = the weaker of the two, measured on weekly blocks. Prices are Alpaca all-exchange daily bars, adjusted, delisted stocks included.
+`tstat` = the weaker of the two, per trade and per day, with weekly blocks for the uncertainty. Prices are Alpaca all-exchange daily bars, adjusted, delisted stocks included.
 
 Known limits: daily prices only; the ticker list covers what Alpaca still knows, so some dead companies are missing;
 a stock that vanishes is sold at its last price; the closing price is

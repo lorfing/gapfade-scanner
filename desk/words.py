@@ -21,10 +21,10 @@ def cond(c):
     name, op, v = c
     if name == "dow":
         return "on " + " or ".join(DAYS.get(x, str(x)) for x in (v if isinstance(v, list) else [v])) if op in ("=", "in") else f"weekday {OPS[op]} {v}"
-    spy = name.startswith("spy.")
-    base = name[4:] if spy else name
+    fund, _, base = name.rpartition(".")
+    whose = "" if not fund else "the S&P 500’s " if fund == "spy" else f"{fund.upper()}’s "
     val = ", ".join(map(str, v)) if isinstance(v, list) else f"{v:g}{UNIT.get(base, '%')}"
-    return f"{'the S&P 500’s ' if spy else ''}{F.get(base, base)} {OPS[op]} {val}"
+    return f"{whose}{F.get(base, base)} {OPS[op]} {val}"
 
 
 def describe(s):

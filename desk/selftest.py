@@ -34,6 +34,10 @@ def run():
     # random prices: no edge may appear
     r = lab.test(dict(side="long", entry="close", exit=dict(at="open", days=1), when=[["ret1", "<", -1]]))[0]["all"]
     assert r["trades"] > 3000 and abs(r["edge"] + 0.15) < 0.05, "edge found in random prices"
+    # nor may the luck measure flatter ideas that buy a fall or a rise: before costs, random prices show nothing
+    for sig in (["down_days", ">=", 2], ["up_days", ">=", 2], ["close_in_range", "<", 25], ["ret5", "<", -2]):
+        x = lab.trades(dict(side="long", entry="close", exit=dict(at="close", days=1), when=[sig], max_per_day=200))
+        assert abs(L.tstat(x, "gross", 1)) < 3.5, "the luck measure sees something in random prices"
     # locked months stay locked, including trades that would end inside them
     f = lab.trades(dict(side="long", entry="close", exit=dict(at="close", days=10), when=[["ret1", "<", 0]]))
     assert f.t.max() + 10 < np.searchsorted(p.dates, L.FINAL_FROM), "a test touched the locked months"
