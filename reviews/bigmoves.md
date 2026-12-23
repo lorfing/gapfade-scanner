@@ -1,22 +1,25 @@
 # Big moves: from the alert to the open
 
-Updated 2026-12-23 07:46 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day. Sharp fall = the open is 5% or more below the highest price after the alert. The high is only known afterwards, so that fall is not a profit anyone could have made.
+Updated 2026-12-23 09:58 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day. Sharp fall = the open is 5% or more below the highest price after the alert. The high is only known afterwards, so that fall is not a profit anyone could have made.
 
 ## Live alerts
 
 | Group | Counted | Fell by the open | Average change | Middle result | Biggest fall | Biggest rise | Sharp fall from the high |
 |---|---|---|---|---|---|---|---|
-| Up 15-20% | 0 | | | | | | |
+| Up 15-20% | 3 | 2 (67%) | -0.99% | -1.21% | -3.1% | +1.4% | 1 |
 | Up 20%+ | 0 | | | | | | |
-| All up | 0 | | | | | | |
+| All up | 3 | 2 (67%) | -0.99% | -1.21% | -3.1% | +1.4% | 1 |
 | Down 15-20% | 0 | | | | | | |
 | Down 20%+ | 0 | | | | | | |
 | All down | 0 | | | | | | |
 
-0 alerts followed, 0 not counted (too few real trades, or no opening price).
+3 alerts followed, 0 not counted (too few real trades, or no opening price).
 
 | Day | Stock | Move at alert | Sent (NY) | Close before | Price after alert | High | High at (NY) | Low | Open | Alert to open | High to open | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-23 | NUAI | +19.8% | 12-23 08:00 pre | 5.11 | 6.20 | 6.37 | 12-23 08:10 | 5.63 | 6.00 | -3.1% | -5.8% |  |
+| 2026-12-23 | CRML | +15.9% | 12-23 07:00 pre | 2.52 | 2.92 | 2.97 | 12-23 09:10 | 2.85 | 2.89 | -1.2% | -2.6% |  |
+| 2026-12-23 | MDXG | +15.4% | 12-22 18:15 post | 2.92 | 3.23 | 3.30 | 12-22 18:29 | 3.05 | 3.27 | +1.4% | -0.9% |  |
 
 ## Replay of earlier days
 
