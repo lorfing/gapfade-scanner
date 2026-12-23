@@ -138,3 +138,19 @@ export function guards(alerts: any[], trades: any[], heart: any, night: any[], n
     "No lost scan since the Dec 23 fix");
   return out;
 }
+
+// Alfredo's BIG MOVE alerts followed to the next open (bigtrack.py): first alert per stock, direction and day.
+export function bigMoveRows(log: any[]) {
+  const seen = new Set<string>(), rows: any[] = [];
+  for (const a of log) {
+    const t = a.track, day = t?.day ?? a.day, k = `${a.ticker}|${a.move > 0}|${day}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    rows.push({
+      ticker: a.ticker, day, alerted_at: iso(a.sent ?? a.time), session: a.session, move: a.move, base: a.base,
+      start: t?.start ?? null, high: t?.high ?? null, low: t?.low ?? null, open: t?.open ?? null,
+      change: t?.change ?? null, high_at: iso(t?.high_at), from_high: t?.from_high ?? null, status: t?.status ?? "waiting",
+    });
+  }
+  return rows;
+}

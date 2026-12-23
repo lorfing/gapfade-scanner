@@ -37,6 +37,10 @@ on:
         description: "BIG MOVE alert: dry run, prints what it would send"
         type: boolean
         default: false
+      bigreplay:
+        description: "BIG MOVE: rebuild past alerts from this day on (YYYY-MM-DD) and follow them to the open"
+        type: string
+        default: ""
       botcheck:
         description: "Paper bot: check the Alpaca paper account (read-only)"
         type: boolean
@@ -104,6 +108,7 @@ jobs:
           ${{ inputs.summary && '--summary' || '' }}
           ${{ inputs.night && '--night' || '' }}
           ${{ inputs.bigmove && '--bigmove' || '' }}
+          ${{ inputs.bigreplay && format('--bigreplay {0}', inputs.bigreplay) || '' }}
           ${{ inputs.replay && format('--replay {0}', inputs.replay) || '' }}
           ${{ inputs.closes && format('--closes {0}', inputs.closes) || '' }}
           ${{ inputs.fixlog && '--fixlog' || '' }}
