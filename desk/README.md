@@ -6,7 +6,7 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 | Agent | Does | Where |
 |---|---|---|
 | Alfredo | alerts, around the clock | `../scanner.py` |
-| Gianno | tests ideas on 10 years of prices; paper trades | `lab.py`, `prices.py`; `../trader.py` |
+| Gianno | tests ideas on 10 years of prices, tries patterns by the thousand; paper trades | `lab.py`, `sweep.py`, `prices.py`; `../trader.py` |
 | Francesca | tries to kill each idea, builds stronger versions | `francesca.py` |
 | Carlo | critic, final verdict, guards against repeated mistakes | `carlo.py`, `guards.py` |
 | Corto | papers, quant blogs, firms, oddities and look-alikes in the data | `corto.py` |
@@ -17,6 +17,11 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 - A daily AI round reads what Corto found, writes new ideas and adds written criticism. See `AI_ROUND.md`.
 - No database key is stored on GitHub: the workflow proves itself with GitHub's signed token, accepted only
   from `desk.yml` on `main`. This repo and its logs are public, so ideas and results must never be printed or committed.
+
+## The pattern machine
+`sweep.py` tries about 56,000 simple patterns (one signal in a certain market, two signals together, one signal on one
+fund), 25 minutes a shift, using the saved prices only, so Alfredo keeps Alpaca to himself. It sees the study years only.
+Every pattern counts as a try and raises the luck bar. At most 6 a shift, one per family, go on to the full test.
 
 ## Path of an idea
 `idea` → Gianno tests → Francesca attacks (one fatal failure = `killed`) → Carlo asks questions → final exam →
@@ -33,7 +38,8 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 - `universe`: liquid US stocks by default, or `{"symbols": ["SPY"]}` for one or more funds listed in `prices.py`.
 - `when` features (percent, known at the previous close for an `open` entry, at that day's close for a `close` entry):
   `ret1 ret2 ret3 ret5 ret10 ret20 ret60 ret120 ret250 momentum gap intraday close_in_range vol20 rvol dvol20
-  from_high from_low vs_ma50 vs_ma200 overnight20 intraday20 down_days up_days`. `gap` is today's for an `open` entry.
+  from_high from_low vs_ma50 vs_ma200 overnight20 intraday20 down_days up_days`,
+  and `shock range` (today in normal daily swings), `squeeze` (last week's swings / last month's), `rel5 rel20` (against the S&P 500), `max20` (best day). `gap` is today's for an `open` entry.
   Prefix `spy.` for the market; `breadth` = % of stocks above their 50-day average.
 - Calendar of the entry day: `dow` (1 = Monday), `month`, `day_of_month` (trading day), `days_to_month_end` (1 = last). These also take `in` with a list.
 - `rank` picks which stocks to take when more than `max_per_day` qualify.

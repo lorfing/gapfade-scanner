@@ -1,6 +1,6 @@
 """Corto reads (papers, quant blogs, trading firms), looks for oddities in the prices themselves,
 and finds days and stocks that resemble each other. What he finds becomes ideas for Gianno."""
-import hashlib, html, re
+import hashlib, html, re, time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
@@ -12,6 +12,17 @@ from defusedxml import ElementTree as ET
 import lab as L
 import words
 
+LIBRARY = [   # one shelf a shift, most cited first, then on to the next page
+    "overnight stock returns", "intraday return patterns stocks", "short-term reversal stock returns", "momentum stock returns", "earnings announcement drift",
+    "short selling stock returns", "closing auction prices", "opening price stock market anomaly", "stock price gaps", "turn of the month effect",
+    "day of the week effect stock returns", "holiday effect stock returns", "stock market seasonality", "idiosyncratic volatility returns",
+    "lottery stocks returns", "52-week high momentum", "abnormal trading volume returns", "index inclusion price effect", "ETF flows stock returns",
+    "leveraged ETF rebalancing", "option expiration stock prices", "FOMC announcement stock returns", "macroeconomic announcement premium",
+    "industry momentum", "lead-lag stock returns", "pairs trading", "retail investor attention stock returns", "investor sentiment stock returns",
+    "news and stock returns", "analyst revisions stock returns", "insider trading returns", "share repurchase returns", "dividend month premium",
+    "stock split returns", "IPO lockup expiration", "tax-loss selling January effect", "market timing trend following", "volatility managed portfolios",
+    "VIX futures term structure returns", "liquidity shocks stock returns", "limits to arbitrage anomalies", "post-publication anomaly returns",
+    "transaction costs of anomalies", "backtest overfitting", "stock return autocorrelation", "extreme returns reversal", "premarket trading", "after-hours trading"]
 SOURCES = [   # (name, kind, address)
     ("arXiv", "paper", "https://export.arxiv.org/api/query?search_query=cat:q-fin.TR+OR+cat:q-fin.ST+OR+cat:q-fin.PM&sortBy=submittedDate&sortOrder=descending&max_results=80"),
     ("NBER", "paper", "https://www.nber.org/rss/new.xml"),
@@ -90,26 +101,63 @@ def parse(name, kind, xml):
     return out
 
 
+def library(brain):
+    """The back catalogue: decades of published papers (OpenAlex), one subject per shift."""
+    st = brain.state("library") or dict(next=0)
+    k = st["next"]
+    subject, page = LIBRARY[k % len(LIBRARY)], k // len(LIBRARY) + 1
+    r = requests.get("https://api.openalex.org/works", timeout=40, params={
+        "filter": f"title_and_abstract.search:{subject},type:article|preprint,cited_by_count:>10", "sort": "cited_by_count:desc", "per-page": 25, "page": page})
+    r.raise_for_status()
+    rows = []
+    for w in r.json()["results"]:
+        title, link = _clean(w.get("display_name"), 240), w.get("doi") or w.get("id")
+        spots = sorted((i, word) for word, at in (w.get("abstract_inverted_index") or {}).items() for i in at)
+        body = _clean(" ".join(word for _, word in spots), 900)
+        if not title or not body:
+            continue
+        pts = score(title, body)
+        where = ((w.get("primary_location") or {}).get("source") or {}).get("display_name") or "OpenAlex"
+        rows.append(dict(id="paper-" + hashlib.sha256(link.encode()).hexdigest()[:14], kind="paper", source=where[:80], title=title, url=link, summary=body,
+                         score=pts, status="new" if pts >= 30 else "ignored", published_at=w.get("publication_date")))
+    brain.state("library", dict(next=k + 1, subject=subject, page=page, found=len(rows)))
+    return rows, f"ok, {len(rows)} papers on {subject}"
+
+
+def fetch(url):
+    """arXiv turns busy callers away for a moment, so ask again before giving up."""
+    for wait in (5, 20, 45, 0):
+        r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0 (compatible; feed reader)"})
+        if r.status_code not in (429, 503) or not wait:
+            break
+        time.sleep(wait)
+    r.raise_for_status()
+    return r.content
+
+
 def read(brain):
     """Fetch every source; new items only are stored. Returns (new items, health per source)."""
     known = {r["id"] for r in brain.select("desk_research", "id")}
     rows, health = {}, {}
     for name, kind, url in SOURCES:
         try:
-            r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0 (compatible; feed reader)"})
-            r.raise_for_status()
-            got = parse(name, kind, r.content)
+            got = parse(name, kind, fetch(url))
             health[name] = f"ok, {len(got)} items"
             rows.update({x["id"]: x for x in got if x["id"] not in known})
         except Exception as e:
             health[name] = f"failed: {type(e).__name__} {str(e)[:80]}"
+    try:
+        got, health["Library"] = library(brain)
+        rows.update({x["id"]: x for x in got if x["id"] not in known})
+    except Exception as e:
+        health["Library"] = f"failed: {type(e).__name__} {str(e)[:80]}"
     brain.upsert("desk_research", list(rows.values()), ignore=True)
     return list(rows.values()), health
 
 
 # ---- oddities in the prices (study years only, so the check years stay clean) ----
 SCAN = ["ret1", "ret5", "ret20", "ret60", "momentum", "gap", "intraday", "close_in_range", "vol20", "rvol", "from_high", "from_low",
-        "overnight20", "intraday20", "down_days", "up_days"]
+        "overnight20", "intraday20", "down_days", "up_days", "shock", "range", "squeeze", "rel5", "rel20", "max20"]
 AFTER = [("the following night", "close", dict(at="open", days=1)), ("the following day, open to close", "open", dict(at="close", days=0)),
          ("the following week", "open", dict(at="close", days=4))]
 

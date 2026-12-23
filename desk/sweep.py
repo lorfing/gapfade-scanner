@@ -1,0 +1,185 @@
+"""Gianno's pattern machine: tries tens of thousands of simple patterns, a batch every shift, without
+downloading anything. Three kinds: one signal in a certain kind of market, two signals together, and
+one signal on one big fund.
+
+It only looks at the study years. Every pattern counts as a try, so the luck bar rises with each one.
+The few that look strong go into the book, where the full test, Francesca and Carlo treat them like
+any other idea, on the check years too."""
+import itertools, time
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+
+import lab as L
+import words
+from prices import FUNDS
+
+GRID = "grid-1"         # change this when the lists below change: the sweep then starts over
+STRONG = 3.5            # strength needed in the study years to earn a full test
+SEND = 6                # at most this many a shift
+
+HOLDS = [("close", dict(at="open", days=1)), ("open", dict(at="close", days=0)), ("close", dict(at="close", days=1)),
+         ("open", dict(at="close", days=4)), ("open", dict(at="close", days=19))]
+STOCK = [(f, op, v) for f, op, vals in [
+    ("ret1", "<", (-10, -5, -3)), ("ret1", ">", (3, 5, 10)), ("ret5", "<", (-20, -10, -5)), ("ret5", ">", (5, 10, 20)),
+    ("ret20", "<", (-30, -15)), ("ret20", ">", (15, 30, 60)), ("ret60", "<", (-30,)), ("ret60", ">", (30, 75)),
+    ("momentum", "<", (-40,)), ("momentum", ">", (30, 100)), ("gap", "<", (-7, -3)), ("gap", ">", (3, 7)),
+    ("intraday", "<", (-5, -3)), ("intraday", ">", (3, 5)), ("close_in_range", "<", (5, 15)), ("close_in_range", ">", (85, 95)),
+    ("vol20", "<", (1.2,)), ("vol20", ">", (4, 6)), ("rvol", "<", (0.6,)), ("rvol", ">", (2, 4)),
+    ("from_high", ">", (-1, -5)), ("from_high", "<", (-30, -60)), ("from_low", "<", (3,)), ("from_low", ">", (100,)),
+    ("vs_ma50", "<", (-20,)), ("vs_ma50", ">", (20,)), ("vs_ma200", "<", (0, -30)), ("vs_ma200", ">", (0, 50)),
+    ("overnight20", "<", (-10,)), ("overnight20", ">", (15,)), ("intraday20", "<", (-15,)), ("intraday20", ">", (15,)),
+    ("down_days", ">=", (3, 5)), ("up_days", ">=", (3, 5)), ("shock", "<", (-3,)), ("shock", ">", (3,)),
+    ("range", ">", (3,)), ("range", "<", (0.6,)), ("squeeze", "<", (0.4,)), ("squeeze", ">", (1.6,)),
+    ("rel5", "<", (-10,)), ("rel5", ">", (10,)), ("rel20", "<", (-20,)), ("rel20", ">", (20,)), ("max20", ">", (15,)), ("max20", "<", (2,)),
+] for v in vals]
+MARKET = [None] + [("dow", "=", d) for d in range(1, 6)] + [
+    ("spy.vs_ma200", ">", 0), ("spy.vs_ma200", "<", 0), ("spy.vol20", "<", 0.7), ("spy.vol20", ">", 1.3), ("spy.ret1", "<", -1), ("spy.ret1", ">", 1),
+    ("spy.ret5", "<", -2), ("spy.ret5", ">", 2), ("breadth", "<", 30), ("breadth", ">", 70), ("days_to_month_end", "<=", 3), ("day_of_month", "<=", 3)]
+FUND = [(f, op, v) for f, op, vals in [
+    ("ret1", "<", (-2, -1)), ("ret1", ">", (1, 2)), ("ret5", "<", (-5, -2)), ("ret5", ">", (2, 5)), ("ret20", "<", (-8, -3)), ("ret20", ">", (3, 8)),
+    ("ret60", "<", (-5,)), ("ret60", ">", (5,)), ("momentum", "<", (0,)), ("momentum", ">", (0, 20)), ("gap", "<", (-1, -0.5)), ("gap", ">", (0.5, 1)),
+    ("intraday", "<", (-1,)), ("intraday", ">", (1,)), ("close_in_range", "<", (10, 25)), ("close_in_range", ">", (75, 90)),
+    ("vol20", "<", (0.8,)), ("vol20", ">", (1.5,)), ("rvol", ">", (1.5,)), ("rvol", "<", (0.7,)), ("from_high", ">", (-1,)), ("from_high", "<", (-10, -20)),
+    ("vs_ma50", "<", (0,)), ("vs_ma50", ">", (0,)), ("vs_ma200", "<", (0,)), ("vs_ma200", ">", (0,)), ("down_days", ">=", (2, 3, 4)), ("up_days", ">=", (2, 3, 4)),
+    ("shock", "<", (-2,)), ("shock", ">", (2,)), ("range", ">", (2,)), ("squeeze", "<", (0.5,)), ("rel5", "<", (-2,)), ("rel5", ">", (2,)),
+    ("rel20", "<", (-4,)), ("rel20", ">", (4,)), ("dow", "=", (1, 2, 3, 4, 5)), ("days_to_month_end", "<=", (3,)), ("day_of_month", "<=", (3,)),
+    ("breadth", "<", (30,)), ("breadth", ">", (70,))] for v in vals]
+
+
+def grid():
+    """All patterns in a fixed shuffled order: (fund or None, hold number, signals). Both sides are tried for each."""
+    out = [(None, h, (c,) + ((m,) if m else ())) for h in range(len(HOLDS)) for c in STOCK for m in MARKET]
+    out += [(None, h, (a, b)) for h in range(len(HOLDS)) for a, b in itertools.combinations(STOCK, 2) if a[0] != b[0]]
+    out += [(f, h, (c,)) for f in FUNDS for h in range(len(HOLDS)) for c in FUND]
+    return [out[i] for i in np.random.default_rng(7).permutation(len(out))]
+
+
+class Cells:
+    """The stock days a pattern can choose from, laid out flat so one pattern takes a few hundredths of a second."""
+
+    def __init__(self, lab, fund, hold):
+        self.lab, p = lab, lab.p
+        self.entry, self.exit = HOLDS[hold]
+        self.n = self.exit["days"]
+        uni = dict(symbols=[fund]) if fund else {}
+        spec = dict(side="long", entry=self.entry, exit=self.exit, universe=uni)
+        mv = lab._moves(spec)
+        ok = np.zeros(mv.shape, bool)
+        if fund:
+            ok[:, p.ix[fund]] = True
+        else:
+            ok[1:] = lab.eligible(L.MIN_DVOL)[:-1]
+        ok[:L.WARM] = False
+        ok[max(int(np.searchsorted(p.dates, L.CHECK_FROM)) - self.n, 0):] = False     # nothing may end in the check years
+        self.t, self.s = np.nonzero(ok & np.isfinite(mv))
+        self.move = mv[self.t, self.s].astype("float64")
+        self.cost = L.FUND_COST if fund else lab.cost(self.t, self.s)
+        self.bench = lab.bench(spec, mv, "list" if fund else "stocks")[self.t]
+        self.block = self.t // max(5, self.n)
+        self.masks = {}
+
+    def mask(self, c):
+        if c not in self.masks:
+            name, op, val = c
+            lab, lag = self.lab, 1 if self.entry == "open" else 0
+            if name in lab.cal:
+                x = lab.cal[name][self.t]
+            elif name == "breadth" or name.startswith("spy."):
+                x = lab.market(name)[self.t - lag]
+            else:
+                x = lab.feat(name)[self.t - (0 if name == "gap" else lag), self.s]
+            with np.errstate(invalid="ignore"):
+                self.masks[c] = L.OPS[op](x, val)
+        return self.masks[c]
+
+    def strength(self, signals):
+        """(strength as a buy, as a short, number of trades). Strength is the lab's t-value: the weaker of
+        after-costs and against-the-market, on block averages."""
+        m = self.mask(signals[0])
+        for c in signals[1:]:
+            m = m & self.mask(c)
+        i = np.flatnonzero(m)
+        if len(i) < 100:
+            return 0.0, 0.0, len(i)
+        t, b = self.t[i], self.block[i]
+        if len(np.unique(t)) < 60:
+            return 0.0, 0.0, len(i)
+        n = np.bincount(b)
+        has = n > 0
+        cost = self.cost[i] if isinstance(self.cost, np.ndarray) else self.cost
+        out = []
+        for side in (1, -1):
+            net = side * self.move[i] - cost
+            ts = []
+            for v in (net, net - side * self.bench[i]):
+                a = (np.bincount(b, v)[has] / n[has])
+                sd = a.std(ddof=1) if len(a) > 2 else 0
+                ts.append(a.mean() / (sd / len(a) ** 0.5) if sd > 0 and v.mean() > 0 else 0.0)
+            out.append(float(min(ts)))
+        return out[0], out[1], len(i)
+
+
+def spec_of(item, side):
+    fund, h, signals = item
+    entry, ex = HOLDS[h]
+    s = dict(side=side, entry=entry, exit=dict(ex), when=[list(c) for c in signals])
+    if fund:
+        s["universe"] = dict(symbols=[fund])
+    else:
+        f, op, _ = signals[0]
+        s["rank"] = [f, "high" if op[0] == ">" else "low"]
+    return s
+
+
+def name_of(spec):
+    out = f"{'Buy' if spec['side'] == 'long' else 'Short'} {(spec.get('universe') or {}).get('symbols', ['stocks'])[0]}: "
+    return (out + " and ".join(words.cond(c) for c in spec["when"]))[:110]
+
+
+def family(spec):
+    return (spec["side"], spec["entry"], str(spec["exit"]), str((spec.get("universe") or {}).get("symbols")), frozenset(c[0] for c in spec["when"]))
+
+
+def batch(lab, start, minutes, save=lambda done, tries, found: None):
+    """Go on from pattern number `start` for so many minutes. Returns (next number, patterns tried now, strong ones)."""
+    items, until = grid(), time.time() + minutes * 60
+    found, at, tried, size = [], start, 0, 6000
+    while at < len(items) and time.time() < until:
+        part = items[at:at + size]
+        groups = {}
+        for it in part:
+            groups.setdefault((it[1], it[0]), []).append(it)
+        cells = None
+        for (h, fund), its in sorted(groups.items(), key=lambda g: (g[0][0], g[0][1] or "")):
+            if fund and fund not in lab.p.ix:
+                continue
+            cells = Cells(lab, fund, h)
+            for c in {c for it in its for c in it[2]}:
+                cells.mask(c)
+            with ThreadPoolExecutor(4) as ex:
+                for it, (buy, short, n) in zip(its, ex.map(lambda it: cells.strength(it[2]), its)):
+                    for side, t in (("long", buy), ("short", short)):
+                        if t >= STRONG:
+                            found.append((t, spec_of(it, side)))
+        at += len(part)
+        tried += 2 * len(part)
+        save(at, tried, found)
+    return at, tried, found
+
+
+def pick(lab, found, taken):
+    """The strongest patterns that hold up in the lab's own test, one per family, so ten versions of
+    the same thing do not fill the book. Returns (chosen specs, the rest, kept for the next shift)."""
+    out, left, taken = [], [], set(taken)
+    for t, spec in sorted(found, key=lambda x: -x[0]):
+        if len(out) == SEND:
+            left.append([t, spec])
+            continue
+        if family(spec) in taken:
+            continue
+        m = lab.test(spec)[0]["study"]
+        if m["trades"] and m["avg"] > 0 and m["edge"] > 0 and m["tstat"] >= STRONG:
+            taken.add(family(spec))
+            out.append(spec)
+    return out, [x for x in left if family(x[1]) not in taken]

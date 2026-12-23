@@ -7,10 +7,12 @@ F = dict(ret1="one-day move", ret2="2-day move", ret3="3-day move", ret5="one-we
          from_low="distance from the one-year low", vs_ma50="distance from the 50-day average",
          vs_ma200="distance from the 200-day average", overnight20="sum of a month's overnight moves",
          intraday20="sum of a month's daytime moves", down_days="down days in a row", up_days="up days in a row",
+         shock="one-day move in normal daily swings", range="day's range in normal daily swings", squeeze="last week's swings against last month's",
+         rel5="one-week move against the S&P 500", rel20="one-month move against the S&P 500", max20="best day of the month",
          breadth="share of stocks above their 50-day average", dow="weekday", month="month",
          day_of_month="trading day of the month", days_to_month_end="trading days left in the month")
 UNIT = {"rvol": "x", "dvol20": "", "down_days": "", "up_days": "", "dow": "", "month": "", "day_of_month": "",
-        "days_to_month_end": "", "close_in_range": ""}
+        "days_to_month_end": "", "close_in_range": "", "shock": "x", "range": "x", "squeeze": "x"}
 OPS = {"<": "under", "<=": "at most", ">": "over", ">=": "at least", "=": "exactly", "in": "one of"}
 DAYS = {1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday"}
 
