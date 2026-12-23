@@ -149,7 +149,7 @@ export function bigMoveRows(log: any[]) {
     rows.push({
       ticker: a.ticker, day, alerted_at: iso(a.sent ?? a.time), session: a.session, move: a.move, base: a.base,
       start: t?.start ?? null, high: t?.high ?? null, low: t?.low ?? null, open: t?.open ?? null,
-      change: t?.change ?? null, status: t?.status ?? "waiting",
+      change: t?.change ?? null, high_at: iso(t?.high_at), from_high: t?.from_high ?? null, status: t?.status ?? "waiting",
     });
   }
   return rows;

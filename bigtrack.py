@@ -6,9 +6,11 @@ For each alert it records
   start      average price really paid in the first 5 minutes with trades after the alert
              (overnight: the first trade seen after the alert, because the free plan has no history)
   high/low   highest and lowest price between the alert and the open (1-minute averages, so one
-             odd print does not count)
+             odd print does not count); high_at = when the high came, empty if it never climbed
   open       the opening auction price
   change     start -> open in %, minus = the stock fell
+  from_high  high -> open in %. yann looks for a sharp fall, also after a climb (SHARP). The high is
+             only known afterwards, so this is never a profit someone could have made.
 A result counts only if the stock really traded around the alert (MIN_TRADES, MIN_DOLLARS).
 One trade per stock, direction and trading day: "still moving" pings are followed but not counted.
 
@@ -27,6 +29,7 @@ import bigmove
 
 MIN_TRADES = 10            # in the hour before the alert plus the 15 minutes after it
 MIN_DOLLARS = 50_000
+SHARP = 5.0                # % from the high to the open that counts as a sharp fall
 START_WAIT = 15            # minutes: no trade within this time after the alert = could not get in
 SEND_DELAY = 3             # minutes from scan to message, when the sending time was not saved
 READY = 9 * 60 + 52        # NY minutes; the free plan shows 9:30-9:35 trades 15 minutes later
@@ -82,22 +85,25 @@ def follow(alert, day, bars, open_price):
         start = seen[0][1] if seen else None
         # overnight volume is the running total for the night; trade counts are not available
         real = bool(seen) and max(v * p for _, p, v in seen) >= MIN_DOLLARS
-        prices = [p for _, p, _ in seen] + [b["p"] for b in after]
+        prices = [(t, p) for t, p, _ in seen] + [(b["t"], b["p"]) for b in after]
     else:
         first = [b for b in after if b["t"] < at + pd.Timedelta(minutes=START_WAIT)]
         first5 = [b for b in first if b["t"] < first[0]["t"] + pd.Timedelta(minutes=5)]
         start = sum(b["p"] * b["v"] for b in first5) / sum(b["v"] for b in first5) if first5 else None
         around = [b for b in bars if at - pd.Timedelta(hours=1) <= b["t"] < at] + first
         real = sum(b["n"] for b in around) >= MIN_TRADES and sum(b["p"] * b["v"] for b in around) >= MIN_DOLLARS
-        prices = [b["p"] for b in after] + [p for _, p, ts, _ in alert.get("path", []) if ny(ts) > at]
+        prices = [(b["t"], b["p"]) for b in after] + [(ny(ts), p) for _, p, ts, _ in alert.get("path", []) if ny(ts) > at]
     r = dict(day=str(day), start=round(start, 3) if start else None, open=open_price)
     if open_price is None:
         return dict(r, status="no open")
     r["vs_close"] = round((open_price / alert["base"] - 1) * 100, 2)
     if start is None:
         return dict(r, status="no trades")
-    r.update(high=round(max(prices + [start]), 3), low=round(min(prices + [start]), 3),
-             change=round((open_price / start - 1) * 100, 2))
+    top_at, top = max(prices, key=lambda x: x[1])
+    high = max(top, start)
+    r.update(high=round(high, 3), low=round(min([p for _, p in prices] + [start]), 3),
+             high_at=top_at.isoformat(timespec="minutes") if top > start else None,
+             change=round((open_price / start - 1) * 100, 2), from_high=round((open_price / high - 1) * 100, 2))
     return dict(r, status="ok" if real else "thin")
 
 
@@ -131,11 +137,13 @@ def firsts(log):
 
 
 def score(rows):
-    v = sorted(a["track"]["change"] for a in rows if a["track"]["status"] == "ok")
+    ok = [a["track"] for a in rows if a["track"]["status"] == "ok"]
+    v = sorted(t["change"] for t in ok)
     if not v:
         return None
     mid = (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2
-    return dict(n=len(v), fell=sum(x < 0 for x in v), avg=sum(v) / len(v), mid=mid, low=v[0], high=v[-1])
+    return dict(n=len(v), fell=sum(x < 0 for x in v), avg=sum(v) / len(v), mid=mid, low=v[0], high=v[-1],
+                sharp=sum(t["from_high"] <= -SHARP for t in ok))
 
 
 def recap(rows, log):
@@ -150,15 +158,18 @@ def recap(rows, log):
         up = t["change"] >= 0
         out.append(f"{'⬆️' if up else '⬇️'} {a['ticker']} {'ROSE' if up else 'FELL'} {abs(t['change']):.1f}%\n"
                    f"Alert ({'up' if a['move'] > 0 else 'down'} {abs(a['move']):.0f}%): {t['start']:.2f}\n"
-                   f"Open: {t['open']:.2f}\n"
-                   f"Between: high {t['high']:.2f}, low {t['low']:.2f}")
+                   + (f"Highest after: {t['high']:.2f} (+{(t['high'] / t['start'] - 1) * 100:.1f}%) at "
+                      f"{ny(t['high_at']).tz_convert('Europe/Rome'):%H:%M} Rome\n" if t["high_at"] else "Never climbed above the alert price\n")
+                   + f"Open: {t['open']:.2f} ({t['from_high']:+.1f}% from the high)"
+                   + ("\n📉 SHARP FALL" if t["from_high"] <= -SHARP else ""))
     if skipped:
         out.append("Too few real trades, not counted: " + ", ".join(skipped))
     lines = []
     for name, up in (("Up moves", True), ("Down moves", False)):
         s = score([a for a in firsts(log) if (a["move"] > 0) == up])
         if s:
-            lines.append(f"{name}: {s['fell']} of {s['n']} fell by the open, average {s['avg']:+.1f}%")
+            lines.append(f"{name}: {s['fell']} of {s['n']} opened below the alert price, average {s['avg']:+.1f}%. "
+                         f"Sharp falls from the high: {s['sharp']}")
     if lines:
         out.append("So far\n" + "\n".join(lines))
     return "\n\n".join(out)
@@ -168,28 +179,30 @@ def table(log):
     rows = firsts(log)
     groups = [("Up 15-20%", lambda m: 15 <= m < 20), ("Up 20%+", lambda m: m >= 20), ("All up", lambda m: m > 0),
               ("Down 15-20%", lambda m: -20 < m <= -15), ("Down 20%+", lambda m: m <= -20), ("All down", lambda m: m < 0)]
-    out = ["| Group | Counted | Fell by the open | Average change | Middle result | Biggest fall | Biggest rise |",
-           "|---|---|---|---|---|---|---|"]
+    out = ["| Group | Counted | Fell by the open | Average change | Middle result | Biggest fall | Biggest rise | Sharp fall from the high |",
+           "|---|---|---|---|---|---|---|---|"]
     for name, f in groups:
         s = score([a for a in rows if f(a["move"])])
         out.append(f"| {name} | {s['n']} | {s['fell']} ({100 * s['fell'] / s['n']:.0f}%) | {s['avg']:+.2f}% | {s['mid']:+.2f}% "
-                   f"| {s['low']:+.1f}% | {s['high']:+.1f}% |" if s else f"| {name} | 0 | | | | | |")
+                   f"| {s['low']:+.1f}% | {s['high']:+.1f}% | {s['sharp']} |" if s else f"| {name} | 0 | | | | | | |")
     left = sum(a["track"]["status"] != "ok" for a in rows)
     out.append(f"\n{len(rows)} alerts followed, {left} not counted (too few real trades, or no opening price).")
     return "\n".join(out)
 
 
 def listing(log):
-    out = ["| Day | Stock | Move at alert | Sent (NY) | Close before | Price after alert | High | Low | Open | Alert to open | Note |",
-           "|---|---|---|---|---|---|---|---|---|---|---|"]
+    out = ["| Day | Stock | Move at alert | Sent (NY) | Close before | Price after alert | High | High at (NY) | Low | Open | Alert to open | High to open | Note |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     n = lambda x: f"{x:.2f}" if x is not None else ""
     for a in sorted(firsts(log), key=lambda a: (a["track"]["day"], a["time"]), reverse=True):
         t = a["track"]
         note = {"ok": "", "thin": "too few trades, not counted", "no trades": "nobody traded, not counted",
                 "no open": "no opening price"}[t["status"]]
         ch = f"{t['change']:+.1f}%" if "change" in t else ""
+        fh = f"{t['from_high']:+.1f}%" if "from_high" in t else ""
+        top = t["high_at"][5:16].replace("T", " ") if t.get("high_at") else ""
         out.append(f"| {t['day']} | {a['ticker']} | {a['move']:+.1f}% | {a['time'][5:16].replace('T', ' ')} {a['session']} | {n(a['base'])} "
-                   f"| {n(t['start'])} | {n(t.get('high'))} | {n(t.get('low'))} | {n(t['open'])} | {ch} | {note} |")
+                   f"| {n(t['start'])} | {n(t.get('high'))} | {top} | {n(t.get('low'))} | {n(t['open'])} | {ch} | {fh} | {note} |")
     return "\n".join(out)
 
 
@@ -198,7 +211,9 @@ def write_review(now):
     past = json.loads(PAST.read_text()) if PAST.exists() else []
     txt = (f"# Big moves: from the alert to the open\n\nUpdated {now:%Y-%m-%d %H:%M} NY. Stocks up or down 15%+ outside market hours. "
            "Minus = the stock fell between the alert and the open. Real traded prices, before costs. "
-           "First alert per stock and day.\n\n## Live alerts\n\n" + table(live) + "\n\n" + listing(live) + "\n")
+           "First alert per stock and day. "
+           f"Sharp fall = the open is {SHARP:.0f}% or more below the highest price after the alert. The high is only known "
+           "afterwards, so that fall is not a profit anyone could have made.\n\n## Live alerts\n\n" + table(live) + "\n\n" + listing(live) + "\n")
     if past:
         txt += ("\n## Replay of earlier days\n\nRebuilt afterwards with the same rules, every 15 minutes. "
                 "These alerts were not sent at the time. No overnight (20:00-04:00 NY) alerts, that data is not available afterwards. "
