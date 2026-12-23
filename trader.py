@@ -30,7 +30,7 @@ SIZE = 5000
 TP = None                   # no take profit: hold to the open like Alfredo's recap (was 3%)
 SL = 0.08                   # safety stop; never triggered on Alfredo's 194 recapped alerts
 LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get filled
-STOP_NEW_AFTER = "2026-12-24T09:20-05:00"   # yann: finish this week; last shorts are Thu Dec 24 premarket
+STOP_NEW_AFTER = None       # yann, Dec 23: keep going on paper (was: stop after Thu Dec 24 premarket). A time here stops new shorts
 CROWDED = 20                # this many stocks jumping = crowded morning, no new shorts
 LATE = 9 * 60 + 33          # a buy-back after this is late
 ENTRY_TTL_MIN = 30          # cancel an unfilled entry after 30 minutes
@@ -122,6 +122,11 @@ def last_price(sym, now):
     except Exception as e:
         print("yahoo price:", sym, repr(e))
     return None
+
+
+def trading_day(now):
+    from scanner import session_close_time
+    return now.weekday() <= 4 and session_close_time(now.date()) is not None
 
 
 def open_trades(trades):
@@ -303,7 +308,7 @@ def bell(now):
             manage(now)
         except Exception as e:       # one bad answer must not cost the buy-back: try again in a few seconds
             print("bell:", repr(e))
-        left = [t["ticker"] for t in load() if t["status"] == "open" and before(t)] if m >= 570 else []
+        left = [t["ticker"] for t in load() if t["status"] == "open" and before(t)] if m >= 570 and trading_day(now) else []
         if not left:
             return
         if m >= LATE:
@@ -370,6 +375,7 @@ def manage(now):
     if not open_trades(trades):
         return
     m, wd = now.hour * 60 + now.minute, now.weekday()
+    open_day = trading_day(now)      # on a holiday a buy order would sit until the next opening
     msgs, changed = [], False
     for t in open_trades(trades):          # current rules apply to shorts already open
         if t.get("cover_order") and t["cover_order"] not in t.setdefault("cover_orders", []):
@@ -449,7 +455,7 @@ def manage(now):
                 changed = True
             elif o.get("time_in_force") != "opg":
                 continue   # buy-back already working (an auction order still lets the stop act)
-        rth = wd <= 4 and 9 * 60 + 30 <= m < 16 * 60
+        rth = open_day and 9 * 60 + 30 <= m < 16 * 60
         # safety: only ever buy what Alpaca shows as short, so a cover can never open a long
         try:
             pos = short_position(sym)

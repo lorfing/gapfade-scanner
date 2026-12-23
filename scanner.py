@@ -229,6 +229,13 @@ def session_close_time(day):
     return CAL[k]      # None = market closed that day
 
 
+def regular(d):
+    """Only the bars of the regular session. On short days (Dec 24 closes at 13:00) later prices are after-hours."""
+    reg = d.between_time("09:30", "15:59")
+    ends = {x: session_close_time(x) or "16:00" for x in set(reg.index.date)}
+    return reg[[t.strftime("%H:%M") < ends[t.date()] for t in reg.index]] if len(reg) else reg
+
+
 def session_closes(tickers, now):
     """Close of the most recent regular session that ended before `now` (the session that just ended)."""
     out = {}
@@ -236,7 +243,7 @@ def session_closes(tickers, now):
         batch = tickers[i:i + 200]
         daily = yf.download(batch, period="10d", interval="1d", progress=False, group_by="ticker", threads=True)
         for t, d in bars(batch, period="5d").items():
-            reg = d.between_time("09:30", "15:59")
+            reg = regular(d)
             reg = reg[reg.index < now - pd.Timedelta(minutes=5)]
             if reg.empty:
                 continue
@@ -312,7 +319,7 @@ def scan(session, now):
         tickers = []
     for i in range(0, len(tickers), 200):
         for t, d in bars(tickers[i:i + 200]).items():
-            reg = d.between_time("09:30", "15:59")
+            reg = regular(d)
             if session == "pre":
                 today = d[d.index.date == now.date()]
                 prev_reg = reg[reg.index.date < now.date()]
@@ -612,7 +619,7 @@ def outcome(a, d):
     """Outcome for a short from the alert price, using the first regular session after the alert."""
     t0 = pd.Timestamp(a["alert_time"])
     after = d[d.index > t0]
-    reg = after.between_time("09:30", "15:59")
+    reg = regular(after)
     if reg.empty:
         return None
     day = reg.index[0].date()
