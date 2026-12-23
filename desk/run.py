@@ -69,8 +69,9 @@ def judge(brain, lab, book, row, tries):
     sid, spec = row["id"], row["spec"]
     m, df = lab.test(spec)
     hits = francesca.attack(lab, spec, m, df, tries["n"])
+    listed = [(r["name"], lab.test(r["spec"])[1]) for r in book.values() if r.get("verdict") == "shortlisted" and r["id"] != sid]
     dead = [r for r in book.values() if r.get("verdict") == "killed" and r["id"] != sid]
-    questions, verdict, reason, score, final = carlo.critique(lab, row, spec, m, df, hits, dead, seen := brain.state("final_opened") or [])
+    questions, verdict, reason, score, final = carlo.critique(lab, row, spec, m, df, hits, dead, seen := brain.state("final_opened") or [], listed)
     if final:
         brain.state("final_opened", sorted({*seen, sid}))
         m["final"] = final

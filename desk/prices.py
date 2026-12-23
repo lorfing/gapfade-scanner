@@ -155,6 +155,21 @@ def opening_minutes(day, symbols):
     return {s: a / v for s, (a, v) in out.items() if v}
 
 
+def by_ten_to_four(fund):
+    """What was known at 15:50 New York time, the last moment to send an order for the closing auction:
+    {day: (price, high so far, low so far, dollars so far)}."""
+    out = {}
+    for _, bs in bars([fund], "10Min", START):
+        for b in bs:
+            t = pd.Timestamp(b["t"]).tz_convert("America/New_York")
+            if not 570 <= t.hour * 60 + t.minute <= 940:       # bars that start 9:30 to 15:40
+                continue
+            d = str(t.date())
+            _, h, l, v = out.get(d, (0, 0, float("inf"), 0))
+            out[d] = (b["c"], max(h, b["h"]), min(l, b["l"]), v + b["v"] * b["vw"])
+    return out
+
+
 def easy_to_borrow():
     return {a["symbol"] for a in get("https://paper-api.alpaca.markets/v2/assets", status="active", asset_class="us_equity")
             if a.get("shortable") and a.get("easy_to_borrow")}

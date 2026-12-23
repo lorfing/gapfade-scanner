@@ -3,7 +3,7 @@
 - only what was known at the moment of entry is used (no look-ahead)
 - a stock counts on a day only if it was liquid on that day; delisted stocks are included
 - every trade pays costs, and is compared with what the whole market did over the same hours
-- luck is judged per block of days, not per trade: 59 alerts on one morning are one event
+- luck is judged with days and weeks as blocks: 59 alerts on one morning are one event
 - study 2016-2023 is for finding ideas, check 2024-Jun 2026 for judging them, and the final
   exam (July 2026 on) stays shut until Carlo opens it, once, for an idea that passed everything
 """
@@ -12,7 +12,9 @@ import hashlib, json, warnings
 import numpy as np
 import pandas as pd
 
-ENGINE = "lab-2"
+from prices import FUNDS
+
+ENGINE = "lab-3"
 CHECK_FROM, FINAL_FROM = pd.Timestamp("2024-01-01"), pd.Timestamp("2026-07-01")
 FUND_COST = 0.05                           # % per round trip for the big funds
 STOCK_COST = (0.10, 0.05, 1.0)             # % per round trip: 0.10 + 0.05 x normal daily swing, at most 1. A calm stock
@@ -105,13 +107,14 @@ class Lab:
         raise ValueError(f"unknown feature {name}")
 
     def market(self, name):
-        """Market-wide series: spy.<feature>, or breadth (share of liquid stocks above their 50-day average)."""
+        """Market-wide series: spy.<feature> (or any other fund: tlt.ret5), or breadth (share of liquid stocks above their 50-day average)."""
         if name == "breadth":
             if "breadth" not in self._f:
                 ok, up = self.eligible(MIN_DVOL), self.feat("vs_ma50") > 0
                 self._f["breadth"] = (ok & up).sum(1) / np.maximum(ok.sum(1), 1) * 100
             return self._f["breadth"]
-        return self.feat(name.split(".", 1)[1])[:, self.p.ix["SPY"]]
+        fund, f = name.split(".", 1)
+        return self.feat(f)[:, self.p.ix[fund.upper()]]
 
     def eligible(self, min_dvol):
         key = f"ok{min_dvol}"
@@ -143,9 +146,9 @@ class Lab:
                 x = self.cal[name]
                 ok &= (np.isin(x, val) if op == "in" else OPS[op](x, val))[:, None]
                 continue
-            now = name in ("gap", "spy.gap") and spec["entry"] == "open"     # today's gap is seen at today's open
+            now = name.split(".")[-1] == "gap" and spec["entry"] == "open"     # today's gap is seen at today's open
             k = spec.get("delay", 0) if now else lag
-            x = self.market(name)[:, None] if name == "breadth" or name.startswith("spy.") else self.feat(name)
+            x = self.market(name)[:, None] if name == "breadth" or "." in name else self.feat(name)
             with np.errstate(invalid="ignore"):
                 hit = OPS[op](x, val)
             ok &= np.vstack([np.zeros((k, hit.shape[1]), bool), hit[:-k]]) if k else hit
@@ -252,10 +255,24 @@ def window(dates, lo, hi):
     return w
 
 
+def clustered(v, block):
+    """t-value of the plain average of v when everything inside one block may move together. The blocks are
+    only used for the uncertainty. Averaging per block first would flatter ideas that buy a fall: a dip that
+    bounces is one trade, a dip that goes on is many, all in the same week (Dec 23)."""
+    if len(v) < 3:
+        return 0.0
+    avg = v.mean()
+    r = np.bincount(block - block.min(), v - avg)
+    se = (r @ r) ** 0.5 / len(v)
+    return float(avg / se) if se > 0 else 0.0
+
+
 def tstat(df, col, hold):
-    """t-value of block averages; a block is a week, or the holding time if that is longer."""
-    b = df.groupby(df.t // max(5, hold))[col].mean()
-    return float(b.mean() / (b.std(ddof=1) / len(b) ** 0.5)) if len(b) > 2 and b.std(ddof=1) > 0 else 0.0
+    """The weaker of two views: every trade counts the same, and every day counts the same (59 trades on one
+    morning are one event). A block is a week, or the holding time if that is longer."""
+    k = max(5, hold)
+    day = df.groupby("t")[col].mean()
+    return min(clustered(df[col].to_numpy("float64"), (df.t // k).to_numpy()), clustered(day.to_numpy("float64"), day.index.to_numpy() // k))
 
 
 def stats(df, hold):
@@ -302,7 +319,8 @@ def validate(s):
     for c in s.get("when", []):
         assert len(c) == 3, f"condition needs 3 parts: {c}"
         name, op, val = c
-        base = name[4:] if name.startswith("spy.") else name
+        fund, _, base = name.rpartition(".")
+        assert not fund or fund.upper() in FUNDS, f"unknown fund {fund}"
         assert name in CALENDAR or name == "breadth" or base in FEATURES, f"unknown feature {name}"
         assert op in ("<", "<=", ">", ">=", "=") or (op == "in" and name in CALENDAR and isinstance(val, list)), f"bad test {op}"
         assert op == "in" or isinstance(val, (int, float)), f"value must be a number: {c}"

@@ -1,6 +1,6 @@
 """Gianno's pattern machine: tries tens of thousands of simple patterns, a batch every shift, without
-downloading anything. Three kinds: one signal in a certain kind of market, two signals together, and
-one signal on one big fund.
+downloading anything. Four kinds: one signal in a certain kind of market, two signals together,
+one signal on one big fund, and one market leading another.
 
 It only looks at the study years. Every pattern counts as a try, so the luck bar rises with each one.
 The few that look strong go into the book, where the full test, Francesca and Carlo treat them like
@@ -14,7 +14,7 @@ import lab as L
 import words
 from prices import FUNDS
 
-GRID = "grid-1"         # change this when the lists below change: the sweep then starts over
+GRID = "grid-2"         # change this when the lists below change: the sweep then starts over
 STRONG = 3.5            # strength needed in the study years to earn a full test
 SEND = 6                # at most this many a shift
 
@@ -47,11 +47,17 @@ FUND = [(f, op, v) for f, op, vals in [
     ("breadth", "<", (30,)), ("breadth", ">", (70,))] for v in vals]
 
 
+LEAD = ["TLT", "UUP", "USO", "GLD", "HYG", "SMH", "XLF", "IWM", "EEM"]          # does one market lead another?
+LEADS = [("ret1", "<", -1), ("ret1", ">", 1), ("ret5", "<", -3), ("ret5", ">", 3), ("ret20", "<", -5), ("ret20", ">", 5),
+         ("shock", "<", -2), ("shock", ">", 2), ("vs_ma200", "<", 0), ("vs_ma200", ">", 0), ("down_days", ">=", 3), ("up_days", ">=", 3)]
+
+
 def grid():
     """All patterns in a fixed shuffled order: (fund or None, hold number, signals). Both sides are tried for each."""
     out = [(None, h, (c,) + ((m,) if m else ())) for h in range(len(HOLDS)) for c in STOCK for m in MARKET]
     out += [(None, h, (a, b)) for h in range(len(HOLDS)) for a, b in itertools.combinations(STOCK, 2) if a[0] != b[0]]
     out += [(f, h, (c,)) for f in FUNDS for h in range(len(HOLDS)) for c in FUND]
+    out += [(f, h, ((f"{a.lower()}.{c[0]}", c[1], c[2]),)) for a in LEAD for c in LEADS for f in FUNDS if f != a for h in range(len(HOLDS))]
     return [out[i] for i in np.random.default_rng(7).permutation(len(out))]
 
 
@@ -85,7 +91,7 @@ class Cells:
             lab, lag = self.lab, 1 if self.entry == "open" else 0
             if name in lab.cal:
                 x = lab.cal[name][self.t]
-            elif name == "breadth" or name.startswith("spy."):
+            elif name == "breadth" or "." in name:
                 x = lab.market(name)[self.t - lag]
             else:
                 x = lab.feat(name)[self.t - (0 if name == "gap" else lag), self.s]
@@ -95,7 +101,7 @@ class Cells:
 
     def strength(self, signals):
         """(strength as a buy, as a short, number of trades). Strength is the lab's t-value: the weaker of
-        after-costs and against-the-market, on block averages."""
+        after-costs and against-the-market, per trade and per day."""
         m = self.mask(signals[0])
         for c in signals[1:]:
             m = m & self.mask(c)
@@ -103,20 +109,19 @@ class Cells:
         if len(i) < 100:
             return 0.0, 0.0, len(i)
         t, b = self.t[i], self.block[i]
-        if len(np.unique(t)) < 60:
+        per_day = np.bincount(t)
+        days = np.flatnonzero(per_day)
+        if len(days) < 60:
             return 0.0, 0.0, len(i)
-        n = np.bincount(b)
-        has = n > 0
+        day_block = days // max(5, self.n)
         cost = self.cost[i] if isinstance(self.cost, np.ndarray) else self.cost
         out = []
         for side in (1, -1):
             net = side * self.move[i] - cost
             ts = []
             for v in (net, net - side * self.bench[i]):
-                a = (np.bincount(b, v)[has] / n[has])
-                sd = a.std(ddof=1) if len(a) > 2 else 0
-                ts.append(a.mean() / (sd / len(a) ** 0.5) if sd > 0 and v.mean() > 0 else 0.0)
-            out.append(float(min(ts)))
+                ts += [L.clustered(v, b), L.clustered(np.bincount(t, v)[days] / per_day[days], day_block)]
+            out.append(max(min(ts), 0.0))
         return out[0], out[1], len(i)
 
 

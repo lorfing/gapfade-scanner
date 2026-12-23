@@ -1,6 +1,7 @@
 """Carlo questions whatever survives Francesca, opens the final exam for the few that earned it,
 and gives the verdict. He never approves trading: the best verdict is "worth discussing"."""
 import numpy as np
+import pandas as pd
 
 import lab as L
 import prices as P
@@ -34,7 +35,59 @@ def reality(lab, spec, df):
     return len(worse), float(np.mean(worse)) if worse else 0.0, borrow
 
 
-def critique(lab, row, spec, m, df, reviews, killed, opened=()):
+def early_signal(lab, spec):
+    """An order for the closing auction must go in by 15:50, before the closing price exists. Decide with
+    the 15:50 price instead, still get in at the real close, and see what is left. One fund only."""
+    p, (fund,) = lab.p, spec["universe"]["symbols"]
+    seen = P.by_ten_to_four(fund)
+    names = sorted({fund, "SPY"} | {c[0].split(".")[0].upper() for c in spec["when"] if "." in c[0]})
+    ix, me = [p.ix[s] for s in names], names.index(fund)
+    mv = lab._moves(spec)[:, p.ix[fund]]
+    side, n = 1 if spec["side"] == "long" else -1, spec["exit"]["days"]
+    bench = lab.bench(spec, lab._moves(spec), "list")
+    stop = int(np.searchsorted(p.dates, L.FINAL_FROM)) - n
+    rows, free = [], 0
+    for t in range(L.WARM + 25, stop):
+        now = seen.get(str(p.dates[t].date()))
+        if not now or t < free or not np.isfinite(mv[t]):
+            continue
+        w = slice(t - 275 if t >= 275 else 0, t + 1)
+        small = P.Panel(p.dates[w], names, {f: getattr(p, f)[w][:, ix].copy() for f in P.FIELDS}, {})
+        small.c[-1, me], small.h[-1, me], small.l[-1, me], small.dv[-1, me] = now
+        mini = L.Lab(small)
+        ok = True
+        for name, op, val in spec["when"]:
+            if name in lab.cal:
+                x = lab.cal[name][t]
+                ok = bool(x in val if op == "in" else L.OPS[op](x, val))
+            elif name == "breadth":
+                ok = bool(L.OPS[op](lab.market(name)[t], val))
+            else:
+                col = names.index(name.split(".")[0].upper()) if "." in name else me
+                ok = bool(L.OPS[op](mini.feat(name.split(".")[-1])[-1, col], val))
+            if not ok:
+                break
+        if ok:
+            net = side * mv[t] - L.FUND_COST
+            rows.append((t, p.dates[t], net, net - side * bench[t]))
+            free = t + max(n, 1)
+    df = pd.DataFrame(rows, columns=["t", "date", "net", "edge"])
+    if len(df) < 30:
+        return len(df), 0.0, 0.0, 0.0
+    return len(df), df.net.mean(), df.edge.mean(), min(L.tstat(df, "net", n), L.tstat(df, "edge", n))
+
+
+def same_bet(df, others):
+    """The name of an already shortlisted strategy that wins and loses on the same days."""
+    mine = (df.net * df.w).groupby(df.date).sum()
+    for name, o in others:
+        both = pd.concat([mine, (o.net * o.w).groupby(o.date).sum()], axis=1).fillna(0)
+        if both.corr().iloc[0, 1] > 0.5:
+            return name
+    return None
+
+
+def critique(lab, row, spec, m, df, reviews, killed, opened=(), others=()):
     """Returns (review rows, verdict, reason, score, final stats or None)."""
     dead = [r for r in reviews if r["fatal"] and r["result"] == "fail"]
     if dead:
@@ -94,6 +147,21 @@ def critique(lab, row, spec, m, df, reviews, killed, opened=()):
             add("short", "Can it be shorted?", "pass" if borrow >= 70 else "warn",
                 f"{borrow:.0f}% of the last {SAMPLE} stocks are easy to borrow at Alpaca today. Overnight financing is not in the costs.", 0 if borrow >= 70 else 45)
         score = max(100 - sum(r["numbers"]["cost"] for r in out), 0)
+    needs_close = spec["entry"] == "close" and any(c[0] not in L.CALENDAR for c in spec.get("when", []))
+    if score >= 60 and not lucky and not ruin and needs_close:
+        syms = (spec.get("universe") or {}).get("symbols") or []
+        if len(syms) == 1:
+            n, avg, edge, t = early_signal(lab, spec)
+            ok = n >= 100 and avg > 0 and edge > 0 and t >= 2
+            add("early_signal", "Does it work when we must decide before the close?", "pass" if ok else "warn",
+                f"Deciding at 15:50 New York time gives {n} trades, {pct(avg)} each, {pct(edge)} against the market, strength {t:.1f}.", 0 if ok else 45)
+        else:
+            add("early_signal", "Does it work when we must decide before the close?", "warn", "Not checked yet for a basket of stocks, so it cannot pass.", 45)
+    if score >= 60 and not lucky and not ruin:
+        twin = same_bet(df, others)
+        if twin:
+            add("same_bet", "Is it a new bet?", "warn", f"It wins and loses on the same days as \"{twin}\", which is already on the list.", 45)
+    score = max(100 - sum(r["numbers"]["cost"] for r in out), 0)
     if score < 60 or lucky or ruin:
         worst = max((r for r in out if r["result"] == "warn"), key=lambda r: r["numbers"]["cost"])
         return out, "needs_work", f"Survived Francesca, but Carlo is not convinced. {worst['title']} {worst['detail']}", score, None
