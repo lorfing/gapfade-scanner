@@ -353,5 +353,24 @@
   "placed": "2026-12-23T17:30-05:00",
   "status": "pending",
   "last_seen": 114.1716
+ },
+ {
+  "ticker": "AMTM",
+  "qty": 188,
+  "entry_limit": 26.5,
+  "alert_price": 26.63,
+  "base_close": 24.86,
+  "gap_pct": 7.1,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "B",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-23T17:45-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "d9eb8cc5-ca1e-4e6d-b718-bb5f2f1ed0b3",
+  "placed": "2026-12-23T17:45-05:00",
+  "status": "pending",
+  "last_seen": 26.6277
  }
 ]

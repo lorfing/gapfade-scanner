@@ -7983,5 +7983,27 @@
   "recent_last": 111.75,
   "thin": false,
   "news_grade": "A"
+ },
+ {
+  "ticker": "AMTM",
+  "base_close": 24.86,
+  "price": 26.63,
+  "gap_pct": 7.1,
+  "rise_pct": 7.1,
+  "sess_high": 26.63,
+  "cap_b": 6.1,
+  "volume": 523389,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-23T17:45-05:00",
+  "headline": "Amentum Holdings (AMTM) Lands $630 Million NGA Deal As Undervalued Narrative Builds",
+  "avg_volume": 3615934,
+  "volume_feed": "SIP",
+  "runup_pct": 1.5,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "B"
  }
 ]
