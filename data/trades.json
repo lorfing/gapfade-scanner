@@ -265,5 +265,24 @@
   "status": "unfilled",
   "last_seen": 802.6536,
   "unfilled_reason": "gap faded before a fill (now $802.65, prior close $799.67)"
+ },
+ {
+  "ticker": "MP",
+  "qty": 116,
+  "entry_limit": 42.74,
+  "alert_price": 42.95,
+  "base_close": 40.84,
+  "gap_pct": 5.2,
+  "session": "pre",
+  "weekend": false,
+  "news_grade": "C",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-23T04:30-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "6c4ac818-910b-4e62-b824-0b1af31203f4",
+  "placed": "2026-12-23T04:30-05:00",
+  "status": "open",
+  "entry_price": 42.93
  }
 ]
