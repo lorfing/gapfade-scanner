@@ -372,6 +372,7 @@
   "entry_order": "d9eb8cc5-ca1e-4e6d-b718-bb5f2f1ed0b3",
   "placed": "2026-12-23T17:45-05:00",
   "status": "pending",
-  "last_seen": 26.6277
+  "last_seen": 26.6277,
+  "unfilled_reason": "no buyer at $26.50 or better within 30 min (last price $26.63)"
  }
 ]
