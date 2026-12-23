@@ -217,24 +217,25 @@ def _set_cover(t, o, reason):
 
 
 def fills_avg(order_ids, after):
-    """Volume-weighted price of Alpaca's real fills of these orders."""
+    """Volume-weighted price, shares and time of the last of Alpaca's real fills of these orders."""
     r = requests.get(f"{TRADING}/v2/account/activities/FILL", headers=_hdr(), timeout=20,
                      params=dict(after=pd.Timestamp(after).tz_convert("UTC").isoformat()))
     if not r.ok:
-        return None, 0
+        return None, 0, None
     f = [x for x in r.json() if x.get("order_id") in order_ids]
     q = sum(float(x["qty"]) for x in f)
-    return (sum(float(x["qty"]) * float(x["price"]) for x in f) / q if q else None), q
+    return (sum(float(x["qty"]) * float(x["price"]) for x in f) / q if q else None), q, max((x["transaction_time"] for x in f), default=None)
 
 
 def _close(t, price, why, now):
     try:
-        real, q = fills_avg(set(t.get("cover_orders") or [t.get("cover_order")]), t["placed"])
+        real, q, at = fills_avg(set(t.get("cover_orders") or [t.get("cover_order")]), t["placed"])
     except Exception as e:
         print("fills:", repr(e))
         real = None
     if real:
         price = real          # Alpaca's actual fills (several orders or partial fills included)
+        now = pd.Timestamp(at).tz_convert(NY)   # when it was really bought, not when this check noticed
     t.update(status="closed", exit_price=round(price, 2), exit_reason=why,
              closed=now.isoformat(timespec="minutes"))
     t["pnl"] = round((t["entry_price"] - price) * t["qty"], 2)

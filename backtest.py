@@ -100,6 +100,54 @@ def trades_for(sym, hourly, daily, cap):
     return out
 
 
+def paths():
+    """How each price moved after the alert, for the winners-against-losers comparison (Dec 23).
+    15-minute bars around every past signal of backtest-real.csv, and 5-minute bars for the hour after
+    each of Alfredo's own alerts. Prices only: reviews/paths-2y.csv and reviews/paths-alerts.csv."""
+    import json
+    from collections import defaultdict
+    by = defaultdict(list)
+    for r in csv.DictReader(open(HERE / "reviews" / "backtest-real.csv")):
+        by[(r["day"], r["session"])].append(r)
+    days = sorted({d for d, _ in by})
+    cal = requests.get("https://paper-api.alpaca.markets/v2/calendar", headers=H, timeout=30,
+                       params=dict(start="2024-12-01", end=days[-1])).json()
+    cal = [c["date"] for c in cal]
+    ts = lambda d, m: pd.Timestamp(f"{d} {m // 60:02d}:{m % 60:02d}").tz_localize(NY).tz_convert("UTC").isoformat()
+    cell = lambda b: f"{b['c']}|{b['vw']}|{round(b['v'] * b['vw'])}" if b else ""
+    rows, t0 = [], time.time()
+    for k, ((day, ses), rs) in enumerate(sorted(by.items())):
+        on, marks = (day, range(420, 570, 15)) if ses == "pre" else (cal[cal.index(day) - 1], range(1020, 1200, 15))
+        syms = sorted({r["sym"] for r in rs})
+        got = get_bars(syms + ["SPY", "QQQ", "IBIT"], "15Min", ts(on, marks[0]), ts(on, marks[-1] + 14))
+        for s in syms + ["SPY", "QQQ", "IBIT"]:
+            at = {}
+            for b in got.get(s, []):
+                t = pd.Timestamp(b["t"]).tz_convert(NY)
+                at[t.hour * 60 + t.minute] = b
+            rows.append([day, ses, s] + [cell(at.get(m)) for m in marks] + [""] * (12 - len(marks)))
+        time.sleep(max(0, 0.7 * (k + 1) - (time.time() - t0)))     # at most ~85 requests a minute
+        if k % 100 == 0:
+            print(f"{k}/{len(by)} mornings and evenings", flush=True)
+    with open(HERE / "reviews" / "paths-2y.csv", "w", newline="") as f:
+        csv.writer(f).writerows([["day", "session", "sym"] + [f"b{i}" for i in range(12)]] + rows)
+    rows, groups_ = [], defaultdict(set)
+    for a in json.loads((HERE / "data" / "alerts.json").read_text()):
+        if not a.get("invalid") and a["session"] != "night":
+            groups_[a["alert_time"]].add(a["ticker"])
+    for at, syms in sorted(groups_.items()):
+        st = pd.Timestamp(at).floor("5min")
+        got = get_bars(sorted(syms) + ["QQQ", "IBIT"], "5Min", (st - pd.Timedelta(minutes=30)).tz_convert("UTC").isoformat(),
+                       (st + pd.Timedelta(minutes=64)).tz_convert("UTC").isoformat())
+        for s in sorted(syms) + ["QQQ", "IBIT"]:
+            m = {round((pd.Timestamp(b["t"]).tz_convert(NY) - st).total_seconds() / 60): b for b in got.get(s, [])}
+            rows.append([at, s] + [cell(m.get(x)) for x in range(-30, 65, 5)])
+        time.sleep(0.7)
+    with open(HERE / "reviews" / "paths-alerts.csv", "w", newline="") as f:
+        csv.writer(f).writerows([["alert_time", "sym"] + [f"m{x}" for x in range(-30, 65, 5)]] + rows)
+    print("paths saved")
+
+
 def stats(rows):
     if not rows:
         return "0 | | | |"
@@ -109,6 +157,8 @@ def stats(rows):
 
 
 def main():
+    if sys.argv[-1] == "paths":
+        return paths()
     years = float(sys.argv[1]) if len(sys.argv) > 1 else 2
     from scanner import universe
     caps = universe()
