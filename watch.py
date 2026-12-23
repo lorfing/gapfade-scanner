@@ -72,7 +72,7 @@ def reading(bars, now, close_time, night=()):
         d = bars[(bars.index.date == today)].between_time("09:30", "15:59")
         if d["Volume"].sum() > 0:
             avg = float(((d["High"] + d["Low"] + d["Close"]) / 3 * d["Volume"]).sum() / d["Volume"].sum())
-    return dict(path=path, open=is_open, avg=avg, prev_low=float(done["low"].iloc[-1]),
+    return dict(path=path, open=is_open, avg=avg, prev_day=done.index[-1], prev_low=float(done["low"].iloc[-1]),
                 prev_close=float(done["close"].iloc[-1]),
                 swing=float(((last14["high"] - last14["low"]) / last14["close"]).mean()))
 
@@ -121,6 +121,17 @@ def message(event, price, r, s, now):
             f"Fell under the last full day's low ({r['prev_low']:.2f}).\nStronger sign, not a sure one.")
 
 
+def official_close(day, now):
+    """The day's closing price including the closing auction, or None when Alpaca has no bar for it.
+    The last 5-minute bar misses the auction (Dec 22: 137.51 instead of 137.85)."""
+    j = sc.alpaca_get("/v2/stocks/bars", symbols=TICKER, timeframe="1Day", feed="sip", limit=10,
+                      start=f"{day}T00:00:00Z", end=(now - pd.Timedelta(minutes=16)).tz_convert("UTC").isoformat())
+    for b in (j.get("bars") or {}).get(TICKER, []):
+        if pd.Timestamp(b["t"]).tz_convert(NY).date() == day:
+            return float(b["c"])
+    return None
+
+
 def real_trade(now):
     """Latest trade on the IEX exchange (free and live), or None when there is no recent one."""
     t = (sc.alpaca_get(f"/v2/stocks/{TICKER}/trades/latest", feed="iex") or {}).get("trade") or {}
@@ -150,6 +161,7 @@ def check(now, dry=False):
         return
     at, price = r["path"][-1]
     if dry:
+        r["prev_close"] = official_close(r["prev_day"], now) or r["prev_close"]
         print(json.dumps(dict(at=str(at), price=price, iex=real_trade(now), peak=top(r["path"]) if len(r["path"]) > 1 else None,
                               **{k: v for k, v in r.items() if k != "path"}), indent=1, default=str))
         return
@@ -162,6 +174,8 @@ def check(now, dry=False):
         if real and abs(real / price - 1) > CHECK_AGREES:
             print(f"prices disagree, waiting: Yahoo {price:.2f}, real trade {real:.2f}")
             return
+    if events:
+        r["prev_close"] = official_close(r["prev_day"], now) or r["prev_close"]
     for e in events:
         sc.notify(message(e, price, r, new, now))
     new.update(night=[(t.isoformat(), p) for t, p in night])
