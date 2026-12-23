@@ -7451,10 +7451,14 @@
    "open_yahoo": 60.99,
    "p1030": 59.12,
    "high_before_open": 66.61,
+   "close": 61.38,
+   "day_high": 61.71,
    "short_open_pct": 6.71,
-   "short_p1030_pct": 9.49
+   "short_p1030_pct": 9.49,
+   "short_close_pct": 6.03
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "HOOD",
@@ -7658,10 +7662,14 @@
    "open_yahoo": 75.83,
    "p1030": 74.67,
    "high_before_open": 78.45,
+   "close": 75.75,
+   "day_high": 76.34,
    "short_open_pct": 2.6,
-   "short_p1030_pct": 4.24
+   "short_p1030_pct": 4.24,
+   "short_close_pct": 2.86
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "GEV",
@@ -7861,10 +7869,14 @@
    "open_yahoo": 795.96,
    "p1030": 798.57,
    "high_before_open": 824.49,
+   "close": 814.55,
+   "day_high": 814.55,
    "short_open_pct": 3.64,
-   "short_p1030_pct": 3.14
+   "short_p1030_pct": 3.14,
+   "short_close_pct": 1.21
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "MP",
@@ -7901,10 +7913,14 @@
    "open_yahoo": 43.01,
    "p1030": 42.9,
    "high_before_open": 44.22,
+   "close": 40.07,
+   "day_high": 45.39,
    "short_open_pct": 0.19,
-   "short_p1030_pct": 0.12
+   "short_p1030_pct": 0.12,
+   "short_close_pct": 6.71
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "WH",
@@ -7935,11 +7951,15 @@
    "trade_day": "2026-12-23",
    "open": 76.08,
    "open_yahoo": 76.08,
-   "p1030": 75.83,
+   "p1030": 75.73,
    "high_before_open": 79.99,
+   "close": 75.88,
+   "day_high": 76.49,
    "short_open_pct": 4.89,
-   "short_p1030_pct": 5.2
+   "short_p1030_pct": 5.33,
+   "short_close_pct": 5.14
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  }
 ]

@@ -1,8 +1,8 @@
 # Gianno (paper bot)
 
-5 trades, 1 won (20%), total $-920 before costs. 5 alerts not traded (no fill or skipped).
+8 trades, 4 won (50%), total $-361 before costs. 6 alerts not traded (no fill or skipped).
 
-Bot vs Alfredo's recap: same outcome on 3 of 5 trades. ⚠️ marks a trade where they disagree (usually the safety stop, a missed fill, or the entry 0.5% under the alert price).
+Bot vs Alfredo's recap: same outcome on 6 of 8 trades. ⚠️ marks a trade where they disagree (usually the safety stop, a missed fill, or the entry 0.5% under the alert price).
 
 | Day | Stock | Gap | News | Recap short to open | Bot result | Bot exit | Short → cover | P&L $ |
 |---|---|---|---|---|---|---|---|---|
@@ -15,4 +15,8 @@ Bot vs Alfredo's recap: same outcome on 3 of 5 trades. ⚠️ marks a trade wher
 | 2026-12-22 | AMRZ | 5.3% | C | +0.3% | +0.9% | at the open | 45.59 → 45.18 | +45 |
 | 2026-12-22 | GILD | 3.1% | A | +0.3% | -1.3% | at the open | 159.96 → 162.00 | -63 ⚠️ |
 | 2026-12-22 | MP | 5.3% | B | -0.7% | -1.6% | at the open | 37.55 → 38.14 | -78 |
-| 2026-12-22 | GEV | 3.1% | C | ? | – | no fill: gap faded before a fill (now $802.65, prior close $799.67) | – | – |
+| 2026-12-23 | MSTR | 6.2% | C | +6.7% | +7.7% | at the open | 65.03 → 60.00 | +382 |
+| 2026-12-23 | HOOD | 3.5% | B | +2.6% | +3.5% | at the open | 77.87 → 75.16 | +174 |
+| 2026-12-22 | GEV | 3.1% | C | +3.6% | – | no fill: gap faded before a fill (now $802.65, prior close $799.67) | – | – |
+| 2026-12-23 | MP | 5.2% | C | +0.2% | +0.1% | at the open | 42.93 → 42.90 | +4 |
+| 2026-12-23 | WH | 5.9% | D | +4.9% | – | no fill: no buyer at $79.59 or better within 30 min (last price $79.99) | – | – |

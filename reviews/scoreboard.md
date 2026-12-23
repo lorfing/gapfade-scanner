@@ -1,6 +1,6 @@
 # Scoreboard 2026-12-09 to 2026-12-22
 
-Updated 2026-12-22 19:45 NY. Short from the alert price, before costs.
+Updated 2026-12-23 16:15 NY. Short from the alert price, before costs.
 
 | Group | Trades | Worked at open | Avg short to open | Avg short to close |
 |---|---|---|---|---|
@@ -17,6 +17,6 @@ Updated 2026-12-22 19:45 NY. Short from the alert price, before costs.
 
 ## Gianno, real fills (alerts from 2026-12-21)
 
-11 alerts: 5 traded, 6 not traded (not counted). Traded: 1/5 won (20%), total $-920, avg -3.68%.
+16 alerts: 8 traded, 8 not traded (not counted). Traded: 4/8 won (50%), total $-361, avg -0.89%.
 
-Daily files: [2026-12-08](2026-12-08.md), [2026-12-09](2026-12-09.md), [2026-12-10](2026-12-10.md), [2026-12-11](2026-12-11.md), [2026-12-14](2026-12-14.md), [2026-12-15](2026-12-15.md), [2026-12-16](2026-12-16.md), [2026-12-17](2026-12-17.md), [2026-12-18](2026-12-18.md), [2026-12-21](2026-12-21.md), [2026-12-22](2026-12-22.md)
+Daily files: [2026-12-08](2026-12-08.md), [2026-12-09](2026-12-09.md), [2026-12-10](2026-12-10.md), [2026-12-11](2026-12-11.md), [2026-12-14](2026-12-14.md), [2026-12-15](2026-12-15.md), [2026-12-16](2026-12-16.md), [2026-12-17](2026-12-17.md), [2026-12-18](2026-12-18.md), [2026-12-21](2026-12-21.md), [2026-12-22](2026-12-22.md), [2026-12-23](2026-12-23.md)
