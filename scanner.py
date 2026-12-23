@@ -30,6 +30,7 @@ import yfinance as yf
 from yfinance import EquityQuery
 
 import bigmove
+import bigtrack
 import trader
 
 # ---- thresholds (tune these) -------------------------------------------
@@ -916,6 +917,9 @@ def main():
     if "--bigmove" in sys.argv:
         bigmove.run(sys.modules[__name__], now, dry=True)
         return
+    if "--bigreplay" in sys.argv:
+        bigtrack.replay(sys.modules[__name__], now, sys.argv[sys.argv.index("--bigreplay") + 1])
+        return
     if "--night" in sys.argv:
         scan("night", now)
         return
@@ -968,6 +972,10 @@ def loop(max_minutes=320):
                 bigmove.run(sys.modules[__name__], now)
             except Exception as e:
                 print("big move error:", repr(e))
+            try:
+                bigtrack.run(sys.modules[__name__], pd.Timestamp.now(tz=NY))
+            except Exception as e:
+                print("big move track error:", repr(e))
         try:
             trader.manage(pd.Timestamp.now(tz=NY))
         except Exception as e:

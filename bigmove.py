@@ -2,6 +2,7 @@
 BIG MOVE alert: any US-listed stock up OR down 15%+ vs its last regular close in
 after-hours, overnight or pre-market. Alert only: it never reaches the paper bot and
 keeps its own log (data/bigmoves.json), so the gap-fade stats stay clean.
+bigtrack.py then follows every alert to the next open.
 Pre/after-hours prices: Yahoo screener quotes. Overnight: Alpaca's overnight feed.
 """
 import json
@@ -10,6 +11,8 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 from yfinance import EquityQuery
+
+import bigtrack
 
 # ---- thresholds (tune these) ----
 BIG_MOVE = 15.0            # % up or down that triggers a ping
@@ -135,6 +138,8 @@ def run(sc, now, dry=False):
     qs = quotes()
     night = sc.alpaca_overnight([t for t in qs if "-" not in t and "." not in t]) if session == "night" else {}
     log = json.loads(LOG.read_text()) if LOG.exists() else []
+    if not dry and bigtrack.record_path(log, night, now):
+        LOG.write_text(json.dumps(log[-2000:], indent=1))
     day = setup_day(now)
     hits = find(session, now, qs, night)
     new = [h for h in fresh(hits, log, day) if not split_near(h["ticker"], now)]
@@ -156,6 +161,8 @@ def run(sc, now, dry=False):
         return
     for i in range(0, len(new), PER_MESSAGE):
         sc.notify(fmt(new[i:i + PER_MESSAGE], now))
+        for h in new[i:i + PER_MESSAGE]:      # minutes after `time`: following starts once the message is out
+            h["sent"] = pd.Timestamp.now(tz=now.tz).isoformat(timespec="seconds")
     if new:
         LOG.parent.mkdir(exist_ok=True)
         LOG.write_text(json.dumps((log + new)[-2000:], indent=1))

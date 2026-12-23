@@ -15,6 +15,10 @@ yfinance (free, delayed). Not financial advice; it only flags candidates.
 200K+ average volume). Checked every 15 minutes; pings again if the move grows another
 10 points. Never traded by the paper bot; logged in data/bigmoves.json.
 
+`bigtrack.py` follows each of these alerts to the next open, as a strategy of its own: the price really
+paid after the alert, the high and low on the way, the opening auction. Recap on Telegram around 15:52-16:00
+Rome, all results in reviews/bigmoves.md. Past days: run the workflow with `bigreplay` = a start date.
+
 ## Trading desk
 The five agents (Alfredo, Gianno, Francesca, Carlo, Corto) and their shared brain: see [desk/README.md](desk/README.md).
 
