@@ -7436,7 +7436,25 @@
     62.31,
     206271
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "traded",
+   "entry": 65.03,
+   "exit": 60.0,
+   "exit_reason": "open",
+   "pnl": 382.28,
+   "pnl_pct": 7.73
+  },
+  "result": {
+   "trade_day": "2026-12-23",
+   "open": 60.94,
+   "open_yahoo": 60.99,
+   "p1030": 59.12,
+   "high_before_open": 66.61,
+   "short_open_pct": 6.71,
+   "short_p1030_pct": 9.49
+  },
+  "open_done": true
  },
  {
   "ticker": "HOOD",
@@ -7625,7 +7643,25 @@
     76.64,
     20729
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "traded",
+   "entry": 77.87,
+   "exit": 75.16,
+   "exit_reason": "open",
+   "pnl": 173.6,
+   "pnl_pct": 3.48
+  },
+  "result": {
+   "trade_day": "2026-12-23",
+   "open": 75.95,
+   "open_yahoo": 75.83,
+   "p1030": 74.67,
+   "high_before_open": 78.45,
+   "short_open_pct": 2.6,
+   "short_p1030_pct": 4.24
+  },
+  "open_done": true
  },
  {
   "ticker": "GEV",
@@ -7814,7 +7850,21 @@
     791.45,
     479
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "gap faded before a fill (now $802.65, prior close $799.67)"
+  },
+  "result": {
+   "trade_day": "2026-12-23",
+   "open": 794.49,
+   "open_yahoo": 795.96,
+   "p1030": 798.57,
+   "high_before_open": 824.49,
+   "short_open_pct": 3.64,
+   "short_p1030_pct": 3.14
+  },
+  "open_done": true
  },
  {
   "ticker": "MP",
@@ -7836,7 +7886,25 @@
   "recent_dollars": 8759403,
   "recent_last": 41.89,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "traded",
+   "entry": 42.93,
+   "exit": 42.9,
+   "exit_reason": "open",
+   "pnl": 3.57,
+   "pnl_pct": 0.07
+  },
+  "result": {
+   "trade_day": "2026-12-23",
+   "open": 42.87,
+   "open_yahoo": 43.01,
+   "p1030": 42.9,
+   "high_before_open": 44.22,
+   "short_open_pct": 0.19,
+   "short_p1030_pct": 0.12
+  },
+  "open_done": true
  },
  {
   "ticker": "WH",
@@ -7858,6 +7926,20 @@
   "recent_dollars": 7998,
   "recent_last": 79.99,
   "thin": true,
-  "news_grade": "D"
+  "news_grade": "D",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $79.59 or better within 30 min (last price $79.99)"
+  },
+  "result": {
+   "trade_day": "2026-12-23",
+   "open": 76.08,
+   "open_yahoo": 76.08,
+   "p1030": 75.83,
+   "high_before_open": 79.99,
+   "short_open_pct": 4.89,
+   "short_p1030_pct": 5.2
+  },
+  "open_done": true
  }
 ]
