@@ -1,6 +1,6 @@
 # Big moves: from the alert to the open
 
-Updated 2026-12-23 07:29 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day.
+Updated 2026-12-23 07:36 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day.
 
 ## Live alerts
 
@@ -20,7 +20,7 @@ Updated 2026-12-23 07:29 NY. Stocks up or down 15%+ outside market hours. Minus 
 
 ## Replay of earlier days
 
-Rebuilt afterwards with the same rules, every 15 minutes. These alerts were not sent at the time. No overnight (20:00-04:00 NY) alerts, that data is not available afterwards.
+Rebuilt afterwards with the same rules, every 15 minutes. These alerts were not sent at the time. No overnight (20:00-04:00 NY) alerts, that data is not available afterwards. Only stocks that still pass Alfredo's size and price limits today are included.
 
 | Group | Counted | Fell by the open | Average change | Middle result | Biggest fall | Biggest rise |
 |---|---|---|---|---|---|---|

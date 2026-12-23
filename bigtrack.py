@@ -201,7 +201,8 @@ def write_review(now):
            "First alert per stock and day.\n\n## Live alerts\n\n" + table(live) + "\n\n" + listing(live) + "\n")
     if past:
         txt += ("\n## Replay of earlier days\n\nRebuilt afterwards with the same rules, every 15 minutes. "
-                "These alerts were not sent at the time. No overnight (20:00-04:00 NY) alerts, that data is not available afterwards.\n\n"
+                "These alerts were not sent at the time. No overnight (20:00-04:00 NY) alerts, that data is not available afterwards. "
+                "Only stocks that still pass Alfredo's size and price limits today are included.\n\n"
                 + table(past) + "\n\n" + listing(past) + "\n")
     REVIEW.parent.mkdir(exist_ok=True)
     REVIEW.write_text(txt)
