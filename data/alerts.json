@@ -7961,5 +7961,27 @@
   },
   "open_done": true,
   "close_done": true
+ },
+ {
+  "ticker": "C",
+  "base_close": 111.49,
+  "price": 118.15,
+  "gap_pct": 6.0,
+  "rise_pct": 6.0,
+  "sess_high": 118.15,
+  "cap_b": 184.5,
+  "volume": 1132129,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-23T17:30-05:00",
+  "headline": "Citi Sees a Surprising Shift Coming for the S&P 500",
+  "avg_volume": 12604006,
+  "volume_feed": "SIP",
+  "runup_pct": 6.9,
+  "recent_trades": 19,
+  "recent_dollars": 2605052,
+  "recent_last": 111.75,
+  "thin": false,
+  "news_grade": "A"
  }
 ]
