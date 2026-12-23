@@ -13,7 +13,7 @@ from brain import Brain
 
 START = time.time()
 MAX_MIN = 75            # stop taking new ideas after this; the rest waits for the next shift
-DAY_MIN = 40            # minutes a shift for downloading prices within the day, until they are complete
+DAY_MIN = 100           # minutes a shift for downloading prices within the day, until they are complete
 SWEEP_MIN = 25          # minutes a shift for the pattern machine
 MAX_GEN = 2             # Francesca may improve a strategy twice, no endless tweaking
 now = lambda: datetime.now(timezone.utc).isoformat()
