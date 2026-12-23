@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 import lab as L
+import sweep
 from prices import FIELDS, FUNDS, Panel
 
 
@@ -48,8 +49,16 @@ def run():
     q.dv[::25, 6] = 1e10
     h = L.Lab(q).trades(dict(side="long", entry="open", exit=dict(at="close", days=0), when=[["ret1", ">", -99]], max_per_day=200))
     assert not h.s.isin([4, 6]).any() and h.s.isin([5]).any(), "a stock nobody can trade got in"
+    # the pattern machine must agree with the bench: here stocks bounce the day after a 1.5% fall
+    b = fake(seed=4)
+    fell = np.vstack([np.zeros((1, 30), bool), b.c[1:] / b.c[:-1] - 1 < -0.015])
+    b.o[1:] = np.where(fell[:-1], b.c[1:] / 1.005, b.o[1:])
+    lab, sig = L.Lab(b), (("ret1", "<", -1.5),)
+    buy, short, n = sweep.Cells(lab, None, 1).strength(sig)
+    m = lab.test(dict(sweep.spec_of((None, 1, sig), "long"), max_per_day=200))[0]["study"]
+    assert n == m["trades"] and buy > 10 and abs(buy - m["tstat"]) < 0.01 and short == 0, "the pattern machine disagrees with the bench"
     assert FUNDS[0] == "SPY"
-    return "Bench gives the right answer on 6 hand-worked cases"
+    return "Bench gives the right answer on 7 hand-worked cases"
 
 
 if __name__ == "__main__":

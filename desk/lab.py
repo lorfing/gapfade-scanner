@@ -20,6 +20,7 @@ STOCK_COST = (0.10, 0.05, 1.0)             # % per round trip: 0.10 + 0.05 x nor
 CALM_COST = 0.20                           # what a calm stock costs, the least any stock idea must beat
 MIN_DVOL = 20e6                            # dollars traded on a typical (median) day of the last 20, so one crazy day does not count
 MIN_PRICE = 5.0                            # the real price that day, before later splits
+OPS = {"<": np.less, "<=": np.less_equal, ">": np.greater, ">=": np.greater_equal, "=": np.equal}
 WARM = 252                                 # days needed before the first signal
 
 
@@ -83,6 +84,17 @@ class Lab:
             return _roll(self.feat("gap"), 20, "sum")
         if name == "intraday20":
             return _roll(self.feat("intraday"), 20, "sum")
+        if name == "shock":                          # today's move measured in normal daily swings
+            return self.feat("ret1") / _shift(self.feat("vol20"), 1)
+        if name == "range":                          # today's high-low distance, same measure
+            return (p.h / p.l - 1) * 100 / _shift(self.feat("vol20"), 1)
+        if name == "squeeze":                        # swings of the last week compared with the last month
+            return _roll(self.feat("ret1"), 5, "std") / self.feat("vol20")
+        if name in ("rel5", "rel20"):                # move compared with the S&P 500
+            r = self.feat("ret" + name[3:])
+            return r - r[:, [p.ix["SPY"]]]
+        if name == "max20":
+            return _roll(self.feat("ret1"), 20, "max")
         if name in ("down_days", "up_days"):
             r = self.feat("ret1")
             hit = r < 0 if name == "down_days" else r > 0
@@ -126,17 +138,16 @@ class Lab:
             k = max(lag, 1)
             ok = np.zeros((T, N), bool)
             ok[k:] = base[:-k]                       # liquid as of the day before entry
-        cmp = {"<": np.less, "<=": np.less_equal, ">": np.greater, ">=": np.greater_equal, "=": np.equal}
         for name, op, val in spec["when"]:
             if name in self.cal:
                 x = self.cal[name]
-                ok &= (np.isin(x, val) if op == "in" else cmp[op](x, val))[:, None]
+                ok &= (np.isin(x, val) if op == "in" else OPS[op](x, val))[:, None]
                 continue
             now = name in ("gap", "spy.gap") and spec["entry"] == "open"     # today's gap is seen at today's open
             k = spec.get("delay", 0) if now else lag
             x = self.market(name)[:, None] if name == "breadth" or name.startswith("spy.") else self.feat(name)
             with np.errstate(invalid="ignore"):
-                hit = cmp[op](x, val)
+                hit = OPS[op](x, val)
             ok &= np.vstack([np.zeros((k, hit.shape[1]), bool), hit[:-k]]) if k else hit
         ok[:WARM] = False
         return ok, lag
@@ -186,14 +197,17 @@ class Lab:
         df = pd.DataFrame(dict(t=D, s=S, date=dates[D], gross=side * raw))
         df["cost"] = FUND_COST
         if uni == "stocks":
-            a, b, top = STOCK_COST
-            df["cost"] = np.minimum(a + b * np.nan_to_num(self.feat("vol20")[np.maximum(D - 1, 0), S], nan=8.0), top) if len(D) else 0.0
+            df["cost"] = self.cost(D, S) if len(D) else 0.0
         df["net"] = df.gross - df.cost
         # share of the money in each trade: room is kept for a full day of positions, every day they overlap
         df["w"] = 1.0 if uni == "list" else 1 / (cap * max(n, 1))
         df["bench"] = side * self.bench(spec, mv, uni)[D] if len(D) else 0.0
         df["edge"] = df.net - df.bench
         return df
+
+    def cost(self, days, stocks):
+        a, b, top = STOCK_COST
+        return np.minimum(a + b * np.nan_to_num(self.feat("vol20")[np.maximum(days - 1, 0), stocks], nan=8.0), top)
 
     def bench(self, spec, mv, uni):
         """What the same hours paid without the signal. Stocks: the average liquid stock that day.
@@ -272,7 +286,8 @@ def curve(df, hold, points=160):
 
 
 FEATURES = {"momentum", "gap", "intraday", "close_in_range", "vol20", "rvol", "dvol20", "from_high", "from_low",
-            "vs_ma50", "vs_ma200", "overnight20", "intraday20", "down_days", "up_days"} | {f"ret{n}" for n in (1, 2, 3, 5, 10, 20, 60, 120, 250)}
+            "vs_ma50", "vs_ma200", "overnight20", "intraday20", "down_days", "up_days",
+            "shock", "range", "squeeze", "rel5", "rel20", "max20"} | {f"ret{n}" for n in (1, 2, 3, 5, 10, 20, 60, 120, 250)}
 CALENDAR = {"dow", "month", "day_of_month", "days_to_month_end"}
 
 

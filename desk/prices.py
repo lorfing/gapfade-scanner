@@ -1,7 +1,8 @@
 """Ten years of daily prices from Alpaca (all US exchanges, real trades), delisted stocks included.
 
 The free plan allows 200 requests a minute, shared with Alfredo. The desk takes at most 45 and
-stops during the first 3 minutes of every quarter hour, when Alfredo scans (Dec 22: a backtest
+stops during the first 3 minutes of every quarter hour, when Alfredo scans, and from 9:20 to 9:50 New York time.
+The big monthly download only runs at the weekend (Dec 22: a backtest
 at full speed left 7 overnight scans half blind).
 """
 import json, os, re, shutil, time
@@ -30,8 +31,14 @@ def headers():
             "APCA-API-SECRET-KEY": os.getenv("ALPACA_SECRET_KEY", "").strip()}
 
 
+def busy():
+    """True while Alfredo scans, and around the opening bell, when Gianno buys back his shorts."""
+    ny = pd.Timestamp.now(tz="America/New_York")
+    return ny.minute % 15 < 3 or (ny.dayofweek < 5 and 9 * 60 + 20 <= ny.hour * 60 + ny.minute < 9 * 60 + 50)
+
+
 def polite_wait():
-    while time.localtime().tm_min % 15 < 3:
+    while busy():
         time.sleep(5)
     wait = _last[0] + 60 / PER_MIN - time.time()
     if wait > 0:
@@ -276,7 +283,9 @@ def update(p, log=print):
 
 def panel(log=print):
     p = Panel.load()
-    if p is None or (pd.Timestamp.now() - pd.Timestamp(p.meta["built"])).days > REBUILD_DAYS:
+    age = 999 if p is None else (pd.Timestamp.now() - pd.Timestamp(p.meta["built"])).days
+    weekend = pd.Timestamp.now(tz="America/New_York").dayofweek >= 5
+    if p is None or (age > REBUILD_DAYS and weekend):
         try:
             return build(log)
         except Exception:

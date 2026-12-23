@@ -7,12 +7,13 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import requests
 
-import carlo, corto, francesca, guards, prices, words
+import carlo, corto, francesca, guards, prices, sweep, words
 import lab as L
 from brain import Brain
 
 START = time.time()
 MAX_MIN = 75            # stop taking new ideas after this; the rest waits for the next shift
+SWEEP_MIN = 25          # minutes a shift for the pattern machine
 MAX_GEN = 2             # Francesca may improve a strategy twice, no endless tweaking
 now = lambda: datetime.now(timezone.utc).isoformat()
 log = lambda *a: print(f"[{(time.time() - START) / 60:5.1f}m]", *a, flush=True)
@@ -134,6 +135,35 @@ def work_through(brain, lab, book, tries):
     return done
 
 
+def patterns(brain, lab, book, tries):
+    """Gianno's pattern machine: a new batch every shift, and the strongest go into the book."""
+    st = brain.state("sweep") or {}
+    if st.get("grid") != sweep.GRID:
+        st = dict(grid=sweep.GRID, at=0, tried=0, strong=0, sent=0, waiting=[])
+    total = 2 * len(sweep.grid())
+    if 2 * st["at"] >= total and not st["waiting"]:
+        return
+    base, n0 = dict(st), tries["n"]
+
+    def save(at, tried, found):
+        tries["n"] = n0 + tried                             # every pattern counts, or luck would sneak in
+        brain.state("tries", tries)
+        st.update(at=at, tried=base["tried"] + tried, total=total, strong=base["strong"] + len(found),
+                  waiting=sorted(base["waiting"] + [[round(t, 2), s] for t, s in found], key=lambda x: -x[0])[:60])
+        brain.state("sweep", st)
+        log(f"patterns: {st['tried']} of {total}")
+    _, tried, found = sweep.batch(lab, st["at"], SWEEP_MIN, save)
+    taken = [sweep.family(r["spec"]) for r in book.values() if "side" in r["spec"]]
+    specs, left = sweep.pick(lab, st["waiting"], taken)
+    sent = 0
+    for s in specs:
+        sent += bool(propose(brain, book, dict(name=sweep.name_of(s), spec=s), origin="gianno"))
+    st.update(waiting=left, sent=st["sent"] + sent)
+    brain.state("sweep", st)
+    if tried or sent:
+        brain.event("gianno", f"Tried {tried:,} new patterns", f"{len(found)} looked strong in 2016-2023, {sent} go on to the full test")
+
+
 def main():
     brain, problems = Brain(), []
     before = brain.state("engine") or {}
@@ -202,6 +232,7 @@ def main():
                     brain.event("corto", rows[0]["title"], rows[0]["summary"])
             step(brain, "twins", similar, problems)
             log("research done")
+            step(brain, "patterns", lambda: patterns(brain, lab, book, tries), problems)
             done = step(brain, "testing", lambda: work_through(brain, lab, book, tries), problems) or 0
         else:
             problems.append("bench")
