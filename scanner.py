@@ -145,19 +145,40 @@ def bars(tickers, period="5d"):
     return res
 
 
-def alpaca_denied(status):
-    """Alpaca rejected the keys: warn on Telegram once a day instead of failing silently."""
+def alpaca_keys_ok():
+    """Do the keys themselves work? True / False, or None when Alpaca gives no clear answer."""
+    head = {"APCA-API-KEY-ID": os.getenv("ALPACA_KEY_ID", ""), "APCA-API-SECRET-KEY": os.getenv("ALPACA_SECRET_KEY", "")}
+    codes = []
+    for url in ("https://paper-api.alpaca.markets/v2/account", "https://data.alpaca.markets/v2/stocks/SPY/trades/latest?feed=iex"):
+        try:
+            codes.append(requests.get(url, headers=head, timeout=30).status_code)
+        except requests.RequestException:
+            codes.append(0)
+    if any(c in (401, 403) for c in codes):
+        return False
+    return True if codes == [200, 200] else None
+
+
+def alpaca_denied(status, why=""):
+    """Alpaca said no: warn on Telegram once a day, but only when the keys are really dead.
+    Dec 23: it also answers 403 when a request asks for prices newer than the free plan shows,
+    and that went out as "rejected the API keys" while the keys were fine."""
     if status not in (401, 403):
         return
     day = pd.Timestamp.now(tz=NY).strftime("%Y-%m-%d")
     st = json.loads(STATE.read_text()) if STATE.exists() else {}
     if st.get("alpaca_warned") == day:
         return
+    for wait in (0, 20):
+        time.sleep(wait)
+        if alpaca_keys_ok() is not False:
+            print("alpaca refused one request, the keys are not the problem:", status, why[:200])
+            return
     st["alpaca_warned"] = day
     STATE.parent.mkdir(exist_ok=True)
     STATE.write_text(json.dumps(st))
-    notify("⚠️ Alfredo: Alpaca rejected the API keys. Overnight scans and the volume line are off "
-           "until new keys are saved in GitHub (ALPACA_KEY_ID, ALPACA_SECRET_KEY).")
+    notify("⚠️ Alfredo: Alpaca rejected the API keys (checked twice). Overnight scans, the volume line and Gianno "
+           "are off until new keys are saved in GitHub (ALPACA_KEY_ID, ALPACA_SECRET_KEY).")
 
 
 def alpaca_overnight(tickers):
@@ -174,7 +195,7 @@ def alpaca_overnight(tickers):
             time.sleep(5 * (attempt + 1))
         if r.status_code != 200:
             print("alpaca:", r.status_code, r.text[:200])
-            alpaca_denied(r.status_code)
+            alpaca_denied(r.status_code, r.text)
             continue
         j = r.json()
         j = j.get("snapshots", j)
@@ -455,6 +476,10 @@ def alpaca_get(path, **params):
     key, sec = os.getenv("ALPACA_KEY_ID"), os.getenv("ALPACA_SECRET_KEY")
     if not key:
         return {}
+    if params.get("feed") == "sip" and params.get("end"):   # the free plan refuses all-exchange prices under 15 minutes old
+        newest = pd.Timestamp.now(tz="UTC") - pd.Timedelta(minutes=16)
+        if pd.Timestamp(params["end"]) > newest:
+            params["end"] = newest.isoformat()
     for attempt in range(5):
         r = requests.get("https://data.alpaca.markets" + path, params=params, timeout=30,
                          headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec})
@@ -462,8 +487,8 @@ def alpaca_get(path, **params):
             break
         time.sleep(5 * (attempt + 1))
     if r.status_code != 200:
-        print("alpaca:", r.status_code, path)
-        alpaca_denied(r.status_code)
+        print("alpaca:", r.status_code, path, r.text[:200])
+        alpaca_denied(r.status_code, r.text)
         return {}
     return r.json()
 
