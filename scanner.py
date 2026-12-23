@@ -351,6 +351,11 @@ def scan(session, now):
             # follow-up: same setup, still running higher (Moderna Dec 17: alerted +7%, ran to +40%)
             h.update(followup=True, prev_price=prev["price"], prev_time=prev["alert_time"])
             new.append(h)
+    if session != "post":     # Gianno opens no shorts while 20+ stocks are jumping
+        try:
+            trader.set_crowd(jumping(hits, session, now), session, now)
+        except Exception as e:
+            print("crowd:", repr(e))
     for h in new:
         h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
         h["headline"] = headline(h["ticker"], now)
@@ -497,6 +502,29 @@ def recent_trading(ticker, session, now):
     dollars = sum(x.get("v", 0) * x.get("vw", x.get("c", 0)) for x in bars)
     last = bars[-1]["c"] if bars else None
     return int(n), int(dollars), last
+
+
+def jumping(hits, session, now):
+    """How many stocks are really jumping, counted like the two-year check (backtest.py): over the gap threshold, with
+    30+ trades and $100,000+ in the last visible hour. Before 5:16 that hour is not visible yet, so every hit counts."""
+    if len(hits) < trader.CROWDED or session != "pre" or now.hour * 60 + now.minute < 5 * 60 + 16:
+        return len(hits)
+    real, syms, token = {}, [h["ticker"].replace("-", ".") for h in hits], None
+    while True:
+        b = alpaca_get("/v2/stocks/bars", symbols=",".join(syms), timeframe="1Min", feed="sip", limit=10000,
+                       start=(now - pd.Timedelta(minutes=76)).tz_convert("UTC").isoformat(),
+                       end=(now - pd.Timedelta(minutes=16)).tz_convert("UTC").isoformat(), **({"page_token": token} if token else {}))
+        if "bars" not in b:
+            return len(hits)          # no answer: stay on the safe side
+        for s, bs in (b["bars"] or {}).items():
+            n, d = real.get(s, (0, 0))
+            real[s] = (n + sum(x.get("n", 0) for x in bs), d + sum(x.get("v", 0) * x.get("vw", 0) for x in bs))
+        token = b.get("next_page_token")
+        if not token:
+            break
+    count = sum(n >= 30 and d >= 100_000 for n, d in real.values())
+    print(f"jumping: {len(hits)} over the threshold, {count} really trading")
+    return count
 
 
 def prior_runup(ticker, base_close, days=5):
@@ -965,19 +993,33 @@ def commit_log():
         print("push:", run("push", "-q").returncode)
 
 
+def start_bellwatch():
+    """Ask GitHub for the separate job that checks the buy-backs at 9:31 (bell.yml)."""
+    try:
+        r = requests.post(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/bell.yml/dispatches",
+                          headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"}, json=dict(ref="main"), timeout=20)
+        print("bell watch asked:", r.status_code)
+        return r.ok
+    except Exception as e:
+        print("bell watch:", repr(e))
+        return False
+
+
 def loop(max_minutes=320):
     """Scan every 15 minutes (paper bot checks every 5) for up to ~5h45m (GitHub's job limit is 6h)."""
     start = pd.Timestamp.now(tz=NY)
-    last_cycle = None
+    last_cycle, watch = None, False
     while True:
         now = pd.Timestamp.now(tz=NY)
         if not in_window(now) or (now - start).total_seconds() > max_minutes * 60:
             break
         if 9 * 60 + 29 <= now.hour * 60 + now.minute < 9 * 60 + 45:
             try:   # Dec 22: the 9:30 scan ran first and delayed Gianno's buy-backs by 3 minutes
-                trader.manage(now)
+                trader.bell(now)
             except Exception as e:
                 print("bot error:", repr(e))
+        if not watch and now.weekday() < 5 and 9 * 60 <= now.hour * 60 + now.minute < 9 * 60 + 28:
+            watch = start_bellwatch()
         if last_cycle is None or now.floor("15min") != last_cycle:
             last_cycle = now.floor("15min")
             try:
@@ -1011,6 +1053,10 @@ def loop(max_minutes=320):
             wait = to_bell      # Gianno buys back right at the 9:30 bell
         if (pd.Timestamp.now(tz=NY) - start).total_seconds() + wait > max_minutes * 60:
             break   # hand over to a fresh run well before GitHub's 6h limit
+        ends, t = start + pd.Timedelta(minutes=max_minutes), pd.Timestamp.now(tz=NY)
+        at = lambda h, mi: t.normalize() + pd.Timedelta(hours=h, minutes=mi)
+        if at(8, 40) <= t < at(9, 0) and ends < at(9, 50):
+            break   # never change shifts around the opening bell
         time.sleep(wait)
     still = in_window(pd.Timestamp.now(tz=NY))
     print("loop end; chain:", still)

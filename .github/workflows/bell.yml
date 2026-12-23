@@ -1,0 +1,32 @@
+name: bell-watch
+# Checks at 9:31 New York time that Gianno's shorts are being bought back, and does it if they are not.
+# Alfredo's loop starts it around 9:00. The timers are a backup in case the loop is down (GitHub often runs
+# them late, so there are several; the script itself waits for 9:31 and stops if it is not near the bell).
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "10,40 13 * * 1-5"      # 8:10 and 8:40 New York winter time (9:10 and 9:40 in summer)
+    - cron: "5 14 * * 1-5"
+permissions:
+  contents: read
+concurrency:
+  group: bell-watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - env:
+          PYTHONUNBUFFERED: "1"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python -c "import trader; trader.bellwatch()"
