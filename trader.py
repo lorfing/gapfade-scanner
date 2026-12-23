@@ -12,6 +12,11 @@ Plan agreed with yann (Dec 21 2026, see thread):
            stop never changed a result, while 1.5% flipped 7 winners into losses. Alpaca runs no stop orders outside 9:30-16:00, so the bot checks prices every
            5 minutes itself.
   re-alerts ("STILL RISING") never add to a short.
+  crowded mornings (yann, Dec 23) - no new shorts overnight or premarket while 20+ stocks are jumping, and
+           unfilled orders are cancelled. Two years of real prices: shorts on such mornings lost 0.41% each,
+           on quieter ones they were about even. Shorts already open keep their plan (8% stop, bought at the bell).
+  the bell - buy-backs go out first, are followed until they fill, and a late or missing one is reported at
+           once. A separate job (bell.yml) checks Alpaca at 9:31 and buys back if the loop did not.
 Trades are logged in data/trades.json.
 """
 import json, math, os
@@ -26,6 +31,8 @@ TP = None                   # no take profit: hold to the open like Alfredo's re
 SL = 0.08                   # safety stop; never triggered on Alfredo's 194 recapped alerts
 LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get filled
 STOP_NEW_AFTER = "2026-12-24T09:20-05:00"   # yann: finish this week; last shorts are Thu Dec 24 premarket
+CROWDED = 20                # this many stocks jumping = crowded morning, no new shorts
+LATE = 9 * 60 + 33          # a buy-back after this is late
 ENTRY_TTL_MIN = 30          # cancel an unfilled entry after 30 minutes
 CHASE_UNDER = 0.003         # re-priced entry: 0.3% under the live price
 GAP_ALIVE = 0.02            # stop chasing once the stock is less than 2% above its prior close
@@ -121,6 +128,31 @@ def open_trades(trades):
     return [t for t in trades if t["status"] in ("pending", "open")]
 
 
+def _state(**new):
+    st = json.loads(BOT_STATE.read_text()) if BOT_STATE.exists() else {}
+    if new:
+        st.update(new)
+        BOT_STATE.write_text(json.dumps(st))
+    return st
+
+
+def set_crowd(n, session, now):
+    """The scanner reports how many stocks are jumping. A morning that was crowded once stays crowded until the open."""
+    if session == "pre" and n < CROWDED and crowd(now):
+        return
+    _state(crowd=dict(at=now.isoformat(timespec="minutes"), session=session, n=n))
+
+
+def crowd(now):
+    """How many stocks are jumping, if that is too many for new shorts, else 0."""
+    c = _state().get("crowd") or {}
+    if not c or c["n"] < CROWDED or not (now.hour >= 20 or now.hour * 60 + now.minute < 570):
+        return 0
+    at = pd.Timestamp(c["at"])
+    # premarket: valid for that morning. Overnight: only as fresh as the last scan.
+    return c["n"] if (c["session"] == "pre" and at.date() == now.date()) or now - at < pd.Timedelta(minutes=20) else 0
+
+
 def on_alerts(new, session, now):
     """Called by the scanner with the alerts it just sent."""
     if not ENABLED:
@@ -132,9 +164,12 @@ def on_alerts(new, session, now):
     held = {t["ticker"] for t in live}
     equity = float((api("GET", "/v2/account") or {}).get("equity") or 0)
     msgs = []
+    many = crowd(now) if session != "post" else 0
+    passed = []
 
-    def skip(h, why):
-        msgs.append(f"⏸ {h['ticker']} skipped: {why}")
+    def skip(h, why, quiet=False):
+        if not quiet:
+            msgs.append(f"⏸ {h['ticker']} skipped: {why}")
         trades.append(dict(ticker=h["ticker"], alert_time=h["alert_time"], gap_pct=h["gap_pct"],
                            session=session, news_grade=h.get("news_grade"), status="skipped", reason=why))
 
@@ -142,6 +177,10 @@ def on_alerts(new, session, now):
         sym = h["ticker"]
         if h.get("followup") or sym in held:
             continue                     # never add to a short
+        if many:
+            skip(h, f"crowded morning, {many} stocks jumping", quiet=True)
+            passed.append(sym)
+            continue
         if session == "pre" and m >= LAST_ENTRY:
             skip(h, "alert after 15:20 Rome, too close to the open")
             continue
@@ -191,6 +230,8 @@ def on_alerts(new, session, now):
         write_xlsx()
     except Exception as e:
         print("xlsx:", repr(e))
+    if passed:
+        msgs.append(f"⏸ Crowded morning, {many} stocks jumping: no new shorts ({', '.join(passed)})")
     if msgs:
         _notify("🤖 Gianno\n" + "\n".join(msgs))
 
@@ -238,8 +279,83 @@ def _close(t, price, why, now):
         now = pd.Timestamp(at).tz_convert(NY)   # when it was really bought, not when this check noticed
     t.update(status="closed", exit_price=round(price, 2), exit_reason=why,
              closed=now.isoformat(timespec="minutes"))
+    if why in ("open", "after open") and now.hour * 60 + now.minute >= LATE:
+        _flag_once(t["ticker"] + "late", f"{t['ticker']} was bought back late, at {now.tz_convert('Europe/Rome'):%H:%M} Rome time.", now)
     t["pnl"] = round((t["entry_price"] - price) * t["qty"], 2)
     t["pnl_pct"] = round((1 - price / t["entry_price"]) * 100, 2)
+
+
+def _found_cover(t):
+    """Buy orders for this stock that Alpaca filled since the short was placed, but that this log does not know."""
+    o = api("GET", "/v2/orders", params=dict(status="closed", symbols=t["ticker"], side="buy", limit=50,
+                                             after=pd.Timestamp(t["placed"]).tz_convert("UTC").isoformat())) or []
+    return [x for x in o if x.get("side") == "buy" and float(x.get("filled_qty") or 0) > 0]
+
+
+def bell(now):
+    """Around the opening bell: buy everything back, follow the orders until they fill, and speak up if one does not."""
+    import time
+    before = lambda t: pd.Timestamp(t["placed"]) < now.normalize() + pd.Timedelta(hours=9, minutes=30)
+    while True:
+        now = pd.Timestamp.now(tz=NY)
+        m = now.hour * 60 + now.minute
+        try:
+            manage(now)
+        except Exception as e:       # one bad answer must not cost the buy-back: try again in a few seconds
+            print("bell:", repr(e))
+        left = [t["ticker"] for t in load() if t["status"] == "open" and before(t)] if m >= 570 else []
+        if not left:
+            return
+        if m >= LATE:
+            _flag_once("bell" + ",".join(sorted(left)), f"Not bought back yet, {m - 570} minutes after the bell: {', '.join(left)}. "
+                       "I keep trying. You can also close it in Alpaca.", now)
+            return
+        time.sleep(10)
+
+
+def bellwatch():
+    """Runs as its own job (bell.yml), so it works even when the loop is down: at 9:31:30 New York time any short still
+    open without a buy order is bought back here, and at 9:33 whatever is left is reported."""
+    import time
+    now = lambda: pd.Timestamp.now(tz=NY)
+    day = now().normalize()
+    if not day + pd.Timedelta(hours=8) <= now() <= day + pd.Timedelta(hours=9, minutes=50):
+        print("bell watch: not near the bell")
+        return
+    wait = lambda h, m, s: time.sleep(max(0, (day + pd.Timedelta(hours=h, minutes=m, seconds=s) - now()).total_seconds()))
+
+    def shorts():
+        r = api("GET", "/v2/positions")
+        if r is None:
+            raise RuntimeError("positions not readable")
+        return {p["symbol"]: abs(int(float(p["qty"]))) for p in r if p["side"] == "short"}
+
+    def tried(fn):
+        for k in range(4):
+            try:
+                return fn()
+            except Exception as e:
+                print("bell watch:", repr(e))
+                time.sleep(5)
+        return None
+    wait(9, 31, 30)
+    if not (tried(lambda: api("GET", "/v2/clock")) or {}).get("is_open"):
+        print("bell watch: market closed")
+        return
+    left = tried(shorts)
+    if left:
+        buying = {o["symbol"] for o in tried(lambda: api("GET", "/v2/orders", params=dict(status="open", limit=500))) or [] if o["side"] == "buy"}
+        rescued = [s for s, q in left.items() if s not in buying
+                   and api("POST", "/v2/orders", json=dict(symbol=s, qty=str(q), side="buy", type="market", time_in_force="day"))]
+        if rescued:
+            _notify("⚠️ Gianno check\nThe buy-back order was missing at the bell, so the backup sent it: " + ", ".join(rescued))
+    wait(9, 33, 5)
+    left = tried(shorts)
+    if left is None:
+        _notify("⚠️ Gianno check\nAlpaca did not answer after the bell, so I can't confirm the buy-backs. Please look at Alpaca.")
+    elif left:
+        _notify("⚠️ Gianno check\nStill short 3 minutes after the bell: " + ", ".join(left) + ". You can close it in Alpaca.")
+    print("bell watch:", "all bought back" if left == {} else left)
 
 
 def manage(now):
@@ -281,6 +397,11 @@ def manage(now):
                 t["status"] = "unfilled"
                 t.setdefault("unfilled_reason", "order " + o.get("status", "ended"))
                 msgs.append(f"⚪ {sym} NOT shorted: {t['unfilled_reason']}")
+                changed = True
+                continue
+            elif t["session"] != "post" and (many := crowd(now)):
+                t["unfilled_reason"] = f"crowded morning, {many} stocks jumping"
+                cancel_wait(t["entry_order"])
                 changed = True
                 continue
             elif (now - pd.Timestamp(t["placed"]) > pd.Timedelta(minutes=ENTRY_TTL_MIN)
@@ -337,13 +458,20 @@ def manage(now):
             continue
         if pos is None:
             if not t.get("cover_order"):     # closed outside the bot (e.g. by hand in Alpaca)
-                t.update(status="gone", closed=now.isoformat(timespec="minutes"))
-                msgs.append(f"ℹ️ {sym}: no short at Alpaca any more, stopped tracking it")
+                found = _found_cover(t)
+                if found:                    # the bell watch or yann bought it back
+                    t["cover_orders"] = [o["id"] for o in found]
+                    _close(t, float(found[0]["filled_avg_price"]), "open" if 570 <= m < OPEN_EXIT_UNTIL else "closed in Alpaca", now)
+                    msgs.append(_closed_line(t))
+                else:
+                    t.update(status="gone", closed=now.isoformat(timespec="minutes"))
+                    msgs.append(f"ℹ️ {sym}: no short at Alpaca any more, stopped tracking it")
                 changed = True
             continue
         left = pos[0]          # shares still short at Alpaca (t["qty"] stays the shares shorted)
         # stop: bot-managed, because Alpaca has no stop orders outside regular hours
-        px = last_price(sym, now)
+        at_bell = rth and m < 9 * 60 + 32 and not t.get("cover_order")   # everything is bought now anyway: no time for price checks
+        px = None if at_bell else last_price(sym, now)
         hit = None
         if px and px >= t["entry_price"] * (1 + t["stop_pct"]):
             hit = "stop"

@@ -97,6 +97,7 @@ jobs:
         id: run
         env:
           PYTHONUNBUFFERED: "1"
+          GH_TOKEN: ${{ github.token }}      # only to start bell.yml
           WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
           CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
