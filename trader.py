@@ -15,6 +15,7 @@ Plan agreed with yann (Dec 21 2026, see thread):
   crowded mornings (yann, Dec 23) - no new shorts overnight or premarket while 20+ stocks are jumping, and
            unfilled orders are cancelled. Two years of real prices: shorts on such mornings lost 0.41% each,
            on quieter ones they were about even. Shorts already open keep their plan (8% stop, bought at the bell).
+  bitcoin (yann, Dec 23) - only one bitcoin stock short at a time. If several alert together, the biggest jump is taken.
   the bell - buy-backs go out first, are followed until they fill, and a late or missing one is reported at
            once. A separate job (bell.yml) checks Alpaca at 9:31 and buys back if the loop did not.
 Trades are logged in data/trades.json.
@@ -32,6 +33,9 @@ SL = 0.08                   # safety stop; never triggered on Alfredo's 194 reca
 LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get filled
 STOP_NEW_AFTER = None       # yann, Dec 23: keep going on paper (was: stop after Thu Dec 24 premarket). A time here stops new shorts
 CROWDED = 20                # this many stocks jumping = crowded morning, no new shorts
+BITCOIN = set("MSTR HOOD COIN CRCL MARA RIOT CLSK IREN CIFR HUT WULF CORZ BITF BTBT BTDR BMNR SBET GLXY".split())
+                            # they move with bitcoin, so two of them are nearly the same bet (yann, Dec 23): one at a time
+NO_NEW = ("2026-12-24T13:00-05:00", "2026-12-27T20:00-05:00")   # no new shorts Thursday evening: no way out until Monday (yann)
 LATE = 9 * 60 + 33          # a buy-back after this is late
 ENTRY_TTL_MIN = 30          # cancel an unfilled entry after 30 minutes
 CHASE_UNDER = 0.003         # re-priced entry: 0.3% under the live price
@@ -191,6 +195,12 @@ def on_alerts(new, session, now):
             continue
         if STOP_NEW_AFTER and now >= pd.Timestamp(STOP_NEW_AFTER):
             skip(h, "paper test week is over (no new shorts)")
+            continue
+        if pd.Timestamp(NO_NEW[0]) <= now < pd.Timestamp(NO_NEW[1]):
+            skip(h, "no new shorts before the long weekend")
+            continue
+        if sym in BITCOIN and held & BITCOIN:
+            skip(h, f"already short {', '.join(sorted(held & BITCOIN))}, one bitcoin stock at a time")
             continue
         size = SIZE
         if exposure + size > equity:
