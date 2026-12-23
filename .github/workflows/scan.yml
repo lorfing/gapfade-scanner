@@ -37,6 +37,10 @@ on:
         description: "BIG MOVE alert: dry run, prints what it would send"
         type: boolean
         default: false
+      bigtrack:
+        description: "BIG MOVE: follow today's alerts to the open now, and send the recap"
+        type: boolean
+        default: false
       bigreplay:
         description: "BIG MOVE: rebuild past alerts from this day on (YYYY-MM-DD) and follow them to the open"
         type: string
@@ -108,6 +112,7 @@ jobs:
           ${{ inputs.summary && '--summary' || '' }}
           ${{ inputs.night && '--night' || '' }}
           ${{ inputs.bigmove && '--bigmove' || '' }}
+          ${{ inputs.bigtrack && '--bigtrack' || '' }}
           ${{ inputs.bigreplay && format('--bigreplay {0}', inputs.bigreplay) || '' }}
           ${{ inputs.replay && format('--replay {0}', inputs.replay) || '' }}
           ${{ inputs.closes && format('--closes {0}', inputs.closes) || '' }}
