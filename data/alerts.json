@@ -7269,7 +7269,14 @@
   "recent_dollars": 466020536,
   "recent_last": 64.19,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-22 20:00",
+    59.0,
+    282858
+   ]
+  ]
  },
  {
   "ticker": "HOOD",
@@ -7291,7 +7298,14 @@
   "recent_dollars": 200203700,
   "recent_last": 77.4,
   "thin": false,
-  "news_grade": "B"
+  "news_grade": "B",
+  "night_path": [
+   [
+    "12-22 20:00",
+    75.26,
+    45028
+   ]
+  ]
  },
  {
   "ticker": "GEV",
@@ -7313,6 +7327,13 @@
   "recent_dollars": 14228418,
   "recent_last": 802.01,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-22 20:00",
+    796.08,
+    1499
+   ]
+  ]
  }
 ]
