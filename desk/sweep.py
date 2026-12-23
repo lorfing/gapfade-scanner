@@ -10,11 +10,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
+import intraday
 import lab as L
 import words
 from prices import FUNDS
 
-GRID = "grid-2"         # change this when the lists below change: the sweep then starts over
 STRONG = 3.5            # strength needed in the study years to earn a full test
 SEND = 6                # at most this many a shift
 
@@ -125,6 +125,60 @@ class Cells:
         return out[0], out[1], len(i)
 
 
+class DayCells(Cells):
+    """The same for patterns within the day."""
+
+    def __init__(self, lab, fund, slot):
+        self.day, (clock, self.exit) = lab.day, SLOTS[slot]
+        self.k, self.n = intraday.CLOCK.index(clock), self.exit["days"]
+        syms = [fund] if fund else None
+        mv = self.day.moves(self.k, self.exit)
+        ok = self.day.who(syms) & np.isfinite(mv)
+        ok[:L.WARM] = False
+        ok[max(int(np.searchsorted(lab.p.dates, L.CHECK_FROM)) - self.n, 0):] = False
+        self.t, self.s = np.nonzero(ok)
+        self.move = mv[self.t, self.s].astype("float64")
+        self.cost = L.FUND_COST if fund else lab.cost(self.t, self.day.col[self.s])
+        self.bench = self.day.bench(self.k, self.exit, syms)[self.t]
+        self.block = self.t // 5
+        self.masks = {}
+
+    def mask(self, c):
+        if c not in self.masks:
+            m = self.day.signal(c, self.k)
+            self.masks[c] = m[self.t, self.s if m.shape[1] > 1 else 0]
+        return self.masks[c]
+
+
+IN = ["09:35", "10:00", "10:30", "11:00", "12:00", "13:00", "14:00", "15:00", "15:30"]
+SLOTS = [(c, dict(at=a, days=n)) for c in IN for a, n in [("close", 0), ("open", 1)] + (
+    [(intraday.CLOCK[min(intraday.CLOCK.index(c) + 2, 12)], 0)] if c < "15:00" else [])]
+SIGNS = [(f, op, v) for f, op, vals in [
+    ("gap", "<", (-3, -1)), ("gap", ">", (1, 3)), ("day_move", "<", (-2, -1, -0.5)), ("day_move", ">", (0.5, 1, 2)),
+    ("open_move", "<", (-1.5, -0.7, -0.3)), ("open_move", ">", (0.3, 0.7, 1.5)), ("last_half", "<", (-0.7, -0.3)), ("last_half", ">", (0.3, 0.7)),
+    ("first_half", "<", (-0.7, -0.3)), ("first_half", ">", (0.3, 0.7)), ("day_spot", "<", (10, 25)), ("day_spot", ">", (75, 90)),
+    ("vs_vwap", "<", (-0.5, -0.2)), ("vs_vwap", ">", (0.2, 0.5)), ("busy", "<", (0.6,)), ("busy", ">", (1.5, 2.5)),
+    ("over_high", ">", (0, 0.5)), ("under_low", "<", (0, -0.5)), ("ret1", "<", (-2,)), ("ret1", ">", (2,)), ("ret5", "<", (-5,)), ("ret5", ">", (5,))] for v in vals]
+AROUND = [None, ("spy.open_move", ">", 0.3), ("spy.open_move", "<", -0.3), ("spy.vs_ma200", ">", 0), ("spy.vs_ma200", "<", 0),
+          ("spy.vol20", "<", 0.7), ("spy.vol20", ">", 1.3)] + [("dow", "=", d) for d in range(1, 6)] + [("days_to_month_end", "<=", 3), ("day_of_month", "<=", 3)]
+DAY_FUNDS = ["SPY", "QQQ", "IWM", "DIA", "TLT", "GLD", "USO", "SMH", "XLF", "XLE", "XBI", "HYG", "EEM"]
+
+
+def day_grid():
+    out = [(None, h, (c,) + ((m,) if m else ())) for h in range(len(SLOTS)) for c in SIGNS for m in AROUND]
+    out += [(None, h, (a, b)) for h in range(len(SLOTS)) for a, b in itertools.combinations(SIGNS, 2) if a[0] != b[0]]
+    out += [(f, h, (c,) + ((m,) if m else ())) for f in DAY_FUNDS for h in range(len(SLOTS)) for c in SIGNS for m in AROUND[:7]
+            if not (m and f == "SPY" and m[0] == "spy." + c[0])]
+    return [out[i] for i in np.random.default_rng(11).permutation(len(out))]
+
+
+def day_spec_of(item, side):
+    fund, h, signals = item
+    clock, ex = SLOTS[h]
+    s = dict(side=side, entry="clock", clock=clock, exit=dict(ex), when=[list(c) for c in signals])
+    return dict(s, universe=dict(symbols=[fund])) if fund else s
+
+
 def spec_of(item, side):
     fund, h, signals = item
     entry, ex = HOLDS[h]
@@ -137,18 +191,29 @@ def spec_of(item, side):
     return s
 
 
+class Machine:
+    def __init__(self, name, grid, cells, spec_of, what):
+        self.name, self.grid, self.cells, self.spec_of, self.what = name, grid, cells, spec_of, what
+
+
+# change a name when its lists change: that machine then starts over
+DAILY = Machine("grid-2", grid, Cells, spec_of, "")
+WITHIN_DAY = Machine("day-1", day_grid, DayCells, day_spec_of, " within the day")
+
+
 def name_of(spec):
     out = f"{'Buy' if spec['side'] == 'long' else 'Short'} {(spec.get('universe') or {}).get('symbols', ['stocks'])[0]}: "
+    out += f"at {spec['clock']}, " if spec.get("clock") else ""
     return (out + " and ".join(words.cond(c) for c in spec["when"]))[:110]
 
 
 def family(spec):
-    return (spec["side"], spec["entry"], str(spec["exit"]), str((spec.get("universe") or {}).get("symbols")), frozenset(c[0] for c in spec["when"]))
+    return (spec["side"], spec["entry"], spec.get("clock"), str(spec["exit"]), str((spec.get("universe") or {}).get("symbols")), frozenset(c[0] for c in spec["when"]))
 
 
-def batch(lab, start, minutes, save=lambda done, tries, found: None):
+def batch(lab, start, minutes, save=lambda done, tries, found: None, machine=DAILY):
     """Go on from pattern number `start` for so many minutes. Returns (next number, patterns tried now, strong ones)."""
-    items, until = grid(), time.time() + minutes * 60
+    items, until = machine.grid(), time.time() + minutes * 60
     found, at, tried, size = [], start, 0, 6000
     while at < len(items) and time.time() < until:
         part = items[at:at + size]
@@ -159,14 +224,14 @@ def batch(lab, start, minutes, save=lambda done, tries, found: None):
         for (h, fund), its in sorted(groups.items(), key=lambda g: (g[0][0], g[0][1] or "")):
             if fund and fund not in lab.p.ix:
                 continue
-            cells = Cells(lab, fund, h)
+            cells = machine.cells(lab, fund, h)
             for c in {c for it in its for c in it[2]}:
                 cells.mask(c)
             with ThreadPoolExecutor(4) as ex:
                 for it, (buy, short, n) in zip(its, ex.map(lambda it: cells.strength(it[2]), its)):
                     for side, t in (("long", buy), ("short", short)):
                         if t >= STRONG:
-                            found.append((t, spec_of(it, side)))
+                            found.append((t, machine.spec_of(it, side)))
         at += len(part)
         tried += 2 * len(part)
         save(at, tried, found)

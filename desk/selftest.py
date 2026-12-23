@@ -3,6 +3,7 @@ by hand. If the bench ever peeks ahead, miscounts a day or lets the final exam l
 import numpy as np
 import pandas as pd
 
+import intraday as I
 import lab as L
 import sweep
 from prices import FIELDS, FUNDS, Panel
@@ -16,6 +17,43 @@ def fake(T=2800, N=30, seed=1):
     data = dict(o=o, c=c, h=np.maximum(o, c) * 1.002, l=np.minimum(o, c) * 0.998, dv=np.full((T, N), 5e7))
     data["raw"] = c.copy()
     return Panel(dates, ["SPY"] + [f"X{i}" for i in range(1, N)], {k: data[k].astype("float32") for k in data}, {})
+
+
+def fake_day(p):
+    """Prices within the day for the made-up stocks: a random path from the open to the close."""
+    T, N, M = len(p.dates), len(p.syms), len(I.CLOCK)
+    rng = np.random.default_rng(5)
+    px = p.o[:, :, None] * np.exp(np.cumsum(rng.normal(0, 0.002, (T, N, M)), 2))
+    d = dict(px=px, hi=np.maximum.accumulate(px, 2) * 1.0005, lo=np.minimum.accumulate(px, 2) * 0.9995, usd=np.full((T, N, M), 1e6).cumsum(2), fill=px.copy())
+    d["vol"] = (1e6 / px).cumsum(2)
+    p.c[:] = px[:, :, -1] * np.exp(rng.normal(0, 0.001, (T, N)))
+    p.raw[:] = p.c
+    return I.Store(p.dates.strftime("%Y-%m-%d"), p.syms, {k: v.astype("float32") for k, v in d.items()})
+
+
+def within_day():
+    # 5-minute bars: at 10:00 only what ended by 10:00 is known, and the trade gets the next bar's average price
+    bar = lambda hm, c, vw: (f"2026-01-06T{hm}:00Z", c + 1, c - 1, c, 100, vw)
+    a = I.digest([bar("14:25", 50, 50), bar("14:30", 10, 10.5), bar("14:55", 12, 12.5), bar("15:00", 20, 12.8), bar("20:55", 30, 30)])["2026-01-06"]
+    assert a[1].tolist() == [12, 13, 9, 2300, 200, np.float32(12.8)], "a half hour knows too much or too little"
+    p = fake(seed=6)
+    st = fake_day(p)
+    t, j, k = 1500, 5, I.CLOCK.index("10:00")
+    st.data["px"][t, j, k] = p.o[t, j] * 1.30                       # up 30% by 10:00, bought at 1.32, sold at 11:00 at 1.65
+    st.data["fill"][t, j, k], st.data["fill"][t, j, k + 2] = p.o[t, j] * 1.32, p.o[t, j] * 1.65
+    lab = L.Lab(p)
+    lab.day = I.Day(lab, st)
+    lab.day.top[:, 1:] = True
+    d = lab.trades(dict(side="long", entry="clock", clock="10:00", exit=dict(at="11:00", days=0), when=[["open_move", ">", 15]]))
+    assert len(d) == 1 and d.t[0] == t and abs(d.gross[0] - 25) < 0.01, "trade within the day priced wrong"
+    for clock, sig in (("10:30", ("last_half", "<", -0.3)), ("15:30", ("day_spot", ">", 90)), ("12:00", ("vs_vwap", "<", -0.2))):
+        h = next(i for i, s in enumerate(sweep.SLOTS) if s[0] == clock and s[1]["at"] == "close")
+        s = sweep.day_spec_of((None, h, (sig,)), "long")
+        x = lab.trades(s)
+        assert len(x) > 1000 and abs(L.tstat(x, "gross", 0)) < 3.5, "an edge within the day appears in random prices"
+        assert x.date.max() < L.FINAL_FROM, "a test within the day touched the locked months"
+        m, (buy, _, n) = lab.test(s)[0]["study"], sweep.DayCells(lab, None, h).strength((sig,))
+        assert n == m["trades"] and abs(buy - max(m["tstat"], 0)) < 0.01, "the pattern machine disagrees with the bench within the day"
 
 
 def run():
@@ -61,8 +99,9 @@ def run():
     buy, short, n = sweep.Cells(lab, None, 1).strength(sig)
     m = lab.test(dict(sweep.spec_of((None, 1, sig), "long"), max_per_day=200))[0]["study"]
     assert n == m["trades"] and buy > 10 and abs(buy - m["tstat"]) < 0.01 and short == 0, "the pattern machine disagrees with the bench"
+    within_day()
     assert FUNDS[0] == "SPY"
-    return "Bench gives the right answer on 7 hand-worked cases"
+    return "Bench gives the right answer on 9 hand-worked cases"
 
 
 if __name__ == "__main__":

@@ -37,6 +37,10 @@ def _shift(a, n):
     return out
 
 
+class NotReady(Exception):
+    """The idea is fine, but its prices are not here yet: it waits for a later shift."""
+
+
 class Lab:
     def __init__(self, panel):
         self.p, self._f = panel, {}
@@ -48,6 +52,7 @@ class Lab:
         self.cal = dict(dow=d.dayofweek.to_numpy() + 1, month=d.month.to_numpy(), day_of_month=first, days_to_month_end=end)
         self.last_close = pd.DataFrame(panel.c).ffill().to_numpy("float32")     # exit price for a stock that vanished
         self._bench = {}
+        self.day = None                            # prices within the day (intraday.Day), once downloaded
 
     # ---- what we know about a stock at the close of each day (percent unless noted) ----
     def feat(self, name):
@@ -170,6 +175,10 @@ class Lab:
 
     def trades(self, spec, final=False):
         validate(spec)
+        if spec.get("clock"):
+            if self.day is None:
+                raise NotReady("prices within the day are still being downloaded")
+            return self.day.trades(spec, final)
         sig, lag = self._signal(spec)
         mv = self._moves(spec)
         n, side = spec["exit"]["days"], 1 if spec["side"] == "long" else -1
@@ -311,17 +320,24 @@ CALENDAR = {"dow", "month", "day_of_month", "days_to_month_end"}
 def validate(s):
     """Specs also come from the AI rounds, so anything unknown is refused with a clear message."""
     assert s.get("side") in ("long", "short"), "side must be long or short"
-    assert s.get("entry") in ("open", "close"), "entry must be open or close"
-    e = s.get("exit") or {}
-    assert e.get("at") in ("open", "close") and isinstance(e.get("days"), int) and 0 <= e["days"] <= 120, "bad exit"
-    assert not (e["days"] == 0 and (s["entry"] == "close" or e["at"] == "open")), "exit must be after entry"
+    inside = set()
+    if s.get("clock"):
+        import intraday
+        assert s.get("entry") == "clock", "a spec with a clock needs entry clock"
+        intraday.validate(s)
+        inside = intraday.FEATURES
+    else:
+        assert s.get("entry") in ("open", "close"), "entry must be open or close"
+        e = s.get("exit") or {}
+        assert e.get("at") in ("open", "close") and isinstance(e.get("days"), int) and 0 <= e["days"] <= 120, "bad exit"
+        assert not (e["days"] == 0 and (s["entry"] == "close" or e["at"] == "open")), "exit must be after entry"
     assert s.get("when") or (s.get("universe") or {}).get("symbols"), "a stock strategy needs at least one condition"
     for c in s.get("when", []):
         assert len(c) == 3, f"condition needs 3 parts: {c}"
         name, op, val = c
         fund, _, base = name.rpartition(".")
         assert not fund or fund.upper() in FUNDS, f"unknown fund {fund}"
-        assert name in CALENDAR or name == "breadth" or base in FEATURES, f"unknown feature {name}"
+        assert name in CALENDAR or name == "breadth" or base in FEATURES or base in inside, f"unknown feature {name}"
         assert op in ("<", "<=", ">", ">=", "=") or (op == "in" and name in CALENDAR and isinstance(val, list)), f"bad test {op}"
         assert op == "in" or isinstance(val, (int, float)), f"value must be a number: {c}"
     r = s.get("rank")
@@ -330,6 +346,6 @@ def validate(s):
 
 
 def spec_hash(s):
-    keep = {k: s[k] for k in ("side", "entry", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
+    keep = {k: s[k] for k in ("side", "entry", "clock", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
     keep["when"] = sorted(keep.get("when", []), key=str)
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]

@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 import lab as L
@@ -93,6 +94,21 @@ def fills():
                 bad.append(f"{t['ticker']} {leg}: booked {t['qty']} at {booked:.2f}, Alpaca {q:.0f} at {v / q:.2f}")
     return _row("fills_match", "false-take-profit", "Booked trades match Alpaca's fills", not bad,
                 "; ".join(bad[:4]) if bad else f"All {n} shorts and covers agree with Alpaca")
+
+
+def minutes(lab):
+    """The prices within the day must agree with the official daily prices: at 15:30 inside the day's range."""
+    d = lab.day
+    px, hi, lo = d.st.data["px"][:, :, -1], d.st.data["hi"][:, :, -1], d.st.data["lo"][:, :, -1]
+    raw = lab.p.raw[:, d.col] / lab.p.c[:, d.col]
+    has = np.isfinite(px) & np.isfinite(raw)
+    inside = (hi <= lab.p.h[:, d.col] * raw * 1.002) & (lo >= lab.p.l[:, d.col] * raw * 0.998)
+    share = 100 * inside[has].mean() if has.any() else 0
+    want = d.top | d.funds
+    want[:L.WARM] = False
+    full = 100 * (has & want).sum() / max(want.sum(), 1)
+    return _row("minute_prices", "untraded-backtest", "Prices within the day agree with the daily ones", share > 99 and full > 95,
+                f"{share:.1f}% inside the official range, {full:.1f}% of the days present (short days have none at 15:30)")
 
 
 def bench(panel):
