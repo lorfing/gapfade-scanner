@@ -69,12 +69,19 @@ def judge(brain, lab, book, row, tries):
     m, df = lab.test(spec)
     hits = francesca.attack(lab, spec, m, df, tries["n"])
     dead = [r for r in book.values() if r.get("verdict") == "killed" and r["id"] != sid]
-    questions, verdict, reason, score, final = carlo.critique(lab, row, spec, m, df, hits, dead)
+    questions, verdict, reason, score, final = carlo.critique(lab, row, spec, m, df, hits, dead, seen := brain.state("final_opened") or [])
     if final:
+        brain.state("final_opened", sorted({*seen, sid}))
         m["final"] = final
     brain.insert("desk_tests", [dict(strategy_id=sid, engine=L.ENGINE, data_from=str(lab.p.dates[L.WARM].date()), data_to=str(lab.p.dates[-1].date()),
                                      locked_from=str(L.FINAL_FROM.date()), metrics=m, years=L.years(df), curve=L.curve(df, spec["exit"]["days"]),
                                      sample_trades=lab.show(df))])
+    asked = {("francesca", r["check_key"]) for r in hits} | {("carlo", r["check_key"]) for r in questions}
+    for r in brain.select("desk_reviews", "agent,check_key,title", [["strategy_id", "eq", sid]]):
+        # answers from an earlier test must not stand next to a new verdict
+        if (r["agent"], r["check_key"]) not in asked and not r["check_key"].startswith("ai_"):
+            old = dict(check_key=r["check_key"], title=r["title"], result="note", fatal=False, detail="Not asked in the latest test.", numbers={}, sort=90)
+            (hits if r["agent"] == "francesca" else questions).append(old)
     brain.upsert("desk_reviews", [dict(r, strategy_id=sid, agent=a) for a, rows in (("francesca", hits), ("carlo", questions)) for r in rows],
                  on_conflict="strategy_id,agent,check_key")
     a = m["all"]

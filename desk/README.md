@@ -38,8 +38,12 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 - Calendar of the entry day: `dow` (1 = Monday), `month`, `day_of_month` (trading day), `days_to_month_end` (1 = last). These also take `in` with a list.
 - `rank` picks which stocks to take when more than `max_per_day` qualify.
 
-Costs per round trip: 0.20% stocks, 0.05% funds. Metrics: `avg` per trade after costs, `edge` = avg minus the market over the same hours,
+A stock counts on a day only if its real price that day was $5 or more (before later splits) and it traded $20M on a
+typical day. Costs per round trip: 0.05% for funds; for stocks 0.10% plus 0.05 times the normal daily swing, so 0.20% for a
+calm stock and up to 1% for a wild one. Before the final exam Carlo prices 60 recent trades again with the first five
+minutes of real trading, and checks that the stocks can be borrowed. `per_year` and `drawdown` are on the whole account. Metrics: `avg` per trade after costs, `edge` = avg minus the market over the same hours,
 `tstat` = the weaker of the two, measured on weekly blocks. Prices are Alpaca all-exchange daily bars, adjusted, delisted stocks included.
 
 Known limits: daily prices only; the ticker list covers what Alpaca still knows, so some dead companies are missing;
-a stock that vanishes is sold at its last price; liquidity screens use adjusted prices.
+a stock that vanishes is sold at its last price; the closing price is
+assumed for entries at the close; overnight financing on shorts is not included.
