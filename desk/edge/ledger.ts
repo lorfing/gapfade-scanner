@@ -2,12 +2,14 @@
 // deno-lint-ignore-file no-explicit-any
 export const GIANNO_START = Date.parse("2026-12-21T08:30:00-05:00"); // earlier alerts were never traded
 const COVER_FIX = Date.parse("2026-12-23T00:00:00-05:00");           // buy-backs go first since then
+const SCAN_FIX = Date.parse("2026-12-23T09:00:00-05:00");            // a scan tries again since then
 const THIN_TAG = Date.parse("2026-12-22T17:00:00-05:00");
 const HOLIDAYS = ["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31",
   "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"];
 const iso = (s?: string | null) => s ? new Date(s).toISOString() : null;
 const usd = (x: number) => `${x < 0 ? "-" : "+"}$${Math.abs(x).toFixed(0)}`;
 export const alertId = (a: any) => `${a.ticker}|${a.alert_time}`;
+const clock = (t: number) => new Date(t).toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" });
 const minutes = (s: string) => +s.slice(11, 13) * 60 + +s.slice(14, 16); // NY clock, as written by the scanner
 
 export function alertRows(alerts: any[], trades: any[]) {
@@ -127,5 +129,12 @@ export function guards(alerts: any[], trades: any[], heart: any, night: any[], n
   const blind = n.filter((x) => x < full * 0.7).length;
   add("night_prices", "heavy-pulls", "Overnight scans see every stock", n.length === 0 ? null : blind > 0 && `${blind} of ${n.length} scans had missing prices`,
     n.length ? `${n.length} scans, all complete` : "No overnight scan logged yet");
+
+  // overnight scans run every 15 minutes, so a longer pause inside one night means a lost scan
+  const at = night.map((x) => Date.parse(x.t)).sort((a, b) => a - b).filter((x) => x > SCAN_FIX);
+  const holes = at.slice(1).filter((x, i) => x - at[i] > 20 * 6e4 && x - at[i] < 6 * 36e5);
+  const lost = new Set([...holes.map((x) => clock(x - 15 * 6e4)), ...(heart.failed ?? []).map((x: any) => x.at.slice(11, 16))]);
+  add("no_scan_lost", "lost-scan", "No scan is skipped", lost.size > 0 && `Lost around ${[...lost].slice(-5).join(", ")} New York time`,
+    "No lost scan since the Dec 23 fix");
   return out;
 }
