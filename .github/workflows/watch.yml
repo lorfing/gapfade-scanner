@@ -1,0 +1,45 @@
+name: ant-watch
+on:
+  schedule:
+    - cron: "50 */4 * * *"      # only a safety net: the loop relaunches itself
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Print the current reading, send nothing"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: ant-watch-${{ inputs.dry && github.run_id || 'loop' }}
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.dry && github.ref || 'main' }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - run: |
+          git config user.name "gapfade-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - id: run
+        env:
+          PYTHONUNBUFFERED: "1"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python watch.py ${{ inputs.dry && '--dry' || '--loop' }}
+      - name: Relaunch before the 6h limit
+        if: steps.run.outputs.chain == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run watch.yml --ref main
