@@ -147,7 +147,7 @@ def oddities(lab):
     found.sort(key=lambda o: -abs(o["avg"]))
     rows, ideas = [], []
     for o in found[:14]:
-        big = abs(o["avg"]) > L.COST["stocks"]
+        big = abs(o["avg"]) > L.CALM_COST
         name = words.F[o["f"]]
         rid = f"obs-{o['f']}-{o['side']}-{o['ex']['at']}{o['ex']['days']}"
         rows.append(dict(id=rid, kind="observation", source="Alpaca prices 2016-2023", score=int(min(100, abs(o["t"]) * 8)),

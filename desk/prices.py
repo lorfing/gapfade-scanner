@@ -97,13 +97,14 @@ class Panel:
         self.dates, self.syms, self.meta = pd.DatetimeIndex(dates), list(syms), meta
         for f in FIELDS:
             setattr(self, f, data[f])
+        self.raw = data.get("raw")                 # the close people really saw that day, before later splits
         self.ix = {s: i for i, s in enumerate(self.syms)}
         self.is_fund = np.array([s in FUNDS for s in self.syms])
 
     def save(self):
         HOME.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(HOME / "panel.npz", dates=self.dates.values.astype("datetime64[D]"),
-                            syms=np.array(self.syms), **{f: getattr(self, f) for f in FIELDS})
+                            syms=np.array(self.syms), raw=self.raw, **{f: getattr(self, f) for f in FIELDS})
         (HOME / "meta.json").write_text(json.dumps(self.meta))
 
     @classmethod
@@ -111,7 +112,7 @@ class Panel:
         if not (HOME / "panel.npz").exists():
             return None
         z = np.load(HOME / "panel.npz", allow_pickle=False)
-        return cls(z["dates"], z["syms"].tolist(), {f: z[f] for f in FIELDS}, json.loads((HOME / "meta.json").read_text()))
+        return cls(z["dates"], z["syms"].tolist(), {f: z[f] for f in z.files if f not in ("dates", "syms")}, json.loads((HOME / "meta.json").read_text()))
 
 
 def _fill(store, sym, bs, day_ix):
@@ -137,6 +138,21 @@ def _clean(p):
     return len(t)
 
 
+def opening_minutes(day, symbols):
+    """What was really paid in the first five minutes of a day: {symbol: average traded price}."""
+    st = pd.Timestamp(f"{day} 09:30").tz_localize("America/New_York")
+    out = {}
+    for s, bs in bars(symbols, "1Min", st.tz_convert("UTC").isoformat(), (st + pd.Timedelta(minutes=4, seconds=59)).tz_convert("UTC").isoformat()):
+        v = sum(b["v"] for b in bs) + out.get(s, (0, 0))[1]
+        out[s] = (sum(b["v"] * b["vw"] for b in bs) + out.get(s, (0, 0))[0], v)
+    return {s: a / v for s, (a, v) in out.items() if v}
+
+
+def easy_to_borrow():
+    return {a["symbol"] for a in get("https://paper-api.alpaca.markets/v2/assets", status="active", asset_class="us_equity")
+            if a.get("shortable") and a.get("easy_to_borrow")}
+
+
 def trading_days(last=None):
     j = get("https://paper-api.alpaca.markets/v2/calendar", start=START, end=str(last or pd.Timestamp.now(tz="America/New_York").date()))
     now = pd.Timestamp.now(tz="America/New_York")
@@ -145,30 +161,20 @@ def trading_days(last=None):
     return done
 
 
-def build(log=print):
-    """About an hour of polite downloading. Every finished batch is kept, so a run that is cut off
-    continues where it stopped (batches older than 2 days are thrown away)."""
-    parts, plan = HOME / "parts", HOME / "parts" / "plan.json"
-    if plan.exists() and time.time() - json.loads(plan.read_text())["at"] < 2 * 86400:
-        j = json.loads(plan.read_text())
-        keep, delisted, days = j["keep"], set(j["delisted"]), j["days"]
-        log(f"continuing an unfinished download of {len(keep)} stocks")
-    else:
-        shutil.rmtree(parts, ignore_errors=True)
-        parts.mkdir(parents=True)
-        keep, delisted = liquid_ever(log)
-        days = trading_days()
-        plan.write_text(json.dumps(dict(at=time.time(), keep=keep, delisted=sorted(delisted), days=days)))
+def _download(keep, days, adjustment, log):
+    """Daily bars for a list of stocks. Every finished batch is kept, so a run that is cut off
+    continues where it stopped."""
+    parts = HOME / "parts" / adjustment
+    parts.mkdir(parents=True, exist_ok=True)
     ix, store = {d: i for i, d in enumerate(days)}, {}
     for i in range(0, len(keep), 100):
         part = parts / f"{i}.npz"
         if part.exists():
             z = np.load(part, allow_pickle=False)
-            for k, s in enumerate(z["syms"].tolist()):
-                store[s] = {f: z[f][:, k] for f in FIELDS}
+            store.update({s: {f: z[f][:, k] for f in FIELDS} for k, s in enumerate(z["syms"].tolist())})
             continue
         new = {}
-        for s, bs in bars(keep[i:i + 100], "1Day", START):
+        for s, bs in bars(keep[i:i + 100], "1Day", START, adjustment=adjustment):
             _fill(new, s, bs, ix)
         got = sorted(new)
         if got:
@@ -176,12 +182,35 @@ def build(log=print):
             (parts / "tmp.npz").rename(part)
         store.update(new)
         if i % 500 == 0:
-            log(f"daily prices {i} of {len(keep)} stocks")
+            log(f"{'real' if adjustment == 'raw' else 'adjusted'} daily prices {i} of {len(keep)} stocks")
+    return store
+
+
+def _raw_close(store, syms, n):
+    none = np.full(n, np.nan, "float32")
+    return np.column_stack([store[s]["c"] if s in store else none for s in syms])
+
+
+def build(log=print):
+    """About 90 minutes of polite downloading. Batches older than 2 days are thrown away."""
+    plan = HOME / "parts" / "plan.json"
+    if plan.exists() and time.time() - json.loads(plan.read_text())["at"] < 2 * 86400:
+        j = json.loads(plan.read_text())
+        keep, delisted, days = j["keep"], set(j["delisted"]), j["days"]
+        log(f"continuing an unfinished download of {len(keep)} stocks")
+    else:
+        shutil.rmtree(HOME / "parts", ignore_errors=True)
+        (HOME / "parts").mkdir(parents=True)
+        keep, delisted = liquid_ever(log)
+        days = trading_days()
+        plan.write_text(json.dumps(dict(at=time.time(), keep=keep, delisted=sorted(delisted), days=days)))
+    store = _download(keep, days, "all", log)
     got = sorted(store)
-    p = Panel(days, got, {f: np.column_stack([store[s][f] for s in got]) for f in FIELDS}, {})
+    raw = _raw_close(_download(keep, days, "raw", log), got, len(days))
+    p = Panel(days, got, {f: np.column_stack([store[s][f] for s in got]) for f in FIELDS} | dict(raw=raw), {})
     p.meta = dict(source="alpaca-sip", built=days[-1], delisted=len(delisted & set(got)), cleaned=_clean(p))
     p.save()
-    shutil.rmtree(parts, ignore_errors=True)
+    shutil.rmtree(HOME / "parts", ignore_errors=True)
     return p
 
 
@@ -205,7 +234,7 @@ def update(p, log=print):
         return p
     n_old = len(p.dates)
     pad = lambda a: np.vstack([a, np.full((len(new), a.shape[1]), np.nan, "float32")])
-    p = Panel(list(p.dates.strftime("%Y-%m-%d")) + new, p.syms, {f: pad(getattr(p, f)) for f in FIELDS}, p.meta)
+    p = Panel(list(p.dates.strftime("%Y-%m-%d")) + new, p.syms, {f: pad(getattr(p, f)) for f in (*FIELDS, "raw")}, p.meta)
     alive = [s for s, ok in zip(p.syms, np.isfinite(p.c[max(0, n_old - 15):n_old]).any(axis=0)) if ok]
     ix = {d: i for i, d in enumerate(p.dates.strftime("%Y-%m-%d"))}
     start = str(p.dates[max(0, n_old - 5)].date())
@@ -227,6 +256,13 @@ def update(p, log=print):
             if both.any() and np.nanmax(np.abs(col["c"][:n_old][both] / old[both] - 1)) > 0.0005:
                 redo.append(s)
         put({s: c for s, c in fresh.items() if s not in redo})
+    real = {}
+    for i in range(0, len(alive), 200):
+        for s, bs in bars(alive[i:i + 200], "1Day", start, adjustment="raw"):
+            _fill(real, s, bs, ix)
+    for s, col in real.items():
+        ok = np.isfinite(col["c"])
+        p.raw[ok, p.ix[s]] = col["c"][ok]
     for i in range(0, len(redo), 100):
         fresh = {}
         for s, bs in bars(redo[i:i + 100], "1Day", START):
@@ -247,4 +283,9 @@ def panel(log=print):
             if p is None:
                 raise
             log("rebuild failed, updating the old prices instead")
+    if p.raw is None:                              # a price file from before the real closes were kept
+        days = list(p.dates.strftime("%Y-%m-%d"))
+        p.raw = _raw_close(_download(p.syms, days, "raw", log), p.syms, len(days))
+        p.save()
+        shutil.rmtree(HOME / "parts", ignore_errors=True)
     return update(p, log)

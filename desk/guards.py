@@ -101,6 +101,15 @@ def bench(panel):
     out = [_row("real_prices", "untraded-backtest", "Tests use real traded prices", ok, f"Alpaca, all US exchanges, up to {panel.dates[-1]:%b %-d, %Y}"),
            _row("delisted_included", "survivors-only", "Dead companies are in the tests", gone >= 100, f"{gone} delisted stocks among {len(panel.syms)}")]
     try:
+        lab = L.Lab(panel)
+        ok = lab.eligible(L.MIN_DVOL)
+        low = float(panel.raw[ok].min())
+        split = int((panel.raw[ok] < panel.c[ok] * 0.5).sum())
+        out.append(_row("price_that_day", "penny-stocks", "Cheap stocks stay out of the tests", low >= L.MIN_PRICE,
+                        f"Lowest real price used: ${low:.2f}. {split:,} stock days look dearer now than they were, because of later splits"))
+    except (TypeError, ValueError) as e:
+        out.append(_row("price_that_day", "penny-stocks", "Cheap stocks stay out of the tests", False, f"Real prices are missing ({e})"))
+    try:
         note, good = selftest.run(), True
     except AssertionError as e:
         note, good = f"The test bench got a known answer wrong: {e}", False

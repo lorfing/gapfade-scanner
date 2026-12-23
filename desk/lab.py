@@ -12,11 +12,14 @@ import hashlib, json, warnings
 import numpy as np
 import pandas as pd
 
-ENGINE = "lab-1"
+ENGINE = "lab-2"
 CHECK_FROM, FINAL_FROM = pd.Timestamp("2024-01-01"), pd.Timestamp("2026-07-01")
-COST = {"stocks": 0.20, "list": 0.05}      # % per round trip: spread, slippage, fees (large funds are cheaper)
-MIN_DVOL = 20e6                            # average dollars traded a day over the last 20 days
-MIN_PRICE = 3.0
+FUND_COST = 0.05                           # % per round trip for the big funds
+STOCK_COST = (0.10, 0.05, 1.0)             # % per round trip: 0.10 + 0.05 x normal daily swing, at most 1. A calm stock
+                                           # (2% a day) costs 0.20, a wild one (8%) costs 0.50: spreads grow with the swings
+CALM_COST = 0.20                           # what a calm stock costs, the least any stock idea must beat
+MIN_DVOL = 20e6                            # dollars traded on a typical (median) day of the last 20, so one crazy day does not count
+MIN_PRICE = 5.0                            # the real price that day, before later splits
 WARM = 252                                 # days needed before the first signal
 
 
@@ -68,6 +71,8 @@ class Lab:
             return p.dv / _shift(_roll(p.dv, 20), 1)
         if name == "dvol20":                         # millions of dollars a day
             return _roll(p.dv, 20) / 1e6
+        if name == "typical_dvol":                   # median, in millions
+            return _roll(p.dv, 20, "median") / 1e6
         if name == "from_high":
             return (c / _roll(p.h, 252, "max", 200) - 1) * 100
         if name == "from_low":
@@ -100,7 +105,7 @@ class Lab:
         key = f"ok{min_dvol}"
         if key not in self._f:
             with np.errstate(all="ignore"):
-                self._f[key] = (self.feat("dvol20") * 1e6 >= min_dvol) & (self.p.c >= MIN_PRICE) & ~self.p.is_fund
+                self._f[key] = (self.feat("typical_dvol") * 1e6 >= min_dvol) & (self.p.raw >= MIN_PRICE) & ~self.p.is_fund
         return self._f[key]
 
     # ---- one strategy ----
@@ -178,9 +183,14 @@ class Lab:
         D, S = np.array(D, int), np.array(S, int)
         raw = mv[D, S].astype("float64")
         uni = "list" if (spec.get("universe") or {}).get("symbols") else "stocks"
-        cost = spec.get("cost", COST[uni])
         df = pd.DataFrame(dict(t=D, s=S, date=dates[D], gross=side * raw))
-        df["net"] = df.gross - cost
+        df["cost"] = FUND_COST
+        if uni == "stocks":
+            a, b, top = STOCK_COST
+            df["cost"] = np.minimum(a + b * np.nan_to_num(self.feat("vol20")[np.maximum(D - 1, 0), S], nan=8.0), top) if len(D) else 0.0
+        df["net"] = df.gross - df.cost
+        # share of the money in each trade: room is kept for a full day of positions, every day they overlap
+        df["w"] = 1.0 if uni == "list" else 1 / (cap * max(n, 1))
         df["bench"] = side * self.bench(spec, mv, uni)[D] if len(D) else 0.0
         df["edge"] = df.net - df.bench
         return df
@@ -238,7 +248,7 @@ def stats(df, hold):
     if df.empty:
         return dict(trades=0, days=0, win=None, avg=None, edge=None, tstat=None)
     day = df.groupby("date")[["net", "edge"]].mean()
-    curve = (day.net / max(hold, 1)).cumsum()
+    curve = (df.net * df.w).groupby(df.date).sum().cumsum()        # return on the whole account
     yrs = max((df.date.max() - df.date.min()).days / 365.25, 0.25)
     r = dict(trades=len(df), days=len(day), win=(df.net > 0).mean() * 100, avg=df.net.mean(), median=df.net.median(),
              edge=df.edge.mean(), avg_day=day.net.mean(), edge_day=day.edge.mean(),
@@ -256,7 +266,7 @@ def years(df):
 def curve(df, hold, points=160):
     if df.empty:
         return []
-    c = (df.groupby("date").net.mean() / max(hold, 1)).cumsum()
+    c = (df.net * df.w).groupby(df.date).sum().cumsum()
     c = c.iloc[np.unique(np.linspace(0, len(c) - 1, min(points, len(c))).astype(int))]
     return [dict(d=str(d.date()), v=round(float(v), 2)) for d, v in c.items()]
 

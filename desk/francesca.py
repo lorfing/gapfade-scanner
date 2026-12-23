@@ -31,13 +31,13 @@ def attack(lab, spec, m, df, tries):
     add("makes_money", "Makes money after costs", a["avg"] > 0 and a["avg_day"] > 0,
         f"{pct(a['avg'])} per trade, {pct(a['avg_day'])} per day traded", avg=a["avg"])
     add("beats_market", "Better than just holding the market", a["edge"] > 0 and a["edge_day"] > 0,
-        f"{pct(a['edge'])} per trade above the market over the same hours", edge=a["edge"])
+        f"{pct(a['edge'])} per trade and {pct(a['edge_day'])} per day traded, compared with the market", edge=a["edge"])
     add("unseen", "Works in years it was not built on", ch["avg"] > 0 and ch["edge_day"] > 0,
-        f"2016-2023: {pct(st['avg'])} per trade. Since 2024: {pct(ch['avg'])}", study=st["avg"], check=ch["avg"])
+        f"2016-2023: {pct(st['avg'])} per trade. Since 2024: {pct(ch['avg'])} per trade, {pct(ch['edge_day'])} per day against the market", study=st["avg"], check=ch["avg"])
     if any(r["fatal"] and r["result"] == "fail" for r in out):
         return out                      # already dead: no need to run the slow attacks
 
-    cost = spec.get("cost", L.COST["list" if (spec.get("universe") or {}).get("symbols") else "stocks"])
+    cost = df.cost.mean()
     add("double_cost", "Survives double costs", a["avg"] - cost > 0, f"{pct(a['avg'] - cost)} per trade if trading costs twice as much")
     cut = max(int(len(df) * 0.01), 1)
     rest = df.sort_values("net").iloc[:-cut].net.mean()
