@@ -26,5 +26,19 @@
   "time": "2026-12-23T07:00-05:00",
   "headline": "Why Critical Metals Stock Slumped on Monday",
   "thin": false
+ },
+ {
+  "ticker": "NUAI",
+  "name": "New Era Energy & Digital, Inc.",
+  "base": 5.11,
+  "price": 6.12,
+  "move": 19.8,
+  "cap": 718310016,
+  "session": "pre",
+  "again": false,
+  "day": "2026-12-23",
+  "time": "2026-12-23T08:00-05:00",
+  "headline": "",
+  "thin": false
  }
 ]
