@@ -1,6 +1,6 @@
 # Gianno (paper bot)
 
-8 trades, 4 won (50%), total $-361 before costs. 7 alerts not traded (no fill or skipped).
+8 trades, 4 won (50%), total $-361 before costs. 8 alerts not traded (no fill or skipped).
 
 Bot vs Alfredo's recap: same outcome on 6 of 8 trades. ⚠️ marks a trade where they disagree (usually the safety stop, a missed fill, or the entry 0.5% under the alert price).
 
@@ -21,3 +21,4 @@ Bot vs Alfredo's recap: same outcome on 6 of 8 trades. ⚠️ marks a trade wher
 | 2026-12-23 | MP | 5.2% | C | +0.2% | +0.1% | at the open | 42.93 → 42.90 | +4 |
 | 2026-12-23 | WH | 5.9% | D | +4.9% | – | no fill: no buyer at $79.59 or better within 30 min (last price $79.99) | – | – |
 | 2026-12-23 | C | 6.0% | A | ? | – | no fill: no buyer at $113.83 or better within 30 min (last price $114.17) | – | – |
+| 2026-12-23 | AMTM | 7.1% | B | ? | – | no fill: no buyer at $26.50 or better within 30 min (last price $26.63) | – | – |
