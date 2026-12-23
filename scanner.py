@@ -99,6 +99,18 @@ def save_log(log):
 AVG_VOL = {}
 
 
+def again(fn, *args, **kw):
+    """One hiccup of a website must not cost a whole scan (Dec 23: the 3:30 overnight scan was lost)."""
+    for attempt in range(3):
+        try:
+            return fn(*args, **kw)
+        except Exception as e:
+            print(f"{getattr(fn, '__name__', fn)}: attempt {attempt + 1} failed:", repr(e)[:200])
+            if attempt == 2:
+                raise
+            time.sleep(5 * (attempt + 1))
+
+
 def universe():
     q = EquityQuery("and", [
         EquityQuery("eq", ["region", "us"]),
@@ -108,7 +120,7 @@ def universe():
     ])
     out, off = {}, 0
     while len(out) < MAX_TICKERS:
-        r = yf.screen(q, offset=off, size=250, sortField="intradaymarketcap", sortAsc=False)
+        r = again(yf.screen, q, offset=off, size=250, sortField="intradaymarketcap", sortAsc=False)
         quotes = r.get("quotes", [])
         if not quotes:
             break
@@ -154,7 +166,7 @@ def alpaca_overnight(tickers):
     out = {}
     for i in range(0, len(tickers), 100):
         for attempt in range(6):   # Dec 22: 429s during a backtest left 7 night scans half-blind
-            r = requests.get("https://data.alpaca.markets/v2/stocks/snapshots",
+            r = again(requests.get, "https://data.alpaca.markets/v2/stocks/snapshots",
                              params={"symbols": ",".join(tickers[i:i + 100]), "feed": "overnight"},
                              headers={"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec}, timeout=30)
             if r.status_code != 429:
@@ -198,6 +210,7 @@ def log_night(now, night, movers, log):
 
 CAL = {}
 HEART = {}
+FAILED = []          # scans that crashed since this loop started; the trading desk raises a flag on them
 
 
 def session_close_time(day):
@@ -968,6 +981,7 @@ def loop(max_minutes=320):
                 cycle(now)
             except Exception as e:
                 print("cycle error:", repr(e))
+                FAILED.append(dict(at=now.isoformat(timespec="minutes"), error=type(e).__name__))
             try:
                 bigmove.run(sys.modules[__name__], now)
             except Exception as e:
@@ -982,7 +996,7 @@ def loop(max_minutes=320):
             print("bot error:", repr(e))
         try:   # heartbeat: shows in the repo that the loop is alive and what the last scan saw
             (HERE / "data" / "heartbeat.json").write_text(json.dumps(dict(
-                loop_alive=last_cycle.isoformat(timespec="minutes"), **HEART)))
+                loop_alive=last_cycle.isoformat(timespec="minutes"), failed=FAILED[-10:], **HEART)))
         except Exception as e:
             print("heartbeat:", repr(e))
         commit_log()
