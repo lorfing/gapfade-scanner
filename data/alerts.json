@@ -7837,5 +7837,27 @@
   "recent_last": 41.89,
   "thin": false,
   "news_grade": "C"
+ },
+ {
+  "ticker": "WH",
+  "base_close": 75.51,
+  "price": 79.99,
+  "gap_pct": 5.9,
+  "rise_pct": 0.0,
+  "sess_high": 79.99,
+  "cap_b": 5.5,
+  "volume": 100,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-23T07:00-05:00",
+  "headline": "",
+  "avg_volume": 1061113,
+  "volume_feed": "SIP",
+  "runup_pct": -0.4,
+  "recent_trades": 1,
+  "recent_dollars": 7998,
+  "recent_last": 79.99,
+  "thin": true,
+  "news_grade": "D"
  }
 ]
