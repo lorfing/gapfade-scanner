@@ -225,7 +225,12 @@
   "entry_order": "d936cf20-21ac-4534-8426-d118ee8a33db",
   "placed": "2026-12-22T17:15-05:00",
   "status": "open",
-  "entry_price": 65.03
+  "entry_price": 65.03,
+  "cover_order": "1a01cba2-6c64-4e39-9712-e1d1344d5e37",
+  "cover_reason": "open",
+  "cover_orders": [
+   "1a01cba2-6c64-4e39-9712-e1d1344d5e37"
+  ]
  },
  {
   "ticker": "HOOD",
@@ -244,7 +249,12 @@
   "entry_order": "2f78c45a-e506-40d0-94da-986fa37ea53d",
   "placed": "2026-12-22T17:15-05:00",
   "status": "open",
-  "entry_price": 77.87
+  "entry_price": 77.87,
+  "cover_order": "9a96995b-212d-467f-9066-52d7d16a0322",
+  "cover_reason": "open",
+  "cover_orders": [
+   "9a96995b-212d-467f-9066-52d7d16a0322"
+  ]
  },
  {
   "ticker": "GEV",
@@ -283,7 +293,12 @@
   "entry_order": "6c4ac818-910b-4e62-b824-0b1af31203f4",
   "placed": "2026-12-23T04:30-05:00",
   "status": "open",
-  "entry_price": 42.93
+  "entry_price": 42.93,
+  "cover_order": "f3ad8bef-4668-42da-a849-02b8efa6ec8b",
+  "cover_reason": "open",
+  "cover_orders": [
+   "f3ad8bef-4668-42da-a849-02b8efa6ec8b"
+  ]
  },
  {
   "ticker": "WH",
