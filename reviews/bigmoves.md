@@ -1,6 +1,6 @@
 # Big moves: from the alert to the open
 
-Updated 2026-12-23 10:13 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day. Sharp fall = the open is 5% or more below the highest price after the alert. The high is only known afterwards, so that fall is not a profit anyone could have made.
+Updated 2026-12-23 18:51 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day. Sharp fall = the open is 5% or more below the highest price after the alert. The high is only known afterwards, so that fall is not a profit anyone could have made.
 
 ## Live alerts
 
@@ -50,15 +50,15 @@ One trading day later, at the official close:
 | Group | Counted | Below the alert a day later | Average at the first open | Average a day later | Middle a day later | Fell only later | Typical rise against a short | Worst rise against a short |
 |---|---|---|---|---|---|---|---|---|
 | Up 15-20% | 24 | 14 (58%) | -2.09% | -2.09% | -3.83% | 2 | +5.6% | +42.2% |
-| Up 20%+ | 13 | 8 (62%) | -6.50% | -4.63% | -7.58% | 1 | +2.5% | +37.9% |
-| All up | 37 | 22 (59%) | -3.64% | -2.98% | -4.26% | 3 | +4.7% | +42.2% |
-| All down | 16 | 11 (69%) | +1.54% | +0.98% | -6.00% | 7 | +6.7% | +41.0% |
+| Up 20%+ | 14 | 9 (64%) | -8.26% | -6.41% | -9.11% | 1 | +3.6% | +37.9% |
+| All up | 38 | 23 (61%) | -4.37% | -3.68% | -4.32% | 3 | +5.0% | +42.2% |
+| All down | 18 | 12 (67%) | +1.70% | +0.70% | -5.61% | 7 | +6.7% | +41.0% |
 
 | Day | Stock | Move at alert | Sent (NY) | Close before | Price after alert | High | High at (NY) | Low | Open | Alert to open | High to open | Day later | Alert to day later | Highest since the alert | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2026-12-22 | CGEM | -16.7% | 12-22 07:30 pre | 8.86 | 7.85 | 8.00 | 12-22 07:43 | 7.25 | 7.25 | -7.6% | -9.3% |  |  |  |  |
-| 2026-12-22 | LEGN | -15.8% | 12-22 07:30 pre | 19.53 | 16.50 | 18.78 | 12-22 09:18 | 16.49 | 18.72 | +13.5% | -0.3% |  |  |  |  |
-| 2026-12-22 | CGEM | +20.1% | 12-21 18:15 post | 8.86 | 10.54 | 11.32 | 12-22 01:15 | 7.25 | 7.25 | -31.2% | -36.0% |  |  |  |  |
+| 2026-12-22 | CGEM | -16.7% | 12-22 07:30 pre | 8.86 | 7.85 | 8.00 | 12-22 07:43 | 7.25 | 7.25 | -7.6% | -9.3% | 7.42 | -5.4% | +1.9% |  |
+| 2026-12-22 | LEGN | -15.8% | 12-22 07:30 pre | 19.53 | 16.50 | 18.78 | 12-22 09:18 | 16.49 | 18.72 | +13.5% | -0.3% | 16.90 | +2.4% | +13.8% |  |
+| 2026-12-22 | CGEM | +20.1% | 12-21 18:15 post | 8.86 | 10.54 | 11.32 | 12-22 01:15 | 7.25 | 7.25 | -31.2% | -36.0% | 7.42 | -29.6% | +7.5% |  |
 | 2026-12-22 | PEPG | +26.2% | 12-21 16:30 post | 4.38 | 5.49 |  |  |  |  |  |  |  |  |  | no opening price |
 | 2026-12-21 | ASTS | +17.8% | 12-21 09:15 pre | 28.12 | 33.21 | 33.29 | 12-21 09:20 | 32.44 | 32.57 | -1.9% | -2.1% | 30.12 | -9.3% | +6.3% |  |
 | 2026-12-21 | XE | +17.2% | 12-21 08:00 pre | 9.51 | 11.12 | 11.38 | 12-21 08:25 | 10.64 | 10.56 | -5.0% | -7.2% | 9.84 | -11.5% | +2.3% |  |
