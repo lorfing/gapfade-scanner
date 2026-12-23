@@ -16,7 +16,7 @@ yfinance (free, delayed). Not financial advice; it only flags candidates.
 10 points. Never traded by the paper bot; logged in data/bigmoves.json.
 
 `bigtrack.py` follows each of these alerts to the next open, as a strategy of its own: the price really
-paid after the alert, the high and low on the way, the opening auction. Recap on Telegram around 15:52-16:00
+paid after the alert, the high and low on the way, the opening auction, and again one trading day later. Recap on Telegram around 15:52-16:00
 Rome, all results in reviews/bigmoves.md. Past days: run the workflow with `bigreplay` = a start date.
 
 ## Trading desk

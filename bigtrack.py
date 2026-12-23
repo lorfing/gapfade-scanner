@@ -14,7 +14,11 @@ For each alert it records
 A result counts only if the stock really traded around the alert (MIN_TRADES, MIN_DOLLARS).
 One trade per stock, direction and trading day: "still moving" pings are followed but not counted.
 
-Results: data/bigmoves.json (field "track"), a Telegram recap after the open, reviews/bigmoves.md.
+One trading day later the stock is checked again (field "later"), because some only correct then: that day's
+open and official close, the close of the first day, and the highest price since the alert, which is how
+far it went against a short. The alert-to-open result is never changed by it.
+
+Results: data/bigmoves.json (fields "track" and "later"), a Telegram recap after the open, reviews/bigmoves.md.
 replay() rebuilds past days on the same 15-minute scan grid into data/bigmoves_past.json; past and
 live results are always shown apart.
 """
@@ -33,6 +37,8 @@ SHARP = 5.0                # % from the high to the open that counts as a sharp 
 START_WAIT = 15            # minutes: no trade within this time after the alert = could not get in
 SEND_DELAY = 3             # minutes from scan to message, when the sending time was not saved
 READY = 9 * 60 + 52        # NY minutes; the free plan shows 9:30-9:35 trades 15 minutes later
+LATE_READY = 20            # minutes after the close before the closing price is read
+PAST_BATCH = 5             # replayed moves checked per scan, so Alfredo is never held up
 NY = "America/New_York"
 HERE = Path(__file__).parent
 PAST = HERE / "data" / "bigmoves_past.json"
@@ -111,7 +117,7 @@ def record_path(log, night, now):
     """Overnight prices cannot be fetched later, so keep them for every alert still being followed."""
     changed = False
     for a in log:
-        if a.get("track") or a["ticker"] not in night:
+        if a.get("later") or a["ticker"] not in night:
             continue
         price, ts, vol = night[a["ticker"]]
         path = a.get("path", [])
@@ -120,6 +126,95 @@ def record_path(log, night, now):
         a["path"] = path + [[now.strftime("%m-%d %H:%M"), round(price, 3), ts.isoformat(), int(vol)]]
         changed = True
     return changed
+
+
+def next_day(day, close_time):
+    return trade_day(pd.Timestamp(day) + pd.Timedelta(days=1), close_time)
+
+
+def closing_time(sc, day):
+    return pd.Timestamp(f"{day} {sc.session_close_time(day) or '16:00'}").tz_localize(NY)
+
+
+def later_out(sc, log, now, limit=None, pause=0.0):
+    """One trading day after the open: where is the stock, and how high did it go on the way?"""
+    done = []
+    for a in log:
+        t = a.get("track")
+        if not t or a.get("later") or (limit is not None and len(done) >= limit):
+            continue
+        if not t.get("start") or not t.get("open"):
+            a["later"] = dict(status="none")      # nothing to compare with
+            continue
+        day = next_day(t["day"], sc.session_close_time)
+        if day is None:
+            continue
+        end = closing_time(sc, day)
+        if now < end + pd.Timedelta(minutes=LATE_READY):
+            continue
+        j = sc.alpaca_get("/v2/stocks/bars", symbols=a["ticker"], timeframe="1Day", feed="sip",
+                          start=f"{t['day']}T00:00:00Z", end=f"{day}T23:59:59Z")
+        closes = {str(ny(b["t"]).date()): b["c"] for b in (j.get("bars") or {}).get(a["ticker"], [])}
+        bars = minute_bars(sc, a["ticker"], sent(a), end)
+        if not j or bars is None:
+            continue                              # Alpaca did not answer: next scan
+        if t["day"] not in closes or str(day) not in closes:
+            if now > end + pd.Timedelta(days=3):
+                a["later"] = dict(status="none")  # halted or gone
+            continue
+        if bigmove.split_near(a["ticker"], end):
+            a["later"] = dict(status="none")
+            continue
+        start = t["start"]
+        points = [b["p"] for b in bars] + [p for _, p, ts, _ in a.get("path", []) if sent(a) < ny(ts) < end]
+        high = max(points + [start, t["open"], closes[t["day"]], closes[str(day)]])
+        pct = lambda p: round((p / start - 1) * 100, 2) if p else None
+        opened = sc.official_open(a["ticker"], day)
+        a["later"] = dict(status=t["status"], day=str(day), first_close=closes[t["day"]], open=opened,
+                          close=closes[str(day)], first_close_change=pct(closes[t["day"]]), open_change=pct(opened),
+                          change=pct(closes[str(day)]), high=round(high, 3), against=pct(high))
+        done.append(a)
+        time.sleep(pause)
+    return done
+
+
+def later_score(rows):
+    ok = [a for a in rows if (a.get("later") or {}).get("status") == "ok"]
+    if not ok:
+        return None
+    v = sorted(a["later"]["change"] for a in ok)
+    w = sorted(a["later"]["against"] for a in ok)
+    mid = lambda x: (x[(len(x) - 1) // 2] + x[len(x) // 2]) / 2
+    return dict(n=len(ok), below=sum(x < 0 for x in v), avg=sum(v) / len(v), mid=mid(v), against=mid(w), worst=w[-1],
+                to_open=sum(a["track"]["change"] for a in ok) / len(ok),
+                only_later=sum(a["track"]["change"] >= 0 > a["later"]["change"] for a in ok))
+
+
+def later_recap(rows, log):
+    day = pd.Timestamp(rows[0]["later"]["day"])
+    out = [f"📅 BIG MOVES · ONE DAY LATER\n{day:%a %b} {day.day}, at the close"]
+    for a in sorted(rows, key=lambda a: a["later"]["change"]):
+        t, x = a["track"], a["later"]
+        out.append(f"{'⬆️' if x['change'] >= 0 else '⬇️'} {a['ticker']} {x['change']:+.1f}% since the alert\n"
+                   f"Alert {t['start']:.2f}, open {t['open']:.2f} ({t['change']:+.1f}%), now {x['close']:.2f}\n"
+                   f"Highest on the way: {x['high']:.2f} ({x['against']:+.1f}%)")
+    s = later_score([a for a in firsts(log) if a["move"] > 0])
+    if s:
+        out.append(f"So far, up moves\n{s['below']} of {s['n']} were below the alert price a day later. "
+                   f"Average {s['avg']:+.1f}%, against {s['to_open']:+.1f}% at the first open")
+    return "\n\n".join(out)
+
+
+def later_table(log):
+    rows = firsts(log)
+    out = ["| Group | Counted | Below the alert a day later | Average at the first open | Average a day later | Middle a day later "
+           "| Fell only later | Typical rise against a short | Worst rise against a short |", "|---|---|---|---|---|---|---|---|---|"]
+    for name, f in (("Up 15-20%", lambda m: 15 <= m < 20), ("Up 20%+", lambda m: m >= 20), ("All up", lambda m: m > 0),
+                    ("All down", lambda m: m < 0)):
+        s = later_score([a for a in rows if f(a["move"])])
+        out.append(f"| {name} | {s['n']} | {s['below']} ({100 * s['below'] / s['n']:.0f}%) | {s['to_open']:+.2f}% | {s['avg']:+.2f}% | {s['mid']:+.2f}% "
+                   f"| {s['only_later']} | {s['against']:+.1f}% | {s['worst']:+.1f}% |" if s else f"| {name} | 0 | | | | | | | |")
+    return "One trading day later, at the official close:\n\n" + "\n".join(out)
 
 
 def firsts(log):
@@ -191,18 +286,21 @@ def table(log):
 
 
 def listing(log):
-    out = ["| Day | Stock | Move at alert | Sent (NY) | Close before | Price after alert | High | High at (NY) | Low | Open | Alert to open | High to open | Note |",
-           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    out = ["| Day | Stock | Move at alert | Sent (NY) | Close before | Price after alert | High | High at (NY) | Low | Open | Alert to open | High to open | Day later | Alert to day later | Highest since the alert | Note |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     n = lambda x: f"{x:.2f}" if x is not None else ""
     for a in sorted(firsts(log), key=lambda a: (a["track"]["day"], a["time"]), reverse=True):
         t = a["track"]
         note = {"ok": "", "thin": "too few trades, not counted", "no trades": "nobody traded, not counted",
                 "no open": "no opening price"}[t["status"]]
         ch = f"{t['change']:+.1f}%" if "change" in t else ""
+        x = a.get("later") or {}
+        lc = f"{x['change']:+.1f}%" if "change" in x else ""
+        ag = f"{x['against']:+.1f}%" if "against" in x else ""
         fh = f"{t['from_high']:+.1f}%" if "from_high" in t else ""
         top = t["high_at"][5:16].replace("T", " ") if t.get("high_at") else ""
         out.append(f"| {t['day']} | {a['ticker']} | {a['move']:+.1f}% | {a['time'][5:16].replace('T', ' ')} {a['session']} | {n(a['base'])} "
-                   f"| {n(t['start'])} | {n(t.get('high'))} | {top} | {n(t.get('low'))} | {n(t['open'])} | {ch} | {fh} | {note} |")
+                   f"| {n(t['start'])} | {n(t.get('high'))} | {top} | {n(t.get('low'))} | {n(t['open'])} | {ch} | {fh} | {n(x.get('close'))} | {lc} | {ag} | {note} |")
     return "\n".join(out)
 
 
@@ -213,12 +311,12 @@ def write_review(now):
            "Minus = the stock fell between the alert and the open. Real traded prices, before costs. "
            "First alert per stock and day. "
            f"Sharp fall = the open is {SHARP:.0f}% or more below the highest price after the alert. The high is only known "
-           "afterwards, so that fall is not a profit anyone could have made.\n\n## Live alerts\n\n" + table(live) + "\n\n" + listing(live) + "\n")
+           "afterwards, so that fall is not a profit anyone could have made.\n\n## Live alerts\n\n" + table(live) + "\n\n" + later_table(live) + "\n\n" + listing(live) + "\n")
     if past:
         txt += ("\n## Replay of earlier days\n\nRebuilt afterwards with the same rules, every 15 minutes. "
                 "These alerts were not sent at the time. No overnight (20:00-04:00 NY) alerts, that data is not available afterwards. "
                 "Only stocks that still pass Alfredo's size and price limits today are included.\n\n"
-                + table(past) + "\n\n" + listing(past) + "\n")
+                + table(past) + "\n\n" + later_table(past) + "\n\n" + listing(past) + "\n")
     REVIEW.parent.mkdir(exist_ok=True)
     REVIEW.write_text(txt)
 
@@ -247,19 +345,33 @@ def close_out(sc, log, now, pause=0.0):
     return done
 
 
-def run(sc, now):
+def run(sc, now, all_past=False):
     log = json.loads(bigmove.LOG.read_text()) if bigmove.LOG.exists() else []
-    done = close_out(sc, log, now)
-    if not done:
+    settled = lambda rows: sum("later" in a for a in rows)     # also counts the ones that can't be checked
+    before = settled(log)
+    done, later = close_out(sc, log, now), later_out(sc, log, now)
+    if done or settled(log) != before:
+        bigmove.LOG.write_text(json.dumps(log, indent=1))
+    past = json.loads(PAST.read_text()) if PAST.exists() else []
+    m, before = now.hour * 60 + now.minute, settled(past)
+    filled = []
+    if not 9 * 60 + 15 <= m < READY:             # around the bell Alpaca belongs to Gianno
+        filled = later_out(sc, past, now, limit=None if all_past else PAST_BATCH, pause=0.4)
+    if settled(past) != before:
+        PAST.write_text(json.dumps(past, indent=1))
+    if not (done or later or filled):
         return
-    bigmove.LOG.write_text(json.dumps(log, indent=1))
     write_review(now)
+    keep = {id(a) for a in firsts(log)}
     for day in sorted({a["track"]["day"] for a in done}):
-        keep = {id(a) for a in firsts(log)}
         rows = [a for a in done if a["track"]["day"] == day and id(a) in keep]
         if rows:
             sc.notify(recap(rows, log))
-    print(f"big move track: {len(done)} alerts followed to the open")
+    for day in sorted({a["later"]["day"] for a in later}):
+        rows = [a for a in later if a["later"]["day"] == day and id(a) in keep and a["later"]["status"] == "ok"]
+        if rows:
+            sc.notify(later_recap(rows, log))
+    print(f"big move track: {len(done)} followed to the open, {len(later)} a day later, {len(filled)} replayed ones a day later")
 
 
 def replay(sc, now, start):
@@ -317,6 +429,7 @@ def replay(sc, now, start):
         log += hits
         time.sleep(0.6)
     close_out(sc, log, now, pause=0.6)
+    later_out(sc, log, now, pause=0.4)
     PAST.write_text(json.dumps([a for a in log if a.get("track")], indent=1))
     write_review(now)
     print(f"replay done: {len(cand)} candidates, {len(log)} alerts")

@@ -931,7 +931,7 @@ def main():
         bigmove.run(sys.modules[__name__], now, dry=True)
         return
     if "--bigtrack" in sys.argv:
-        bigtrack.run(sys.modules[__name__], now)
+        bigtrack.run(sys.modules[__name__], now, all_past=True)
         return
     if "--bigreplay" in sys.argv:
         bigtrack.replay(sys.modules[__name__], now, sys.argv[sys.argv.index("--bigreplay") + 1])
