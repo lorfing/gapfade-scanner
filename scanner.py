@@ -30,6 +30,7 @@ from yfinance import EquityQuery
 
 import bigmove
 import bigtrack
+import tags
 import trader
 
 # ---- thresholds (tune these) -------------------------------------------
@@ -359,6 +360,7 @@ def scan(session, now):
     for h in new:
         h.update(session=session, weekend=weekend, alert_time=now.isoformat(timespec="minutes"))
         h["headline"] = headline(h["ticker"], now)
+        tags.add(h, last_close(now), now)
         if session != "night":   # overnight volume comes from the Alpaca snapshot
             try:
                 h["volume"], h["avg_volume"] = session_volume(h["ticker"], session, now)
@@ -388,14 +390,37 @@ def scan(session, now):
 NAMED = {}
 
 
+def company_news(ticker, since):
+    """Alpaca's news feed: every story is tagged with the one company it is about."""
+    try:
+        j = alpaca_get("/v1beta1/news", symbols=ticker, start=since.tz_convert("UTC").isoformat(), limit=20)
+        return [dict(title=x["headline"], pubDate=x["created_at"], own=x.get("symbols") == [ticker]) for x in j.get("news") or []]
+    except Exception as e:
+        print("alpaca news:", ticker, repr(e)[:150])
+        return []
+
+
+def last_close(now):
+    """When the last regular session ended."""
+    day = now
+    for _ in range(10):
+        ct = session_close_time(day.date()) if day.weekday() < 5 else None
+        at = ct and pd.Timestamp(f"{day.date()} {ct}").tz_localize(NY)
+        if ct and at <= now:
+            return at
+        day = day.normalize() - pd.Timedelta(hours=12)
+    return now - pd.Timedelta(hours=16)
+
+
 def headline(ticker, when, hours=36):
     """Most recent news title for the ticker published in the last `hours` before `when`."""
+    items, name = company_news(ticker, when - pd.Timedelta(hours=hours)), []
     try:
         tk = yf.Ticker(ticker)
-        items = tk.news or []
+        items = (tk.news or []) + items
         name = (tk.info.get("shortName") or "").replace(",", " ").split()
-    except Exception:
-        return ""
+    except Exception as e:
+        print("yahoo news:", ticker, repr(e)[:150])
     keys = [ticker.lower()] + ([name[0].lower()] if name and len(name[0]) > 2 else [])
     best = None
     for it in items:
@@ -410,7 +435,7 @@ def headline(ticker, when, hours=36):
             continue
         if title and when - pd.Timedelta(hours=hours) <= ts <= when + pd.Timedelta(minutes=5):
             tl = title.lower()
-            rank = (any(k in tl for k in keys), bool(GRADE_A.search(tl)) and not ROUNDUP.search(tl), ts)   # this company, then a real catalyst, then newest
+            rank = (it.get("own", False) or any(k in tl for k in keys), bool(GRADE_A.search(tl)) and not ROUNDUP.search(tl), ts)   # this company, then a real catalyst, then newest
             if best is None or rank > best[0]:
                 best = (rank, title)
     NAMED[ticker] = bool(best and best[0][0])
@@ -602,7 +627,7 @@ def fmt_alert(new, session, weekend, now):
             hl = h.get("headline")
             if hl:
                 lines.append("📰 " + (hl if len(hl) <= 90 else hl[:87] + "..."))
-            lines += danger(h)
+            lines += tags.lines(h) + danger(h)
             out.append("\n".join(lines))
             continue
         lines = big + (["🗓 WEEKEND SCAN"] if weekend else []) + [f"🔔 {h['ticker']} · News {grade}",
@@ -612,7 +637,7 @@ def fmt_alert(new, session, weekend, now):
         hl = h.get("headline")
         if hl:
             lines.append("📰 " + (hl if len(hl) <= 90 else hl[:87] + "..."))
-        lines += extra_lines(h)
+        lines += tags.lines(h) + extra_lines(h)
         lines += danger(h)
         lines.append("Jumped well above Friday's close over the weekend. This is the weekend-gap setup, so watch whether it fades at the open."
                      if weekend else
