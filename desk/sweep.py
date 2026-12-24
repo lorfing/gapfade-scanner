@@ -92,9 +92,9 @@ class Cells:
             if name in lab.cal:
                 x = lab.cal[name][self.t]
             elif name == "breadth" or "." in name:
-                x = lab.market(name)[self.t - lag]
+                x = lab.market(name)[self.t - (0 if name.split(".")[-1] in L.NOW else lag)]
             else:
-                x = lab.feat(name)[self.t - (0 if name == "gap" else lag), self.s]
+                x = lab.feat(name)[self.t - (0 if name in L.NOW else lag), self.s]
             with np.errstate(invalid="ignore"):
                 self.masks[c] = L.OPS[op](x, val)
         return self.masks[c]
@@ -199,6 +199,23 @@ class Machine:
 # change a name when its lists change: that machine then starts over
 DAILY = Machine("grid-2", grid, Cells, spec_of, "")
 WITHIN_DAY = Machine("day-1", day_grid, DayCells, day_spec_of, " within the day")
+
+
+def focus(plan):
+    """The machine for the desk's current focus. The plan is private and lives in the brain (desk_state "focus"):
+    groups of {holds, core, extra, most}. A pattern takes one signal from every list in core, plus up to `most` extras."""
+    def grid():
+        out = []
+        for g in plan["groups"]:
+            extra = [tuple(c) for c in g.get("extra", [])]
+            more = [()] + [x for n in range(1, g.get("most", 2) + 1) for x in itertools.combinations(extra, n)]
+            for core in itertools.product(*[[tuple(c) for c in row] for row in g["core"]]):
+                for x in more:
+                    names = [c[0] for c in core + x]
+                    if len(set(names)) == len(names):
+                        out += [(None, h, core + x) for h in g["holds"]]
+        return [out[i] for i in np.random.default_rng(13).permutation(len(out))]
+    return Machine(plan["name"], grid, Cells, spec_of, " on the current focus")
 
 
 def name_of(spec):
