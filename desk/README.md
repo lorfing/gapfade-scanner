@@ -27,6 +27,10 @@ A second machine does the same with prices within the day (`intraday.py`): about
 year's 40 most traded stocks, chosen by the year before. Its 5-minute bars come from Alpaca's free plan, about an hour of
 polite downloading once, then a few requests a day. A trade gets the average price really paid in the next five minutes.
 
+A third one follows the current focus: a plan kept in the brain (`desk_state` key `focus`), not in this public repo. Each group in
+the plan has `holds` (numbers in `sweep.HOLDS`), `core` (lists, one signal is taken from each) and `extra` (up to `most` are added).
+The same key holds `shelves`, subjects Corto adds to his library reading every shift.
+
 ## Path of an idea
 `idea` → Gianno tests → Francesca attacks (one fatal failure = `killed`) → Carlo asks questions → final exam →
 `shortlisted`, `needs_work` or `killed`. Study years 2016-2023, check years 2024 to June 2026, final exam July 2026 on.

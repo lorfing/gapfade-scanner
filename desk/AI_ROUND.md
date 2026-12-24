@@ -4,13 +4,19 @@ The code runs by itself. Once a day a Claude session adds the judgement code can
 argues as Francesca and Carlo, and repairs the desk. It works through the Supabase project *Lorf Tracker*
 (`rwjtwvfyarpqywgfoppu`), tables `desk_*` only.
 
+0. **Focus.** Read `desk_state` key `focus`: what yann wants the floor to dig into (`wishes`), the subjects Corto pulls
+   (`shelves`) and the patterns Gianno's machine tries (`plan`). It is private, so never copy it into this repo. The usual work
+   goes on, but at least half of the reading and of the new ideas belongs to the focus. Build next to what came closest to passing
+   and leave what keeps failing. When `sweep_focus` has tried its whole plan, study what came closest, write a new `plan`
+   that goes a step further, and give it a new `name` (the old count stays in `tries`). Never tune a killed idea until it fits.
+
 1. **Health.** Read `desk_state` (`engine`, `sources`), failing rows in `desk_checks`, and `desk_mistakes` with status
    `open` or `repeated`. Find the cause of each and fix it in this repo with a tested pull request. After a verified fix
    set the mistake to `guarded` (or `rule_only`) and state the rule that prevents a repeat.
 2. **Corto.** Read `desk_research` rows with status `new`, best score first (about 15). Open the source when the summary is
    not enough. Fill `takeaway` in one plain sentence and set `status` to `read`, `used` or `ignored`. Search the web for one
    theme the desk has not covered yet and add what is worth keeping, with a real URL.
-3. **New ideas.** At most 3 a day, each with a reason other traders leave the money there, a spec from `README.md`, and
+3. **New ideas.** At most 6 a day, each with a reason other traders leave the money there, a spec from `README.md`, and
    `research_ids`. First check that nothing similar was tested. Every try raises the bar for all later ideas, so quality
    beats quantity. Ideas the bench cannot test get `stage = 'needs_data'`, an empty spec, and `error` saying what is missing.
 4. **Francesca and Carlo.** For strategies judged since the last round that were not killed, add a `desk_reviews` row

@@ -131,10 +131,17 @@ def run():
     buy, short, n = sweep.Cells(lab, None, 1).strength(sig)
     m = lab.test(dict(sweep.spec_of((None, 1, sig), "long"), max_per_day=200))[0]["study"]
     assert n == m["trades"] and buy > 10 and abs(buy - m["tstat"]) < 0.01 and short == 0, "the pattern machine disagrees with the bench"
+    plan = dict(name="t", groups=[dict(holds=[1], core=[[["gap", "<", -0.1]], [["ret1", "<", 0], ["ret5", "<", 0]]], extra=[["spy.gap", "<", 0], ["ret1", ">", -1]], most=2)])
+    items = sweep.focus(plan).grid()
+    assert len(items) == 6, "the focus machine builds the wrong patterns"       # 2 + 2 with the market + 1 + 1 (never one signal twice)
+    for it in items:
+        m = lab.test(dict(sweep.spec_of(it, "long"), max_per_day=200))[0]["study"]
+        buy, _, n = sweep.Cells(lab, None, 1).strength(it[2])
+        assert n == m["trades"] and abs(buy - max(m["tstat"], 0)) < 0.01, "the focus machine disagrees with the bench"
     within_day()
     official()
     assert FUNDS[0] == "SPY"
-    return "Bench gives the right answer on 14 hand-worked cases"
+    return "Bench gives the right answer on 15 hand-worked cases"
 
 
 if __name__ == "__main__":

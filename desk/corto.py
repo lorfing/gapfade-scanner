@@ -101,11 +101,11 @@ def parse(name, kind, xml):
     return out
 
 
-def library(brain):
+def library(brain, shelves=LIBRARY, key="library"):
     """The back catalogue: decades of published papers (OpenAlex), one subject per shift."""
-    st = brain.state("library") or dict(next=0)
+    st = brain.state(key) or dict(next=0)
     k = st["next"]
-    subject, page = LIBRARY[k % len(LIBRARY)], k // len(LIBRARY) + 1
+    subject, page = shelves[k % len(shelves)], k // len(shelves) + 1
     r = requests.get("https://api.openalex.org/works", timeout=40, params={
         "filter": f"title_and_abstract.search:{subject},type:article|preprint,cited_by_count:>10", "sort": "cited_by_count:desc", "per-page": 25, "page": page})
     r.raise_for_status()
@@ -120,7 +120,7 @@ def library(brain):
         where = ((w.get("primary_location") or {}).get("source") or {}).get("display_name") or "OpenAlex"
         rows.append(dict(id="paper-" + hashlib.sha256(link.encode()).hexdigest()[:14], kind="paper", source=where[:80], title=title, url=link, summary=body,
                          score=pts, status="new" if pts >= 30 else "ignored", published_at=w.get("publication_date")))
-    brain.state("library", dict(next=k + 1, subject=subject, page=page, found=len(rows)))
+    brain.state(key, dict(next=k + 1, subject=subject, page=page, found=len(rows)))
     return rows, f"ok, {len(rows)} papers on {subject}"
 
 
@@ -146,11 +146,13 @@ def read(brain):
             rows.update({x["id"]: x for x in got if x["id"] not in known})
         except Exception as e:
             health[name] = f"failed: {type(e).__name__} {str(e)[:80]}"
-    try:
-        got, health["Library"] = library(brain)
-        rows.update({x["id"]: x for x in got if x["id"] not in known})
-    except Exception as e:
-        health["Library"] = f"failed: {type(e).__name__} {str(e)[:80]}"
+    shelves = (brain.state("focus") or {}).get("shelves")          # subjects the floor is digging into now
+    for name, args in [("Library", ())] + ([("Focus library", (shelves, "library_focus"))] if shelves else []):
+        try:
+            got, health[name] = library(brain, *args)
+            rows.update({x["id"]: x for x in got if x["id"] not in known})
+        except Exception as e:
+            health[name] = f"failed: {type(e).__name__} {str(e)[:80]}"
     brain.upsert("desk_research", list(rows.values()), ignore=True)
     return list(rows.values()), health
 

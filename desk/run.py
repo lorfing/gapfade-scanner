@@ -168,6 +168,10 @@ def patterns(brain, lab, book, tries, machine=sweep.DAILY, key="sweep"):
         brain.event("gianno", f"Tried {tried:,} new patterns{machine.what}", f"{len(found)} looked strong in 2016-2023, {sent} go on to the full test")
 
 
+def needs_filings(plan):
+    return any(c[0] in L.FILED for g in plan["groups"] for row in g["core"] + [g.get("extra", [])] for c in row)
+
+
 def main():
     brain, problems = Brain(), []
     before = brain.state("engine") or {}
@@ -251,6 +255,12 @@ def main():
                 if st.update(p.syms, FILINGS_MIN, progress):
                     filings.attach(lab, st)
             step(brain, "filings", official, problems)
+
+            def focused():
+                plan = (brain.state("focus") or {}).get("plan")
+                if plan and not (needs_filings(plan) and "filing" not in lab._f):
+                    patterns(brain, lab, book, tries, sweep.focus(plan), "sweep_focus")
+            step(brain, "focus", focused, problems)
             done = step(brain, "testing", lambda: work_through(brain, lab, book, tries), problems) or 0
         else:
             problems.append("bench")
