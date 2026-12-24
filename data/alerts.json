@@ -7982,7 +7982,14 @@
   "recent_dollars": 2605052,
   "recent_last": 111.75,
   "thin": false,
-  "news_grade": "A"
+  "news_grade": "A",
+  "night_path": [
+   [
+    "12-23 20:00",
+    110.9,
+    462
+   ]
+  ]
  },
  {
   "ticker": "AMTM",
@@ -8004,6 +8011,13 @@
   "recent_dollars": 0,
   "recent_last": null,
   "thin": true,
-  "news_grade": "B"
+  "news_grade": "B",
+  "night_path": [
+   [
+    "12-23 20:00",
+    24.91,
+    150
+   ]
+  ]
  }
 ]
