@@ -51,3 +51,9 @@ for g in (5, 7.5, 10):
         m = lab.test(s)[0]; f = lambda k: f"n={m[k]['trades']} win={m[k]['win']} avg={m[k]['avg']} edge={m[k]['edge']} t={m[k]['tstat']}"
         say(f"gap>{g} {name:14s} study {f('study')} | check {f('check')}")
 out.close(); print("study done")
+import base64, gzip, json, requests
+c = {s: int(v) for s, v in requests.get(F.LISTS[-1], timeout=60).json().items()}
+c.update({s: k for k, i in st.info.items() for s in i["tickers"]})
+json.dump(dict(sorted(c.items())), open("ciks.json", "w"), separators=(",", ":"))
+b = base64.b64encode(gzip.compress(open("ciks.json", "rb").read())).decode()
+for i in range(0, len(b), 800): print("CIK:" + b[i:i + 800])
