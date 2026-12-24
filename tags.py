@@ -1,6 +1,6 @@
 """Facts around an alert that a headline misses, all free and without a key:
 - official filings at the US regulator (SEC), usually public within seconds: results, a deal, a share sale
-- can the company sell new shares, and how often did it do so in the past year
+- can the company sell new shares or bonds, and how often did it in the past year (log only: tested Dec 24, no edge)
 - how much Reddit talks about it (kept in the log only, to test later: nobody gives this history away)
 Everything here is optional: if a site does not answer, the alert goes out without it."""
 import json, time
@@ -89,7 +89,4 @@ def lines(h):
     o = h.get("official")
     if o is None:
         return []
-    out = ["📄 Official filing: " + ", ".join(o["filed"]) if o["filed"] else "📄 No official filing"]
-    if "a share or bond sale" not in o["filed"] and o["shelf"] and o["sales1y"]:
-        out.append(f"💰 Can sell new shares or bonds any day: did it {o['sales1y']}x in the past year")
-    return out
+    return ["📄 Official filing: " + ", ".join(o["filed"]) if o["filed"] else "📄 No official filing"]
