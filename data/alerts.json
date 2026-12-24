@@ -8149,7 +8149,21 @@
     110.9,
     462
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $113.83 or better within 30 min (last price $114.17)"
+  },
+  "result": {
+   "trade_day": "2026-12-24",
+   "open": 111.91,
+   "open_yahoo": 111.92,
+   "p1030": 112.17,
+   "high_before_open": 118.15,
+   "short_open_pct": 5.28,
+   "short_p1030_pct": 5.06
+  },
+  "open_done": true
  },
  {
   "ticker": "AMTM",
@@ -8338,7 +8352,21 @@
     24.91,
     150
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $26.50 or better within 30 min (last price $26.63)"
+  },
+  "result": {
+   "trade_day": "2026-12-24",
+   "open": 24.79,
+   "open_yahoo": 24.79,
+   "p1030": 25.01,
+   "high_before_open": 26.63,
+   "short_open_pct": 6.91,
+   "short_p1030_pct": 6.08
+  },
+  "open_done": true
  },
  {
   "ticker": "HSAI",
@@ -8500,6 +8528,20 @@
     17.86,
     77670
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "not shortable on Alpaca"
+  },
+  "result": {
+   "trade_day": "2026-12-24",
+   "open": 17.67,
+   "open_yahoo": 17.78,
+   "p1030": 18.01,
+   "high_before_open": 17.97,
+   "short_open_pct": 1.28,
+   "short_p1030_pct": -0.61
+  },
+  "open_done": true
  }
 ]
