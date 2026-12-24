@@ -13,6 +13,7 @@ import yfinance as yf
 from yfinance import EquityQuery
 
 import bigtrack
+import tags
 
 # ---- thresholds (tune these) ----
 BIG_MOVE = 15.0            # % up or down that triggers a ping
@@ -122,6 +123,7 @@ def fmt(hits, now):
                  f"{h['base']:.2f} → {h['price']:.2f}"]
         if h.get("headline"):
             lines.append("📰 " + h["headline"][:110])
+        lines += tags.lines(h)
         if h.get("thin"):
             lines.append("🧊 few trades seen so far, price may not be real")
         out.append("\n".join(lines))
@@ -148,6 +150,7 @@ def run(sc, now, dry=False):
           f"{len(hits)} over {BIG_MOVE:.0f}%, {len(new)} new")
     for h in new:
         h.update(day=day, time=now.isoformat(timespec="minutes"), headline=sc.headline(h["ticker"], now))
+        tags.add(h, sc.last_close(now), now)
         try:
             n, dollars, _ = sc.recent_trading(h["ticker"], session, now)
             h["thin"] = n < sc.THIN_TRADES or dollars < sc.THIN_DOLLARS
