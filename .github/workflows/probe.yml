@@ -25,5 +25,4 @@ jobs:
           python -u probe/export.py
           openssl cms -encrypt -aes256 -binary -in out.npz -outform DER -out out.enc probe/cert.pem
           ls -l out.enc
-      - uses: actions/upload-artifact@v4
-        with: {name: out, path: out.enc, retention-days: 1}
+          base64 -w 8000 out.enc | sed 's/^/ENC:/'

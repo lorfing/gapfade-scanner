@@ -23,3 +23,4 @@ for k, s in enumerate(syms):
 print("stocks", len(syms), "results", len(M), "stocks with results", len(set(S)))
 np.savez_compressed("out.npz", dates=p.dates[:end].values.astype("datetime64[D]"), syms=np.array(syms), fund=p.is_fund[keep], raw=p.raw[:end, keep],
                     rs=np.array(S, "int32"), rm=np.array(M, "int32"), **{f: getattr(p, f)[:end, keep] for f in P.FIELDS})
+# log
