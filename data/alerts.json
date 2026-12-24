@@ -8539,9 +8539,13 @@
    "open_yahoo": 17.78,
    "p1030": 18.01,
    "high_before_open": 17.97,
+   "close": 17.79,
+   "day_high": 18.27,
    "short_open_pct": 1.28,
-   "short_p1030_pct": -0.61
+   "short_p1030_pct": -0.61,
+   "short_close_pct": 0.61
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  }
 ]
