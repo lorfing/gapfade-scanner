@@ -200,9 +200,9 @@ class Day:
                 x = x[:, [self.st.ix[fund.upper()]]]
         elif name in self.lab.cal:
             x = self.lab.cal[name][:, None]
-        else:                                                # daily things: yesterday's, except this morning's gap
+        else:                                                # daily things: yesterday's, except this morning's gap and filings
             x = self.lab.market(name)[:, None] if fund or name == "breadth" else self.lab.feat(name)[:, self.col]
-            x = x if base == "gap" else L._shift(x.astype("float32"), 1)
+            x = x if base in L.NOW else L._shift(x.astype("float32"), 1)
         if op == "in":
             return np.isin(x, val)
         with np.errstate(invalid="ignore"):

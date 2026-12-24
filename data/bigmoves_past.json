@@ -2123,6 +2123,18 @@
    "change": -31.18,
    "from_high": -35.95,
    "status": "ok"
+  },
+  "later": {
+   "status": "ok",
+   "day": "2026-12-23",
+   "first_close": 7.47,
+   "open": 7.41,
+   "close": 7.42,
+   "first_close_change": -29.09,
+   "open_change": -29.66,
+   "change": -29.57,
+   "high": 11.32,
+   "against": 7.45
   }
  },
  {
@@ -2145,6 +2157,18 @@
    "change": -7.6,
    "from_high": -9.33,
    "status": "ok"
+  },
+  "later": {
+   "status": "ok",
+   "day": "2026-12-23",
+   "first_close": 7.47,
+   "open": 7.41,
+   "close": 7.42,
+   "first_close_change": -4.79,
+   "open_change": -5.56,
+   "change": -5.43,
+   "high": 7.996,
+   "against": 1.92
   }
  },
  {
@@ -2167,6 +2191,18 @@
    "change": 13.48,
    "from_high": -0.3,
    "status": "ok"
+  },
+  "later": {
+   "status": "ok",
+   "day": "2026-12-23",
+   "first_close": 17.16,
+   "open": 17.16,
+   "close": 16.9,
+   "first_close_change": 4.02,
+   "open_change": 4.02,
+   "change": 2.44,
+   "high": 18.776,
+   "against": 13.82
   }
  },
  {

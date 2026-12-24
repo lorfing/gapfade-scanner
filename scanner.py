@@ -429,11 +429,13 @@ GRADE_A = words("fda approv", "approval", "acquire", "acquisition", "buyout", "t
                 # clinical / biotech catalysts (Moderna Dec 17: cancer vaccine trial data, +40%)
                 r"phase [123]\b", r"trials?\b", "vaccine", "clinical", "topline", "cancer", "data readout", "positive data")
 GIANTS = words("nvidia", "openai", "microsoft", "apple", "amazon", "google", "s&p 500")   # big news only together with a deal
-DEAL = words(r"deals?\b", "partner", "contract", "agreement", "invest", "signs", "joins", "added to", "to join", "supplier")
+DEAL = words(r"deals?\b", "partner", "contract", "agreement", "invest", "signs", "join", "added to", "supplier")
 GRADE_B = words("earnings", "results", "revenue", r"beats?\b", "guidance", "upgrade", "price target", "contract", "partner", "launch",
                 "deal", "agreement", r"wins?\b", "awarded", "quarter", r"q[1-4]\b", "jumps", "soars", "surges", "spikes", "rallies")
-ROUNDUP = words("stock market today", "dow jones", "futures", "stocks that explain", "more stocks", "analyst blog",
-                "decision watch", "market wrap", "wall street")   # about the whole market (Dec 17: these got an A)
+# stories about the whole market or a list of stocks: they mention big names, but explain nothing about this one
+ROUNDUP = words("stock market", "market today", "today['’]s market", "dow jones", "futures", "wall street", "market wrap",
+                "stocks that explain", "more stocks", "analyst blog", "decision watch", "stocks to watch", "stocks moving",
+                "biggest stock movers", "stocks making the biggest", "premarket movers", "midday movers")
 GENERIC = re.compile(r"\?|should you|stocks to|\bpicks|is it time|here's why|\btop |\bbest |\bworst |^\$?[\d,]+ ")
 HARD = words("fda approv", "approval", "acquire", "acquisition", "buyout", "takeover", "merger", "to be bought",
              "agrees to buy", "raises guidance", "raised guidance", "raises outlook")   # real news even in a generic title

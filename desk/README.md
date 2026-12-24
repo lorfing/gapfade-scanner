@@ -50,6 +50,11 @@ polite downloading once, then a few requests a day. A trade gets the average pri
   in normal daily swings: `day_move open_move last_half first_half vs_vwap over_high under_low`, plus `day_spot` (0-100) and `busy`
   (1 = normal). Prefix a fund as above (`spy.open_move`). Daily features are yesterday's, `gap` is this morning's.
 - Calendar of the entry day: `dow` (1 = Monday), `month`, `day_of_month` (trading day), `days_to_month_end` (1 = last). These also take `in` with a list.
+- Company filings (`filings.py`, the US regulator's own records since 2016), as known at 9:25 this morning: `filing` (any official
+  news since yesterday's close), `results`, `deal`, `sale` (new shares, or bonds: the form is the same), `shelf` (allowed to sell new shares, last 3 years): 1 or 0, so
+  use `["filing", ">", 0]` or `["filing", "=", 0]`. `sales1y` = such sales in a year, `since_results` = days. Look-alikes = the 5 stocks that moved
+  most like it: `peer_gap` = their biggest gap this morning, `star_gap` = the same among those that filed news. A stock whose
+  filings we cannot find never qualifies.
 - `rank` picks which stocks to take when more than `max_per_day` qualify.
 
 A stock counts on a day only if its real price that day was $5 or more (before later splits) and it traded $20M on a
