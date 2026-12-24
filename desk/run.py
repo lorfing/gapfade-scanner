@@ -7,13 +7,14 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import requests
 
-import carlo, corto, francesca, guards, intraday, prices, sweep, words
+import carlo, corto, filings, francesca, guards, intraday, prices, sweep, words
 import lab as L
 from brain import Brain
 
 START = time.time()
 MAX_MIN = 75            # stop taking new ideas after this; the rest waits for the next shift
 DAY_MIN = 100           # minutes a shift for downloading prices within the day, until they are complete
+FILINGS_MIN = 40        # minutes a shift for company filings: one long download, then a few minutes
 SWEEP_MIN = 25          # minutes a shift for the pattern machine
 MAX_GEN = 2             # Francesca may improve a strategy twice, no endless tweaking
 now = lambda: datetime.now(timezone.utc).isoformat()
@@ -244,6 +245,12 @@ def main():
                     brain.rpc("desk_record_checks", rows=[guards.minutes(lab)])
                     patterns(brain, lab, book, tries, sweep.WITHIN_DAY, "sweep_day")
             step(brain, "within day", within_day, problems)
+
+            def official():
+                st = filings.Store()
+                if st.update(p.syms, FILINGS_MIN, progress):
+                    filings.attach(lab, st)
+            step(brain, "filings", official, problems)
             done = step(brain, "testing", lambda: work_through(brain, lab, book, tries), problems) or 0
         else:
             problems.append("bench")

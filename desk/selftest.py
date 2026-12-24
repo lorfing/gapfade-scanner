@@ -3,6 +3,7 @@ by hand. If the bench ever peeks ahead, miscounts a day or lets the final exam l
 import numpy as np
 import pandas as pd
 
+import filings as F
 import intraday as I
 import lab as L
 import sweep
@@ -56,6 +57,37 @@ def within_day():
         assert n == m["trades"] and abs(buy - max(m["tstat"], 0)) < 0.01, "the pattern machine disagrees with the bench within the day"
 
 
+def official():
+    """Filings: what came out between yesterday's close and 9:25 counts this morning, nothing later does."""
+    p = fake(seed=7)
+    st = F.Store.__new__(F.Store)
+    st.who = {1: ["X1"], 2: ["X2"], 3: ["X2"], 4: ["X4"]}
+    now = dict(at=0)
+    st.info = {1: dict(now, name="a", tickers=["X1"], used={}), 2: dict(now, name="old owner", tickers=[], used={"X2": ["2019-01-02", "2020-06-30"]}),
+               3: dict(now, name="new owner", tickers=["X2"], used={}), 4: dict(now, name="known under another ticker", tickers=["ZZZ"], used={})}
+    day = lambda t, hm: int(pd.Timestamp(f"{p.dates[t].date()} {hm}").tz_localize("America/New_York").timestamp() // 60)
+    a = int(np.searchsorted(p.dates, pd.Timestamp("2019-06-03")))
+    b = int(np.searchsorted(p.dates, pd.Timestamp("2021-06-01")))
+    rows = [(1, day(300, "08:00"), F.OTHER), (1, day(1000, "16:05"), F.RESULTS), (1, day(1010, "09:26"), F.DEAL), (1, day(1020, "09:24"), F.SALE),
+            (2, day(a, "07:00"), F.RESULTS), (2, day(b, "07:00"), F.RESULTS), (3, day(a, "07:30"), F.DEAL), (3, day(b + 1, "07:00"), F.DEAL),
+            (4, day(1000, "08:00"), F.RESULTS)]
+    st.cik, st.min, st.kind = (np.array(x) for x in zip(*rows))
+    r = np.random.default_rng(3).normal(0, 0.02, len(p.dates))              # X1 and X6 move together, and only X1 files news
+    p.c[:, 1], p.c[:, 6] = 50 * np.exp(np.cumsum(r)), 50 * np.exp(np.cumsum(r + np.random.default_rng(4).normal(0, 0.008, len(r))))
+    p.raw[:] = p.c
+    p.o[1:, 1] = p.c[:-1, 1]
+    p.o[1001, 1] = p.c[1000, 1] * 1.15
+    lab = L.Lab(p)
+    F.attach(lab, st)
+    on = lambda f, s: np.flatnonzero(np.nan_to_num(lab.feat(f)[:, s]) > 0).tolist()
+    assert on("filing", 1) == [300, 1001, 1020] and on("results", 1) == [1001] and on("sale", 1) == [1020], "a filing counts on the wrong morning"
+    assert on("results", 2) == [a] and on("deal", 2) == [b + 1], "a reused ticker got the wrong company's filings"
+    assert np.isnan(lab.feat("filing")[200, 1]) and np.isnan(lab.feat("filing")[1000, 4]), "unknown was read as no news"
+    assert abs(lab.feat("star_gap")[1001, 6] - 15) < 0.1 and lab.feat("star_gap")[1001, 1] == 0, "the look-alike of a star was missed"
+    d = lab.trades(dict(side="short", entry="open", exit=dict(at="close", days=0), when=[["star_gap", ">", 10]]))
+    assert d.t.tolist() == [1001] and d.s.tolist() == [6], "filings reach the trade on the wrong day"
+
+
 def run():
     p = fake()
     j, t = 5, 1500
@@ -100,8 +132,9 @@ def run():
     m = lab.test(dict(sweep.spec_of((None, 1, sig), "long"), max_per_day=200))[0]["study"]
     assert n == m["trades"] and buy > 10 and abs(buy - m["tstat"]) < 0.01 and short == 0, "the pattern machine disagrees with the bench"
     within_day()
+    official()
     assert FUNDS[0] == "SPY"
-    return "Bench gives the right answer on 9 hand-worked cases"
+    return "Bench gives the right answer on 14 hand-worked cases"
 
 
 if __name__ == "__main__":
