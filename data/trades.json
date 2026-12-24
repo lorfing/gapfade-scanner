@@ -374,5 +374,14 @@
   "status": "unfilled",
   "last_seen": 26.6277,
   "unfilled_reason": "no buyer at $26.50 or better within 30 min (last price $26.63)"
+ },
+ {
+  "ticker": "HSAI",
+  "alert_time": "2026-12-23T21:00-05:00",
+  "gap_pct": 6.5,
+  "session": "night",
+  "news_grade": "C",
+  "status": "skipped",
+  "reason": "not shortable on Alpaca"
  }
 ]

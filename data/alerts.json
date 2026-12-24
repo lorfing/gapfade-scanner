@@ -8003,6 +8003,11 @@
     "12-23 20:45",
     110.9,
     462
+   ],
+   [
+    "12-23 21:00",
+    110.9,
+    462
    ]
   ]
  },
@@ -8047,7 +8052,32 @@
     "12-23 20:45",
     24.91,
     150
+   ],
+   [
+    "12-23 21:00",
+    24.91,
+    150
    ]
   ]
+ },
+ {
+  "ticker": "HSAI",
+  "base_close": 16.8,
+  "price": 17.9,
+  "gap_pct": 6.5,
+  "rise_pct": 0.0,
+  "sess_high": 17.9,
+  "cap_b": 2.6,
+  "volume": 15762,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-23T21:00-05:00",
+  "headline": "Is Hesai Stock Worth Buying as Growth Meets a Premium Valuation Now?",
+  "runup_pct": 13.8,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C"
  }
 ]
