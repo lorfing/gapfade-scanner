@@ -1,6 +1,6 @@
 # Scoreboard since 2026-12-09
 
-Updated 2026-12-24 17:00 NY. Short from the alert price, before costs. Many of these prices could not really be traded: Gianno's real fills at the bottom are the true score.
+Updated 2026-12-24 17:15 NY. Short from the alert price, before costs. Many of these prices could not really be traded: Gianno's real fills at the bottom are the true score.
 
 | Group | Trades | Worked at open | Avg short to open | Avg short to close |
 |---|---|---|---|---|
