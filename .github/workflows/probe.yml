@@ -8,7 +8,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,9 +18,16 @@ jobs:
         with:
           path: deskdata
           key: none
-          restore-keys: desk-prices-
+          restore-keys: |
+            branch-desk-
+            desk-prices-
       - env:
           DESK_DATA: ${{ github.workspace }}/deskdata
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
-        run: python probe/probe.py
+        run: python -u probe/probe.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: deskdata
+          key: branch-desk-${{ github.run_id }}
