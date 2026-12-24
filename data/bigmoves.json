@@ -246,7 +246,19 @@
   "time": "2026-12-23T18:00-05:00",
   "headline": "Relmada stock rises after IND filing for bladder cancer program",
   "thin": false,
-  "sent": "2026-12-23T18:01:03-05:00"
+  "sent": "2026-12-23T18:01:03-05:00",
+  "track": {
+   "day": "2026-12-24",
+   "start": 3.79,
+   "open": 3.71,
+   "vs_close": 11.08,
+   "high": 3.854,
+   "low": 3.55,
+   "high_at": "2026-12-24T08:53-05:00",
+   "change": -2.1,
+   "from_high": -3.74,
+   "status": "ok"
+  }
  },
  {
   "ticker": "ATER",
@@ -261,7 +273,17 @@
   "time": "2026-12-24T04:15-05:00",
   "headline": "",
   "thin": true,
-  "sent": "2026-12-24T04:15:53-05:00"
+  "sent": "2026-12-24T04:15:53-05:00",
+  "track": {
+   "day": "2026-12-24",
+   "start": null,
+   "open": 3.31,
+   "vs_close": -1.49,
+   "status": "no trades"
+  },
+  "later": {
+   "status": "none"
+  }
  },
  {
   "ticker": "XIFR",
@@ -276,7 +298,19 @@
   "time": "2026-12-24T07:45-05:00",
   "headline": "",
   "thin": true,
-  "sent": "2026-12-24T07:45:54-05:00"
+  "sent": "2026-12-24T07:45:54-05:00",
+  "track": {
+   "day": "2026-12-24",
+   "start": 10.697,
+   "open": 10.855,
+   "vs_close": 97.01,
+   "high": 10.881,
+   "low": 10.628,
+   "high_at": "2026-12-24T09:12-05:00",
+   "change": 1.47,
+   "from_high": -0.24,
+   "status": "ok"
+  }
  },
  {
   "ticker": "WYFI",
@@ -291,6 +325,18 @@
   "time": "2026-12-24T09:00-05:00",
   "headline": "WhiteFiber (WYFI) Stock Sees Fair Value Cut As Analysts Weigh Pipeline Against Execution Risk",
   "thin": false,
-  "sent": "2026-12-24T09:01:01-05:00"
+  "sent": "2026-12-24T09:01:01-05:00",
+  "track": {
+   "day": "2026-12-24",
+   "start": 7.322,
+   "open": 7.08,
+   "vs_close": -22.79,
+   "high": 7.379,
+   "low": 7.08,
+   "high_at": "2026-12-24T09:07-05:00",
+   "change": -3.31,
+   "from_high": -4.05,
+   "status": "ok"
+  }
  }
 ]
