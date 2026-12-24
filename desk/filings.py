@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import requests
 
+import lab as L
 import prices as P
 
 UA = {"User-Agent": "stock-research/1.0", "Accept-Encoding": "gzip, deflate"}
@@ -245,7 +246,7 @@ def copycats(lab, tab, n=5, least=0.5):
     r = lab.feat("ret1") - lab.feat("ret1")[:, [p.ix["SPY"]]]
     gap = np.nan_to_num(lab.feat("gap"), nan=-99)
     star = np.where(np.nan_to_num(tab["filing"]) > 0, gap, -99)
-    ok = lab.eligible(20e6)
+    ok = lab.eligible(L.MIN_DVOL)
     out = {k: np.full((T, N), np.nan, "float32") for k in ("peer_gap", "star_gap")}
     ym = np.asarray(p.dates.year * 12 + p.dates.month)
     for t0 in np.flatnonzero(np.diff(ym)) + 1:
@@ -270,12 +271,9 @@ def copycats(lab, tab, n=5, least=0.5):
     return out
 
 
-FEATURES = {"filing", "results", "deal", "sale", "shelf", "sales1y", "since_results", "peer_gap", "star_gap"}
-
-
 def attach(lab, store):
     """Give the bench the new features. They are this morning's, like the gap."""
     tab = table(store, lab.p)
     tab.update(copycats(lab, tab))
-    lab._f.update({k: tab[k] for k in FEATURES})
+    lab._f.update({k: tab[k] for k in L.FILED})
     lab.filed = tab["known"]

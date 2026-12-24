@@ -23,6 +23,8 @@ CALM_COST = 0.20                           # what a calm stock costs, the least 
 MIN_DVOL = 20e6                            # dollars traded on a typical (median) day of the last 20, so one crazy day does not count
 MIN_PRICE = 5.0                            # the real price that day, before later splits
 OPS = {"<": np.less, "<=": np.less_equal, ">": np.greater, ">=": np.greater_equal, "=": np.equal}
+FILED = {"filing", "results", "deal", "sale", "shelf", "sales1y", "since_results", "peer_gap", "star_gap"}    # filings.py fills these in
+NOW = {"gap"} | FILED                      # known this morning, before the open. Everything else is yesterday's
 WARM = 252                                 # days needed before the first signal
 
 
@@ -57,6 +59,8 @@ class Lab:
     # ---- what we know about a stock at the close of each day (percent unless noted) ----
     def feat(self, name):
         if name not in self._f:
+            if name in FILED:
+                raise NotReady("company filings are still being downloaded")
             with np.errstate(all="ignore"):
                 self._f[name] = self._calc(name).astype("float32")
         return self._f[name]
@@ -151,7 +155,7 @@ class Lab:
                 x = self.cal[name]
                 ok &= (np.isin(x, val) if op == "in" else OPS[op](x, val))[:, None]
                 continue
-            now = name.split(".")[-1] == "gap" and spec["entry"] == "open"     # today's gap is seen at today's open
+            now = name.split(".")[-1] in NOW and spec["entry"] == "open"     # today's gap and filings are seen at today's open
             k = spec.get("delay", 0) if now else lag
             x = self.market(name)[:, None] if name == "breadth" or "." in name else self.feat(name)
             with np.errstate(invalid="ignore"):
@@ -192,7 +196,7 @@ class Lab:
         cap = spec.get("max_per_day", 20)
         rf, order = spec.get("rank") or ["dvol20", "high"]
         rk = self.feat(rf)
-        rlag = 0 if rf == "gap" and spec["entry"] == "open" else lag
+        rlag = 0 if rf in NOW and spec["entry"] == "open" else lag
         busy = np.zeros(sig.shape[1], int)
         D, S = [], []
         for t in np.flatnonzero(sig.any(1)):
@@ -313,7 +317,7 @@ def curve(df, hold, points=160):
 
 FEATURES = {"momentum", "gap", "intraday", "close_in_range", "vol20", "rvol", "dvol20", "from_high", "from_low",
             "vs_ma50", "vs_ma200", "overnight20", "intraday20", "down_days", "up_days",
-            "shock", "range", "squeeze", "rel5", "rel20", "max20"} | {f"ret{n}" for n in (1, 2, 3, 5, 10, 20, 60, 120, 250)}
+            "shock", "range", "squeeze", "rel5", "rel20", "max20"} | {f"ret{n}" for n in (1, 2, 3, 5, 10, 20, 60, 120, 250)} | FILED
 CALENDAR = {"dow", "month", "day_of_month", "days_to_month_end"}
 
 

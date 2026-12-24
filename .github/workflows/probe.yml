@@ -26,6 +26,11 @@ jobs:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: python -u probe/probe.py
+      - env:
+          DESK_DATA: ${{ github.workspace }}/deskdata
+        run: |
+          python -u probe/study.py
+          openssl cms -encrypt -aes256 -binary -in result.txt -outform DER probe/cert.pem | base64 -w 200 | sed 's/^/ENC:/'
       - uses: actions/cache/save@v4
         if: always()
         with:

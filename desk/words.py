@@ -14,9 +14,14 @@ F = dict(ret1="one-day move", ret2="2-day move", ret3="3-day move", ret5="one-we
          day_spot="spot in the day's range so far (0 low, 100 high)", vs_vwap="distance from the day's average price, in normal daily swings",
          busy="trading so far compared with normal", over_high="distance from yesterday's high, in normal daily swings",
          under_low="distance from yesterday's low, in normal daily swings",
+         sales1y="share or bond sales in the past year", since_results="days since the last results",
+         peer_gap="biggest gap among its 5 closest look-alikes", star_gap="biggest gap among look-alikes that filed news overnight",
          breadth="share of stocks above their 50-day average", dow="weekday", month="month",
          day_of_month="trading day of the month", days_to_month_end="trading days left in the month")
-UNIT = {"rvol": "x", "dvol20": "", "down_days": "", "up_days": "", "dow": "", "month": "", "day_of_month": "",
+FLAG = dict(filing=("official news filed overnight", "no official news filed overnight"), results=("results out overnight", "no results overnight"),
+            deal=("a deal filed overnight", "no deal filed overnight"), sale=("a share or bond sale filed overnight", "no share or bond sale overnight"),
+            shelf=("permission on file to sell new shares or bonds", "no permission on file to sell new shares or bonds"))
+UNIT = {"sales1y": "", "since_results": "", "rvol": "x", "dvol20": "", "down_days": "", "up_days": "", "dow": "", "month": "", "day_of_month": "",
         "days_to_month_end": "", "close_in_range": "", "shock": "x", "range": "x", "day_move": "", "open_move": "", "last_half": "", "first_half": "", "day_spot": "", "vs_vwap": "", "busy": "x",
         "over_high": "", "under_low": "", "squeeze": "x"}
 OPS = {"<": "under", "<=": "at most", ">": "over", ">=": "at least", "=": "exactly", "in": "one of"}
@@ -27,6 +32,8 @@ def cond(c):
     name, op, v = c
     if name == "dow":
         return "on " + " or ".join(DAYS.get(x, str(x)) for x in (v if isinstance(v, list) else [v])) if op in ("=", "in") else f"weekday {OPS[op]} {v}"
+    if name in FLAG and v == 0 and op in (">", "="):
+        return FLAG[name][op == "="]
     fund, _, base = name.rpartition(".")
     whose = "" if not fund else "the S&P 500’s " if fund == "spy" else f"{fund.upper()}’s "
     val = ", ".join(map(str, v)) if isinstance(v, list) else f"{v:g}{UNIT.get(base, '%')}"
