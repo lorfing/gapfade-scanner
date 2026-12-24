@@ -16,6 +16,8 @@ Plan agreed with yann (Dec 21 2026, see thread):
            unfilled orders are cancelled. Two years of real prices: shorts on such mornings lost 0.41% each,
            on quieter ones they were about even. Shorts already open keep their plan (8% stop, bought at the bell).
   bitcoin (yann, Dec 23) - only one bitcoin stock short at a time. If several alert together, the biggest jump is taken.
+  results nights (yann, Dec 24) - no evening short when the company filed its results since the close (tags.py).
+           Such shorts lost on average in both checks; if the filing list does not answer, he trades as before.
   the bell - buy-backs go out first, are followed until they fill, and a late or missing one is reported at
            once. A separate job (bell.yml) checks Alpaca at 9:31 and buys back if the loop did not.
 Trades are logged in data/trades.json.
@@ -198,6 +200,9 @@ def on_alerts(new, session, now):
             continue
         if pd.Timestamp(NO_NEW[0]) <= now < pd.Timestamp(NO_NEW[1]):
             skip(h, "no new shorts before the long weekend")
+            continue
+        if session == "post" and "results" in (h.get("official") or {}).get("filed", []):
+            skip(h, "results are out tonight, these shorts lose on average")
             continue
         if sym in BITCOIN and held & BITCOIN:
             skip(h, f"already short {', '.join(sorted(held & BITCOIN))}, one bitcoin stock at a time")
