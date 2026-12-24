@@ -383,5 +383,14 @@
   "news_grade": "C",
   "status": "skipped",
   "reason": "not shortable on Alpaca"
+ },
+ {
+  "ticker": "MP",
+  "alert_time": "2026-12-24T16:30-05:00",
+  "gap_pct": 5.1,
+  "session": "post",
+  "news_grade": "C",
+  "status": "skipped",
+  "reason": "no new shorts before the long weekend"
  }
 ]

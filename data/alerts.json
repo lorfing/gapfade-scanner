@@ -8547,5 +8547,37 @@
   },
   "open_done": true,
   "close_done": true
+ },
+ {
+  "ticker": "MP",
+  "base_close": 40.85,
+  "price": 42.92,
+  "gap_pct": 5.1,
+  "rise_pct": 0.7,
+  "sess_high": 43.0,
+  "cap_b": 7.4,
+  "volume": 13310,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-24T16:30-05:00",
+  "headline": "MP Materials (MP): Buy, Hold, or Sell After the Recent Rally in Rare Earth Stocks?",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 62,
+   "mentions": 5,
+   "before": 5
+  },
+  "avg_volume": 8313816,
+  "volume_feed": "SIP",
+  "runup_pct": 23.1,
+  "recent_trades": 826,
+  "recent_dollars": 4355672,
+  "recent_last": 42.72,
+  "thin": false,
+  "news_grade": "C"
  }
 ]
