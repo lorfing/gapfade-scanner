@@ -31,7 +31,19 @@
     "2026-12-23T07:48:11.111318744+00:00",
     732
    ]
-  ]
+  ],
+  "later": {
+   "status": "ok",
+   "day": "2026-12-24",
+   "first_close": 3.5,
+   "open": 3.49,
+   "close": 3.37,
+   "first_close_change": 8.49,
+   "open_change": 8.18,
+   "change": 4.46,
+   "high": 3.676,
+   "against": 13.94
+  }
  },
  {
   "ticker": "CRML",
@@ -155,7 +167,19 @@
     "2026-12-24T07:20:12.235694608+00:00",
     30102
    ]
-  ]
+  ],
+  "later": {
+   "status": "ok",
+   "day": "2026-12-24",
+   "first_close": 2.88,
+   "open": 2.65,
+   "close": 2.94,
+   "first_close_change": -1.54,
+   "open_change": -9.4,
+   "change": 0.51,
+   "high": 3.564,
+   "against": 21.86
+  }
  },
  {
   "ticker": "NUAI",
@@ -231,7 +255,19 @@
     "2026-12-24T07:54:30.671983125+00:00",
     10193
    ]
-  ]
+  ],
+  "later": {
+   "status": "ok",
+   "day": "2026-12-24",
+   "first_close": 5.72,
+   "open": 5.86,
+   "close": 5.63,
+   "first_close_change": -7.67,
+   "open_change": -5.41,
+   "change": -9.12,
+   "high": 6.366,
+   "against": 2.77
+  }
  },
  {
   "ticker": "RLMD",
