@@ -193,7 +193,7 @@ class Store:
             x = sorted(own.get(s, []))
             sure = [y for y in x if y[0] != "0000"]
             guess = [y for y in x if y[0] == "0000"]
-            out[s] = [(c, last) for last, c in sure] or [(guess[-1][1], "9999")][:len(guess) and 1]
+            out[s] = [(c, last) for last, c in sure] or [(c, "9999") for _, c in guess[-1:]]
         return out
 
 
