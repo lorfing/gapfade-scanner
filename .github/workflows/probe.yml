@@ -2,7 +2,7 @@ name: probe
 on:
   push:
     branches: [claude/project-thread-jiwcdi]
-    paths: ["probe/**"]
+    paths: ["probe/**", "desk/filings.py"]
 permissions:
   contents: read
 jobs:

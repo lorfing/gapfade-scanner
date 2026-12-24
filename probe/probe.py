@@ -19,3 +19,4 @@ for y in range(2017, 2027):
     print(y, "known", round(l.filed[m].mean(), 3), "gappers", g.sum(), "known", round(l.filed[g].mean(), 3), "filed", round(float(np.nanmean(l._f["filing"][g])), 3), "results", round(float(np.nanmean(l._f["results"][g])), 3), "| normal days filed", round(float(np.nanmean(l._f["filing"][m])), 3), "star>=5", int((g & (l._f["star_gap"] >= 5)).sum()), "sale/shelf", round(float(np.nanmean(l._f["sales1y"][g] > 0)), 3), round(float(np.nanmean(l._f["shelf"][g])), 3))
 for s in ("MRNA", "PANW", "META", "TWTR", "ATVI", "ANT", "SPLK", "FB"):
     print(s, st.owners([s])[s])
+# run 2
