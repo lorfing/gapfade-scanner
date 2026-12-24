@@ -25,10 +25,6 @@ on:
         description: "Send the result report now"
         type: boolean
         default: false
-      summary:
-        description: "Send the test-period summary now"
-        type: boolean
-        default: false
       night:
         description: "Run the overnight (Alpaca) scan now"
         type: boolean
@@ -61,10 +57,6 @@ on:
         description: "Read-only: 1-min bars SYM:YYYY-MM-DDTHH:MM:YYYY-MM-DDTHH:MM (NY), comma-separated"
         type: string
         default: ""
-      fixlog:
-        description: "Re-check past overnight alerts against the right close"
-        type: boolean
-        default: false
       closes:
         description: "Debug: print recent closes for tickers"
         type: string
@@ -98,8 +90,6 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
           GH_TOKEN: ${{ github.token }}      # only to start bell.yml
-          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
-          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
@@ -110,14 +100,12 @@ jobs:
           ${{ inputs.force && '--force' || '' }}
           ${{ inputs.test && '--test' || '' }}
           ${{ inputs.report && '--report' || '' }}
-          ${{ inputs.summary && '--summary' || '' }}
           ${{ inputs.night && '--night' || '' }}
           ${{ inputs.bigmove && '--bigmove' || '' }}
           ${{ inputs.bigtrack && '--bigtrack' || '' }}
           ${{ inputs.bigreplay && format('--bigreplay {0}', inputs.bigreplay) || '' }}
           ${{ inputs.replay && format('--replay {0}', inputs.replay) || '' }}
           ${{ inputs.closes && format('--closes {0}', inputs.closes) || '' }}
-          ${{ inputs.fixlog && '--fixlog' || '' }}
           ${{ inputs.botcheck && '--botcheck' || '' }}
           ${{ inputs.retro && '--retro' || '' }}
           ${{ inputs.diag && format('--diag {0}', inputs.diag) || '' }}

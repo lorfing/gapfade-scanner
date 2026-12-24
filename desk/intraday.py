@@ -3,7 +3,7 @@
 From Alpaca's free 5-minute bars since 2016: the big funds, and for each year the 40 stocks that traded
 most in the year BEFORE (picking today's favourites would be hindsight). For each half hour we keep what
 was known by then, and the average price really paid in the next five minutes, which is what a trade gets."""
-import json, time
+import time
 
 import numpy as np
 import pandas as pd

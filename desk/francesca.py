@@ -24,7 +24,6 @@ def attack(lab, spec, m, df, tries):
         return ok
 
     a, st, ch = m["all"], m["study"], m["check"]
-    n = spec["exit"]["days"]
     if not add("enough", "Enough separate days", a["trades"] >= 100 and a["days"] >= 60 and ch["days"] >= 15,
                f"{a['trades']} trades on {a['days']} different days, {ch['days']} of them since 2024", days=a["days"]):
         return out                      # nothing below means anything on a handful of days

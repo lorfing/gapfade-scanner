@@ -7,7 +7,7 @@ alert price pay?
 
 Data: Yahoo Finance via the open-source `yfinance` library (free, delayed,
 overnight 20:00-04:00 NY prices from Alpaca's free 'overnight' feed when
-ALPACA_KEY_ID / ALPACA_SECRET_KEY are set). Alerts: Telegram and/or WhatsApp.
+ALPACA_KEY_ID / ALPACA_SECRET_KEY are set). Alerts: Telegram.
 Not financial advice. The scanner itself never trades; trader.py can short its alerts
 on an Alpaca PAPER account when its ENABLED switch is on.
 
@@ -16,12 +16,11 @@ Modes (picked automatically from New York time, or forced with a flag):
   pre-market scan    04:00-09:30 ET   (10:00-15:30 Rome)
   open report        10:35-16:00 ET   result at the open and at 10:30
   close report       after 16:05 ET   result at the close
-  Friday close run   also sends a test-period summary
-Flags: --force (scan now), --test (send a test message), --report, --summary
+Flags: --force (scan now), --test (send a test message), --report; the rest are in scan.yml
 Secrets come from environment variables or gapfade.env next to this file.
 """
-import json, os, sys, time
-from datetime import date, datetime, timedelta
+import json, os, re, sys, time
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -46,7 +45,7 @@ FOLLOWUP_STEP = 0.10      # re-alert when an alerted stock runs another +10% abo
 DANGER_GAP = 0.20         # bigger gaps were a coin flip in the backtest
 TAKEOVER_WORDS = ("acquire", "acquisition", "buyout", "takeover", "take-private", "take private",
                   "merger", "to be bought", "agrees to buy", "agreed to buy", "deal to buy", "tender offer")
-TEST_START, TEST_END = "2026-12-09", "2026-12-22"   # two test weeks
+SCORE_START = "2026-12-09"   # the scoreboard counts from the first full day
 # -------------------------------------------------------------------------
 HERE = Path(__file__).parent
 LOG = HERE / "data" / "alerts.json"
@@ -80,10 +79,6 @@ def notify(text):
     if tok and chat:
         _send("telegram", lambda: requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
                                                 data={"chat_id": chat, "text": text}, timeout=15))
-    phone, key = os.getenv("WHATSAPP_PHONE"), os.getenv("CALLMEBOT_APIKEY")
-    if phone and key:
-        _send("whatsapp", lambda: requests.get("https://api.callmebot.com/whatsapp.php",
-                                               params={"phone": phone, "text": text, "apikey": key}, timeout=20))
     print("----\n" + text + "\n----")
 
 
@@ -284,29 +279,6 @@ def session_closes(tickers, now):
     return out
 
 
-def fix_log():
-    """Re-check overnight alerts against the close of the session that just ended."""
-    log = load_log()
-    changed = 0
-    for a in log:
-        if a.get("session") != "night" or a.get("checked_close"):
-            continue
-        at = pd.Timestamp(a["alert_time"])
-        c = session_closes([a["ticker"]], at.tz_convert(NY)).get(a["ticker"])
-        if not c:
-            continue
-        old = a["base_close"]
-        a["base_close"] = round(c, 2)
-        a["gap_pct"] = round((a["price"] / c - 1) * 100, 1)
-        a["checked_close"] = True
-        if a["gap_pct"] < MIN_GAP_MEGA * 100:
-            a["invalid"] = True
-        print("fixlog", a["ticker"], a["alert_time"], old, "->", a["base_close"], a["gap_pct"], "INVALID" if a.get("invalid") else "")
-        changed += 1
-    if changed:
-        save_log(log)
-
-
 def scan(session, now):
     caps = universe()
     log = load_log()
@@ -438,29 +410,35 @@ def headline(ticker, when, hours=36):
             continue
         if title and when - pd.Timedelta(hours=hours) <= ts <= when + pd.Timedelta(minutes=5):
             tl = title.lower()
-            rank = (any(k in tl for k in keys), any(a in tl for a in GRADE_A), ts)   # this company, then a real catalyst, then newest
+            rank = (any(k in tl for k in keys), bool(GRADE_A.search(tl)) and not ROUNDUP.search(tl), ts)   # this company, then a real catalyst, then newest
             if best is None or rank > best[0]:
                 best = (rank, title)
     NAMED[ticker] = bool(best and best[0][0])
     return best[1] if best else ""
 
 
-GRADE_A = ("fda approv", "approval", "acquire", "acquisition", "buyout", "takeover", "merger", "to be bought",
-           "agrees to buy", "raises guidance", "raised guidance", "raises outlook", "record revenue", "blowout",
-           "pentagon", "department of defense", " nsa ", "nsa ", "white house", "federal", "government",
-           "quantum", "post-quantum", "national security", "executive order", "tariff", "ban", "government contract", "billion contract", "billion deal",
-           "nvidia", "openai", "microsoft", "apple", "amazon", "google", "join s&p 500", "join the s&p 500",
-           "joins s&p 500", "joins the s&p 500", "joining the s&p 500", "added to the s&p 500", "breakthrough", "phase 3",
-           # clinical / biotech catalysts (Moderna Dec 17: cancer vaccine trial data, +40%)
-           "phase 2", "phase 1", "trial", "vaccine", "clinical", "topline", "cancer", "data readout", "positive data")
-GRADE_B = ("earnings", "results", "revenue", "beats", "beat ", "guidance", "upgrade", "price target", "contract",
-           "partnership", "partners", "launch", "deal", "agreement", "wins", "awarded", "quarter", "q1", "q2", "q3", "q4",
-           "jumps", "soars", "surges", "spikes", "rallies")
-GENERIC = ("?", "should you", "stocks to", " picks", "is it time", "here's why", "3 ", "2 ", "top ", "best ", "worst ")
+def words(*w):
+    """Match whole words from their start, so "Industrial" is not a trial and "Urban" is not a ban."""
+    return re.compile(r"\b(?:" + "|".join(w) + ")")
+
+
+GRADE_A = words("fda approv", "approval", "acquire", "acquisition", "buyout", "takeover", "merger", "to be bought",
+                "agrees to buy", "raises guidance", "raised guidance", "raises outlook", "record revenue", "blowout",
+                "pentagon", "department of defense", r"nsa\b", "white house", "federal", "government", "quantum", "post-quantum",
+                "national security", "executive order", "tariff", r"ban(?:s|ned)?\b", "billion contract", "billion deal", "breakthrough",
+                # clinical / biotech catalysts (Moderna Dec 17: cancer vaccine trial data, +40%)
+                r"phase [123]\b", r"trials?\b", "vaccine", "clinical", "topline", "cancer", "data readout", "positive data")
+GIANTS = words("nvidia", "openai", "microsoft", "apple", "amazon", "google", "s&p 500")   # big news only together with a deal
+DEAL = words(r"deals?\b", "partner", "contract", "agreement", "invest", "signs", "join", "added to", "supplier")
+GRADE_B = words("earnings", "results", "revenue", r"beats?\b", "guidance", "upgrade", "price target", "contract", "partner", "launch",
+                "deal", "agreement", r"wins?\b", "awarded", "quarter", r"q[1-4]\b", "jumps", "soars", "surges", "spikes", "rallies")
 # stories about the whole market or a list of stocks: they mention big names, but explain nothing about this one
-ROUNDUP = ("dow jones futures", "stock futures", "stock market today", "stock market news", "market today", "today's market",
-           "today’s market", "wall street today", "analyst blog highlights", "stocks to watch", "and more stocks", "biggest stock movers",
-           "stocks moving", "stocks making the biggest moves", "premarket movers", "midday movers")
+ROUNDUP = words("stock market", "market today", "today['’]s market", "dow jones", "futures", "wall street", "market wrap",
+                "stocks that explain", "more stocks", "analyst blog", "decision watch", "stocks to watch", "stocks moving",
+                "biggest stock movers", "stocks making the biggest", "premarket movers", "midday movers")
+GENERIC = re.compile(r"\?|should you|stocks to|\bpicks|is it time|here's why|\btop |\bbest |\bworst |^\$?[\d,]+ ")
+HARD = words("fda approv", "approval", "acquire", "acquisition", "buyout", "takeover", "merger", "to be bought",
+             "agrees to buy", "raises guidance", "raised guidance", "raises outlook")   # real news even in a generic title
 
 
 def news_grade(ticker, title):
@@ -468,15 +446,11 @@ def news_grade(ticker, title):
     if not title:
         return "D"
     t = title.lower()
-    if any(w in t for w in ROUNDUP):
+    if ROUNDUP.search(t) or (GENERIC.search(t) and not HARD.search(t)):
         return "C"
-    if any(g in t for g in GENERIC) and not any(a in t for a in GRADE_A[:12]):
-        return "C"
-    if any(a in t for a in GRADE_A):
+    if GRADE_A.search(t) or (GIANTS.search(t) and DEAL.search(t)):
         return "A" if NAMED.get(ticker, True) else "B"   # big theme, but the story isn't about this company
-    if any(b in t for b in GRADE_B):
-        return "B"
-    return "C"
+    return "B" if GRADE_B.search(t) else "C"
 
 
 def alpaca_get(path, **params):
@@ -813,30 +787,6 @@ def report(now, final=False):
         save_log(log)
 
 
-def summary(now):
-    log = [a for a in load_log() if "result" in a and TEST_START <= a["alert_time"][:10] <= TEST_END]
-    if not log:
-        notify("Test-period summary: no completed alerts yet.")
-        return
-    def stats(rows, key):
-        v = [r["result"][key] for r in rows if key in r["result"]]
-        if not v:
-            return "n/a"
-        w = sum(x > 0 for x in v)
-        return f"{w}/{len(v)} worked, avg {sum(v)/len(v):+.2f}%, best {max(v):+.1f}%, worst {min(v):+.1f}%"
-    wk = [a for a in log if a.get("weekend")]
-    lines = [f"Test-period summary {TEST_START} to {TEST_END} (so far, {now:%d %b}):",
-             f"All alerts, short alert->open: {stats(log, 'short_open_pct')}",
-             f"All alerts, short alert->close: {stats(log, 'short_close_pct')}",
-             f"Weekend gaps, alert->open: {stats(wk, 'short_open_pct')}",
-             f"Weekday gaps, alert->open: {stats([a for a in log if not a.get('weekend')], 'short_open_pct')}",
-             f"With news, alert->open: {stats([a for a in log if a.get('headline')], 'short_open_pct')}",
-             f"No news, alert->open: {stats([a for a in log if not a.get('headline')], 'short_open_pct')}",
-             *[f"News {g}, alert->open: {stats([a for a in log if a.get('news_grade') == g], 'short_open_pct')}" for g in "ABCD"],
-             "Before costs, spreads and borrow fees. Not advice."]
-    notify("\n".join(lines))
-
-
 def replay(ticker, day):
     """Replay one past day: first pre-market bar at/above the gap threshold becomes the alert."""
     d = bars([ticker], period="60d")[ticker]
@@ -916,7 +866,7 @@ def write_review(now):
             return f"| {name} | 0 | | | |"
         return (f"| {name} | {len(v)} | {100 * sum(x > 0 for x in v) / len(v):.0f}% "
                 f"| {sum(v) / len(v):+.2f}% | {sum(c) / len(c) if c else 0:+.2f}% |")
-    test = [a for a in log if TEST_START <= a["result"]["trade_day"] <= TEST_END]
+    test = [a for a in log if a["result"]["trade_day"] >= SCORE_START]
     groups = [("All", test), ("Weekend", [a for a in test if a.get("weekend")]),
               ("Weekday", [a for a in test if not a.get("weekend")])]
     groups += [(f"News {g}", [a for a in test if a.get("news_grade") == g]) for g in "ABCD"]
@@ -924,7 +874,8 @@ def write_review(now):
                ("Gap 10-20%", [a for a in test if 10 <= a["gap_pct"] < 20]),
                ("Gap 20%+", [a for a in test if a["gap_pct"] >= 20])]
     (out / "scoreboard.md").write_text(
-        f"# Scoreboard {TEST_START} to {TEST_END}\n\nUpdated {now:%Y-%m-%d %H:%M} NY. Short from the alert price, before costs.\n\n"
+        f"# Scoreboard since {SCORE_START}\n\nUpdated {now:%Y-%m-%d %H:%M} NY. Short from the alert price, before costs. Many of these prices could not really be traded: "
+        "Gianno's real fills at the bottom are the true score.\n\n"
         "| Group | Trades | Worked at open | Avg short to open | Avg short to close |\n|---|---|---|---|---|\n"
         + "\n".join(line(n, r) for n, r in groups)
         + gianno_board(log)
@@ -956,14 +907,8 @@ def main():
     m = now.hour * 60 + now.minute
     if "--test" in sys.argv:
         notify("Gap scanner connected. Alerts: evenings 22:00-02:00 and mornings 10:00-15:30 Rome, with result reports after.")
-    if "--summary" in sys.argv:
-        summary(now)
     if "--report" in sys.argv:
         report(now, final=m >= 16 * 60 + 5)
-    if "--fixlog" in sys.argv:
-        fix_log()
-        write_review(now)
-        return
     if "--closes" in sys.argv:
         for t in sys.argv[sys.argv.index("--closes") + 1].split(","):
             dd = yf.download([t], period="5d", interval="1d", progress=False, group_by="ticker", threads=False)
@@ -1015,13 +960,6 @@ def main():
     cycle(now)
 
 
-def in_window(now):
-    """Keep the loop alive all week, weekends included. GitHub's timer failed to restart it on
-    Sunday night (Dec 13-14), so Sunday night and Monday pre-market were never scanned.
-    On weekends cycle() does nothing until the Sunday 20:00 NY overnight scan."""
-    return True
-
-
 def commit_log():
     import subprocess
     run = lambda *a: subprocess.run(["git", *a], cwd=HERE, capture_output=True, text=True)
@@ -1045,12 +983,13 @@ def start_bellwatch():
 
 
 def loop(max_minutes=320):
-    """Scan every 15 minutes (paper bot checks every 5) for up to ~5h45m (GitHub's job limit is 6h)."""
+    """Scan every 15 minutes (paper bot checks every 5) for up to ~5h20m, then hand over (GitHub's job limit is 6h).
+    Runs weekends too: GitHub's timer once failed to restart it on a Sunday night, so Monday was never scanned."""
     start = pd.Timestamp.now(tz=NY)
     last_cycle, watch = None, False
     while True:
         now = pd.Timestamp.now(tz=NY)
-        if not in_window(now) or (now - start).total_seconds() > max_minutes * 60:
+        if (now - start).total_seconds() > max_minutes * 60:
             break
         if 9 * 60 + 29 <= now.hour * 60 + now.minute < 9 * 60 + 45:
             try:   # Dec 22: the 9:30 scan ran first and delayed Gianno's buy-backs by 3 minutes
@@ -1097,18 +1036,17 @@ def loop(max_minutes=320):
         if at(8, 40) <= t < at(9, 0) and ends < at(9, 50):
             break   # never change shifts around the opening bell
         time.sleep(wait)
-    still = in_window(pd.Timestamp.now(tz=NY))
-    print("loop end; chain:", still)
+    print("loop end; asking for the next run")
     out = os.getenv("GITHUB_OUTPUT")
     if out:
         with open(out, "a") as f:
-            f.write(f"chain={'true' if still else 'false'}\n")
+            f.write("chain=true\n")
 
 
 def cycle(now):
     m = now.hour * 60 + now.minute
     wd = now.weekday()
-    if (wd == 6 and m >= 20 * 60) or (wd <= 4 and m < 4 * 60 and wd != 0) or (wd == 0 and m < 4 * 60) or (wd <= 3 and m >= 20 * 60):
+    if (wd == 6 and m >= 20 * 60) or (wd <= 4 and m < 4 * 60) or (wd <= 3 and m >= 20 * 60):
         scan("night", now)   # Sun-Thu 20:00 to Mon-Fri 04:00 NY
         return
     if wd >= 5 or session_close_time(now.date()) is None:
@@ -1118,9 +1056,8 @@ def cycle(now):
     elif 10 * 60 + 35 <= m < 16 * 60:
         report(now, final=False)
     elif 16 * 60 + 5 <= m < 20 * 60:
-        if True:
-            report(now, final=True)
-            write_review(now)
+        report(now, final=True)
+        write_review(now)
         scan("post", now)
     else:
         print("Outside scan/report windows; nothing to do.")
