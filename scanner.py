@@ -449,13 +449,18 @@ GRADE_A = ("fda approv", "approval", "acquire", "acquisition", "buyout", "takeov
            "agrees to buy", "raises guidance", "raised guidance", "raises outlook", "record revenue", "blowout",
            "pentagon", "department of defense", " nsa ", "nsa ", "white house", "federal", "government",
            "quantum", "post-quantum", "national security", "executive order", "tariff", "ban", "government contract", "billion contract", "billion deal",
-           "nvidia", "openai", "microsoft", "apple", "amazon", "google", "s&p 500", "breakthrough", "phase 3",
+           "nvidia", "openai", "microsoft", "apple", "amazon", "google", "join s&p 500", "join the s&p 500",
+           "joins s&p 500", "joins the s&p 500", "joining the s&p 500", "added to the s&p 500", "breakthrough", "phase 3",
            # clinical / biotech catalysts (Moderna Dec 17: cancer vaccine trial data, +40%)
            "phase 2", "phase 1", "trial", "vaccine", "clinical", "topline", "cancer", "data readout", "positive data")
 GRADE_B = ("earnings", "results", "revenue", "beats", "beat ", "guidance", "upgrade", "price target", "contract",
            "partnership", "partners", "launch", "deal", "agreement", "wins", "awarded", "quarter", "q1", "q2", "q3", "q4",
            "jumps", "soars", "surges", "spikes", "rallies")
 GENERIC = ("?", "should you", "stocks to", " picks", "is it time", "here's why", "3 ", "2 ", "top ", "best ", "worst ")
+# stories about the whole market or a list of stocks: they mention big names, but explain nothing about this one
+ROUNDUP = ("dow jones futures", "stock futures", "stock market today", "stock market news", "market today", "today's market",
+           "today’s market", "wall street today", "analyst blog highlights", "stocks to watch", "and more stocks", "biggest stock movers",
+           "stocks moving", "stocks making the biggest moves", "premarket movers", "midday movers")
 
 
 def news_grade(ticker, title):
@@ -463,6 +468,8 @@ def news_grade(ticker, title):
     if not title:
         return "D"
     t = title.lower()
+    if any(w in t for w in ROUNDUP):
+        return "C"
     if any(g in t for g in GENERIC) and not any(a in t for a in GRADE_A[:12]):
         return "C"
     if any(a in t for a in GRADE_A):
