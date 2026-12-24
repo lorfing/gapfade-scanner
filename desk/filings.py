@@ -17,7 +17,8 @@ import prices as P
 
 UA = {"User-Agent": "stock-research/1.0", "Accept-Encoding": "gzip, deflate"}
 PER_SEC = 5                                        # SEC allows 10
-LISTS = [f"https://raw.githubusercontent.com/jadchaar/sec-cik-mapper/{v}/mappings/stocks/ticker_to_cik.json" for v in ("3bc389f", "7883b83")]
+LISTS = [f"https://raw.githubusercontent.com/jadchaar/sec-cik-mapper/{v}/mappings/stocks/ticker_to_cik.json" for v in ("e58c70f6d75f83bd0f2c347b7162a1b6b3d87df5",
+         "7883b83389836f9bba9bdfe53031467235746334")]
 SINCE = "2015-06-01"
 REFRESH_DAYS = 14
 RESULTS, DEAL, SALE, SHELF, PRIVATE, OTHER, FOREIGN, BID = (1 << i for i in range(8))
