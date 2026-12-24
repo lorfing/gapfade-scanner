@@ -6,7 +6,7 @@ import filings as F, prices as P
 p, st = P.Panel.load(), F.Store()
 end = int(np.searchsorted(p.dates, pd.Timestamp("2026-07-01")))
 print(p.c.shape, p.dates[0], p.dates[end - 1], "filings", len(st.cik), "companies", len(st.info), "missing", len(st.missing()))
-med = pd.DataFrame(p.dv[:end]).rolling(60, min_periods=30).median().to_numpy()
+med = pd.DataFrame(p.dv[:end]).rolling(60, min_periods=30).median().to_numpy().copy()
 med[:, p.is_fund] = np.nan
 rank = pd.DataFrame(-med).rank(axis=1).to_numpy()
 keep = np.flatnonzero((np.nan_to_num(rank, nan=9999) <= 220).any(0) | p.is_fund)
