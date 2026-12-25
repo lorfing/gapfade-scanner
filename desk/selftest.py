@@ -133,6 +133,7 @@ def run():
     assert n == m["trades"] and buy > 10 and abs(buy - m["tstat"]) < 0.01 and short == 0, "the pattern machine disagrees with the bench"
     plan = dict(name="t", groups=[dict(holds=[1], core=[[["gap", "<", -0.1]], [["ret1", "<", 0], ["ret5", "<", 0]]], extra=[["spy.gap", "<", 0], ["ret1", ">", -1]], most=2)])
     items = sweep.focus(plan).grid()
+    assert sweep.spec_of((None, 7, items[0][2]), "long")["exit"]["days"] == 59 and sweep.Cells(lab, None, 7).n == 59, "the long holds are mixed up"
     assert len(items) == 6, "the focus machine builds the wrong patterns"       # 2 + 2 with the market + 1 + 1 (never one signal twice)
     for it in items:
         m = lab.test(dict(sweep.spec_of(it, "long"), max_per_day=200))[0]["study"]
