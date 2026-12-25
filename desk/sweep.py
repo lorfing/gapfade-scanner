@@ -64,9 +64,11 @@ def grid():
 class Cells:
     """The stock days a pattern can choose from, laid out flat so one pattern takes a few hundredths of a second."""
 
+    holds = HOLDS
+
     def __init__(self, lab, fund, hold):
         self.lab, p = lab, lab.p
-        self.entry, self.exit = HOLDS[hold]
+        self.entry, self.exit = self.holds[hold]
         self.n = self.exit["days"]
         uni = dict(symbols=[fund]) if fund else {}
         spec = dict(side="long", entry=self.entry, exit=self.exit, universe=uni)
@@ -80,7 +82,7 @@ class Cells:
         ok[max(int(np.searchsorted(p.dates, L.CHECK_FROM)) - self.n, 0):] = False     # nothing may end in the check years
         self.t, self.s = np.nonzero(ok & np.isfinite(mv))
         self.move = mv[self.t, self.s].astype("float64")
-        self.cost = L.FUND_COST if fund else lab.cost(self.t, self.s)
+        self.cost = lab.paid(spec, self.t, self.s)
         self.bench = lab.bench(spec, mv, "list" if fund else "stocks")[self.t]
         self.block = self.t // max(5, self.n)
         self.masks = {}
@@ -98,6 +100,9 @@ class Cells:
             with np.errstate(invalid="ignore"):
                 self.masks[c] = L.OPS[op](x, val)
         return self.masks[c]
+
+    def interest(self, side, i):
+        return 0.0                                  # stocks: overnight fees are not counted
 
     def strength(self, signals):
         """(strength as a buy, as a short, number of trades). Strength is the lab's t-value: the weaker of
@@ -117,7 +122,7 @@ class Cells:
         cost = self.cost[i] if isinstance(self.cost, np.ndarray) else self.cost
         out = []
         for side in (1, -1):
-            net = side * self.move[i] - cost
+            net = side * self.move[i] - cost - self.interest(side, i)
             ts = []
             for v in (net, net - side * self.bench[i]):
                 ts += [L.clustered(v, b), L.clustered(np.bincount(t, v)[days] / per_day[days], day_block)]
@@ -219,7 +224,7 @@ def focus(plan):
 
 
 def name_of(spec):
-    out = f"{'Buy' if spec['side'] == 'long' else 'Short'} {(spec.get('universe') or {}).get('symbols', ['stocks'])[0]}: "
+    out = f"{'Buy' if spec['side'] == 'long' else 'Short'} {(spec.get('universe') or {}).get('symbols', [spec.get('market') or 'stocks'])[0]}: "
     out += f"at {spec['clock']}, " if spec.get("clock") else ""
     return (out + " and ".join(words.cond(c) for c in spec["when"]))[:110]
 

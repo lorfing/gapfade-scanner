@@ -101,7 +101,7 @@ def parse(name, kind, xml):
     return out
 
 
-def library(brain, shelves=LIBRARY, key="library"):
+def library(brain, shelves=LIBRARY, key="library", rate=None, prefix=""):
     """The back catalogue: decades of published papers (OpenAlex), one subject per shift."""
     st = brain.state(key) or dict(next=0)
     k = st["next"]
@@ -116,9 +116,9 @@ def library(brain, shelves=LIBRARY, key="library"):
         body = _clean(" ".join(word for _, word in spots), 900)
         if not title or not body:
             continue
-        pts = score(title, body)
+        pts = (rate or score)(title, body)
         where = ((w.get("primary_location") or {}).get("source") or {}).get("display_name") or "OpenAlex"
-        rows.append(dict(id="paper-" + hashlib.sha256(link.encode()).hexdigest()[:14], kind="paper", source=where[:80], title=title, url=link, summary=body,
+        rows.append(dict(id=prefix + "paper-" + hashlib.sha256(link.encode()).hexdigest()[:14], kind="paper", source=where[:80], title=title, url=link, summary=body,
                          score=pts, status="new" if pts >= 30 else "ignored", published_at=w.get("publication_date")))
     brain.state(key, dict(next=k + 1, subject=subject, page=page, found=len(rows)))
     return rows, f"ok, {len(rows)} papers on {subject}"

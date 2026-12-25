@@ -16,6 +16,7 @@ F = dict(ret1="one-day move", ret2="2-day move", ret3="3-day move", ret5="one-we
          under_low="distance from yesterday's low, in normal daily swings",
          sales1y="share or bond sales in the past year", since_results="days since the last results",
          peer_gap="biggest gap among its 5 closest look-alikes", star_gap="biggest gap among look-alikes that filed news overnight",
+         funding="what buyers pay sellers a day (perpetual futures)", crowd="how far big speculators lean long (0-100, against the last 3 years)",
          breadth="share of stocks above their 50-day average", dow="weekday", month="month",
          day_of_month="trading day of the month", days_to_month_end="trading days left in the month")
 FLAG = dict(filing=("official news filed overnight", "no official news filed overnight"), results=("results out overnight", "no results overnight"),
@@ -23,9 +24,9 @@ FLAG = dict(filing=("official news filed overnight", "no official news filed ove
             shelf=("permission on file to sell new shares or bonds", "no permission on file to sell new shares or bonds"))
 UNIT = {"sales1y": "", "since_results": "", "rvol": "x", "dvol20": "", "down_days": "", "up_days": "", "dow": "", "month": "", "day_of_month": "",
         "days_to_month_end": "", "close_in_range": "", "shock": "x", "range": "x", "day_move": "", "open_move": "", "last_half": "", "first_half": "", "day_spot": "", "vs_vwap": "", "busy": "x",
-        "over_high": "", "under_low": "", "squeeze": "x"}
+        "crowd": "", "over_high": "", "under_low": "", "squeeze": "x"}
 OPS = {"<": "under", "<=": "at most", ">": "over", ">=": "at least", "=": "exactly", "in": "one of"}
-DAYS = {1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday"}
+DAYS = {1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday", 7: "Sunday"}
 
 
 def cond(c):
@@ -35,19 +36,20 @@ def cond(c):
     if name in FLAG and v == 0 and op in (">", "="):
         return FLAG[name][op == "="]
     fund, _, base = name.rpartition(".")
-    whose = "" if not fund else "the S&P 500’s " if fund == "spy" else f"{fund.upper()}’s "
+    whose = "" if not fund else "the S&P 500’s " if fund == "spy" else "Bitcoin’s " if fund == "btc" else f"{fund.upper()}’s "
     val = ", ".join(map(str, v)) if isinstance(v, list) else f"{v:g}{UNIT.get(base, '%')}"
     return f"{whose}{F.get(base, base)} {OPS[op]} {val}"
 
 
 def describe(s):
     u = (s.get("universe") or {}).get("symbols")
-    what = ", ".join(u) if u else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
+    coins = s.get("market") == "coins"
+    what = ", ".join(u) if u else "the most traded coins" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
     verb = "Buy" if s["side"] == "long" else "Short"
     e, n = s["exit"], s["exit"]["days"]
     when = " with " + ", ".join(cond(c) for c in s["when"]) if s.get("when") else ""
     if s.get("clock"):
         at = {"close": "the same day's close", "open": "the next open"}.get(e["at"], f"{e['at']} the same day")
         return f"{verb} {what}{when}. Get in at {s['clock']} New York time, get out at {at}."
-    out = ("the same day's close" if n == 0 else f"the next {e['at']}" if n == 1 else f"the {e['at']} {n} trading days later")
+    out = ("the same day's close" if n == 0 else f"the next {e['at']}" if n == 1 else f"the {e['at']} {n} {'days' if coins else 'trading days'} later")
     return f"{verb} {what}{when}. Get in at the {s['entry']}, get out at {out}."

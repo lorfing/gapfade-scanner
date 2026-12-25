@@ -40,3 +40,29 @@ jobs:
         with:
           path: deskdata
           key: desk-prices-${{ github.run_id }}
+  cappucino:                      # crypto, currencies, commodities, bonds: his own prices, never Alpaca
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: desk/requirements.txt
+      - run: pip install -q -r desk/requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: worlddata
+          key: world-prices-${{ github.run_id }}
+          restore-keys: world-prices-
+      - name: Shift
+        env:
+          PYTHONUNBUFFERED: "1"
+          DESK_DATA: ${{ github.workspace }}/worlddata
+        run: python desk/cappucino.py
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('worlddata/**') != ''
+        with:
+          path: worlddata
+          key: world-prices-${{ github.run_id }}

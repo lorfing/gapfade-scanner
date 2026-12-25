@@ -32,11 +32,11 @@ def attack(lab, spec, m, df, tries):
     add("beats_market", "Better than just holding the market", a["edge"] > 0 and a["edge_day"] > 0,
         f"{pct(a['edge'])} per trade and {pct(a['edge_day'])} per day traded, compared with the market", edge=a["edge"])
     add("unseen", "Works in years it was not built on", ch["avg"] > 0 and ch["edge_day"] > 0,
-        f"2016-2023: {pct(st['avg'])} per trade. Since 2024: {pct(ch['avg'])} per trade, {pct(ch['edge_day'])} per day against the market", study=st["avg"], check=ch["avg"])
+        f"{lab.p.dates[L.WARM].year}-2023: {pct(st['avg'])} per trade. Since 2024: {pct(ch['avg'])} per trade, {pct(ch['edge_day'])} per day against the market", study=st["avg"], check=ch["avg"])
     if any(r["fatal"] and r["result"] == "fail" for r in out):
         return out                      # already dead: no need to run the slow attacks
 
-    cost = df.cost.mean()
+    cost = df.fee.mean()
     add("double_cost", "Survives double costs", a["avg"] - cost > 0, f"{pct(a['avg'] - cost)} per trade if trading costs twice as much")
     cut = max(int(len(df) * 0.01), 1)
     rest = df.sort_values("net").iloc[:-cut].net.mean()
@@ -67,7 +67,7 @@ def attack(lab, spec, m, df, tries):
         s = copy.deepcopy(spec)
         s["universe"] = dict(s.get("universe") or {}, min_dvol=100e6)
         r = lab.test(s)[0]["all"]
-        add("big_stocks", "Works in the most traded stocks", bool(r["trades"] and r["avg"] > 0), f"{pct(r['avg'])} per trade in stocks trading over $100M a day", fatal=False)
+        add("big_stocks", f"Works in the most traded {lab.what}", bool(r["trades"] and r["avg"] > 0), f"{pct(r['avg'])} per trade in {lab.what} trading over $100M a day", fatal=False)
     bar = luck_bar(tries)
     add("luck_floor", "More than chance", a["tstat"] >= 2, f"Strength {a['tstat']:.1f}, pure chance rarely gets past 2", t=a["tstat"])
     add("luck_bar", f"Stands out among {tries} tries", a["tstat"] >= bar,
@@ -89,16 +89,17 @@ def stronger(lab, spec, m):
         s.update(ch)
         ideas.append((note, s))
 
-    v("only while the S&P 500 is above its 200-day average", add=["spy.vs_ma200", ">", 0])
-    v("only while the S&P 500 is below its 200-day average", add=["spy.vs_ma200", "<", 0])
-    v("only when the market is calm", add=["spy.vol20", "<", 1])
-    v("only when the market is nervous", add=["spy.vol20", ">", 1])
+    tide, calm = lab.tide, lab.calm
+    v(f"only while {lab.tide_name} is above its 200-day average", add=[f"{tide}.vs_ma200", ">", 0])
+    v(f"only while {lab.tide_name} is below its 200-day average", add=[f"{tide}.vs_ma200", "<", 0])
+    v("only when the market is calm", add=[f"{tide}.vol20", "<", calm])
+    v("only when the market is nervous", add=[f"{tide}.vol20", ">", calm])
     if not (spec.get("universe") or {}).get("symbols") and not spec.get("clock"):
-        v("only stocks in a long uptrend", add=["vs_ma200", ">", 0])
-        v("only stocks in a long downtrend", add=["vs_ma200", "<", 0])
+        v(f"only {lab.what} in a long uptrend", add=["vs_ma200", ">", 0])
+        v(f"only {lab.what} in a long downtrend", add=["vs_ma200", "<", 0])
         v("only on unusually heavy trading", add=["rvol", ">", 2])
         v("only on normal or light trading", add=["rvol", "<", 1])
-        v("only stocks trading over $100M a day", universe=dict(min_dvol=100e6))
+        v(f"only {lab.what} trading over $100M a day", universe=dict(min_dvol=100e6))
     d = spec["exit"]["days"]
     for n in () if spec.get("clock") else {2 * d, d // 2} if d > 1 else {3, 5}:
         v(f"held for {n} trading days", exit=dict(spec["exit"], days=n))
