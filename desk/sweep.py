@@ -210,7 +210,8 @@ WITHIN_DAY = Machine("day-1", day_grid, DayCells, day_spec_of, " within the day"
 
 def focus(plan):
     """The machine for the desk's current focus. The plan is private and lives in the brain (desk_state "focus"):
-    groups of {holds, core, extra, most}. A pattern takes one signal from every list in core, plus up to `most` extras."""
+    groups of {holds, core, extra, most, funds}. A pattern takes one signal from every list in core, plus up to `most` extras.
+    With `funds` it is tried on each of those funds instead of on all stocks."""
     def grid():
         out = []
         for g in plan["groups"]:
@@ -220,7 +221,7 @@ def focus(plan):
                 for x in more:
                     names = [c[0] for c in core + x]
                     if len(set(names)) == len(names):
-                        out += [(None, h, core + x) for h in g["holds"]]
+                        out += [(f, h, core + x) for f in g.get("funds") or [None] for h in g["holds"]]
         return [out[i] for i in np.random.default_rng(13).permutation(len(out))]
     return Machine(plan["name"], grid, Cells, spec_of, " on the current focus")
 
