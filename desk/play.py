@@ -300,9 +300,11 @@ def book_exits(brain, day, mine):
         if q < t["qty"]:
             left.append(t)
             continue
+        late = any(o["client_order_id"].startswith("play-late-") for o in os_)
         x = sum(float(o["filled_qty"]) * float(o["filled_avg_price"]) for o in os_) / q
         t.update(status="closed", exit_price=round(x, 4), closed_at=max(o["filled_at"] for o in os_), updated_at=iso(now()),
-                 pnl=round((t["entry_price"] - x) * t["qty"], 2), pnl_pct=round((1 - x / t["entry_price"]) * 100, 2), reason="before the close")
+                 pnl=round((t["entry_price"] - x) * t["qty"], 2), pnl_pct=round((1 - x / t["entry_price"]) * 100, 2),
+                 reason="after the close" if late else "before the close")
         brain.upsert("desk_trades", [t])
     return left
 
