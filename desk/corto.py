@@ -1,6 +1,6 @@
 """Corto reads (papers, quant blogs, trading firms), looks for oddities in the prices themselves,
 and finds days and stocks that resemble each other. What he finds becomes ideas for Gianno."""
-import hashlib, html, re, time
+import hashlib, html, json, re, time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
@@ -106,11 +106,10 @@ def library(brain, shelves=LIBRARY, key="library", rate=None, prefix=""):
     st = brain.state(key) or dict(next=0)
     k = st["next"]
     subject, page = shelves[k % len(shelves)], k // len(shelves) + 1
-    r = requests.get("https://api.openalex.org/works", timeout=40, params={
-        "filter": f"title_and_abstract.search:{subject},type:article|preprint,cited_by_count:>10", "sort": "cited_by_count:desc", "per-page": 25, "page": page})
-    r.raise_for_status()
+    works = json.loads(fetch("https://api.openalex.org/works", {
+        "filter": f"title_and_abstract.search:{subject},type:article|preprint,cited_by_count:>10", "sort": "cited_by_count:desc", "per-page": 25, "page": page}))
     rows = []
-    for w in r.json()["results"]:
+    for w in works["results"]:
         title, link = _clean(w.get("display_name"), 240), w.get("doi") or w.get("id")
         spots = sorted((i, word) for word, at in (w.get("abstract_inverted_index") or {}).items() for i in at)
         body = _clean(" ".join(word for _, word in spots), 900)
@@ -124,10 +123,10 @@ def library(brain, shelves=LIBRARY, key="library", rate=None, prefix=""):
     return rows, f"ok, {len(rows)} papers on {subject}"
 
 
-def fetch(url):
-    """arXiv turns busy callers away for a moment, so ask again before giving up."""
+def fetch(url, params=None):
+    """arXiv and OpenAlex turn busy callers away for a moment, so ask again before giving up."""
     for wait in (5, 20, 45, 0):
-        r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0 (compatible; feed reader)"})
+        r = requests.get(url, params=params, timeout=40, headers={"User-Agent": "Mozilla/5.0 (compatible; feed reader)"})
         if r.status_code not in (429, 503) or not wait:
             break
         time.sleep(wait)

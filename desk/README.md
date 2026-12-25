@@ -30,7 +30,8 @@ year's 40 most traded stocks, chosen by the year before. Its 5-minute bars come 
 polite downloading once, then a few requests a day. A trade gets the average price really paid in the next five minutes.
 
 A third one follows the current focus: a plan kept in the brain (`desk_state` key `focus`), not in this public repo. Each group in
-the plan has `holds` (numbers in `sweep.HOLDS`, then `sweep.LONGER`), `core` (lists, one signal is taken from each) and `extra` (up to `most` are added).
+the plan has `holds` (numbers in `sweep.HOLDS`, then `sweep.LONGER`), `core` (lists, one signal is taken from each) and `extra` (up to `most` are added), and
+`funds` when it is about funds instead of stocks.
 The same key holds `shelves`, subjects Corto adds to his library reading every shift.
 
 ## Path of an idea

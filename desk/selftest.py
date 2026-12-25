@@ -135,9 +135,11 @@ def run():
     items = sweep.focus(plan).grid()
     assert sweep.spec_of((None, 7, items[0][2]), "long")["exit"]["days"] == 59 and sweep.Cells(lab, None, 7).n == 59, "the long holds are mixed up"
     assert len(items) == 6, "the focus machine builds the wrong patterns"       # 2 + 2 with the market + 1 + 1 (never one signal twice)
+    items += sweep.focus(dict(name="t", groups=[dict(holds=[2], funds=["SPY"], core=[[["ret1", "<", 0]]], extra=[["spy.gap", "<", 0]], most=1)])).grid()
+    assert len(items) == 8 and items[-1][0] == "SPY", "the focus machine forgets the funds"
     for it in items:
         m = lab.test(dict(sweep.spec_of(it, "long"), max_per_day=200))[0]["study"]
-        buy, _, n = sweep.Cells(lab, None, 1).strength(it[2])
+        buy, _, n = sweep.Cells(lab, it[0], it[1]).strength(it[2])
         assert n == m["trades"] and abs(buy - max(m["tstat"], 0)) < 0.01, "the focus machine disagrees with the bench"
     within_day()
     official()
