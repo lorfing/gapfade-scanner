@@ -8550,9 +8550,9 @@
  },
  {
   "ticker": "MP",
-  "base_close": 40.85,
+  "base_close": 41.56,
   "price": 42.92,
-  "gap_pct": 5.1,
+  "gap_pct": 3.3,
   "rise_pct": 0.7,
   "sess_high": 43.0,
   "cap_b": 7.4,
