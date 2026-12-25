@@ -42,6 +42,9 @@ def cond(c):
 
 
 def describe(s):
+    if s.get("chart"):
+        import charts
+        return charts.describe(s)
     u = (s.get("universe") or {}).get("symbols")
     coins = s.get("market") == "coins"
     what = ", ".join(u) if u else "the most traded coins" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"

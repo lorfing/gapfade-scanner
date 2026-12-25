@@ -125,7 +125,7 @@ def critique(lab, row, spec, m, df, reviews, killed, opened=(), others=()):
         + (" A short can lose more than was put in." if a["worst"] <= -100 else ""), 25 if ruin else 0)
     names = {c[0] for c in spec.get("when", [])}
     twin = [k for k in killed if k["id"] != row.get("parent_id") and (k.get("spec") or {}).get("side") == spec["side"]
-            and names and names == {c[0] for c in k["spec"].get("when", [])}]
+            and (names or spec.get("chart")) and names == {c[0] for c in k["spec"].get("when", [])} and k["spec"].get("chart") == spec.get("chart")]
     if twin:
         add("twin", "Have we killed this before?", "warn", f"Close relative of \"{twin[0]['name']}\", which was killed: {twin[0]['verdict_reason']}", 10)
     for r in reviews:                       # Francesca's non-fatal wounds count too
@@ -135,8 +135,8 @@ def critique(lab, row, spec, m, df, reviews, killed, opened=(), others=()):
     score = max(100 - sum(r["numbers"]["cost"] for r in out), 0)
 
     lucky = any(r["check_key"] == "luck_bar" and r["result"] == "warn" for r in reviews)
-    if spec.get("market") == "coins":
-        add("offered", "Can we trade it at a CFD broker?", "warn", "Brokers offer the biggest coins, not all of these, and their overnight fees differ. Check the list before believing this.", 10)
+    if spec.get("market") in ("coins", "charts") and (spec.get("universe") or {}).get("top") != 5:
+        add("offered", "Can we trade these coins?", "warn", "Exchanges open to Europeans offer the biggest coins with leverage, not all of these. Check the list before believing this.", 10)
         score = max(100 - sum(r["numbers"]["cost"] for r in out), 0)
     close_call = lucky and a["tstat"] >= 3 and score >= 25       # only luck is left as a doubt: worth knowing if the prices are real
     if (close_call or score >= 60 and not lucky) and not ruin and not spec.get("market") and not (spec.get("universe") or {}).get("symbols") and spec["entry"] in ("open", "close"):

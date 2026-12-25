@@ -227,13 +227,16 @@ def focus(plan):
 
 
 def name_of(spec):
+    if spec.get("chart"):
+        import charts
+        return charts.name_of(spec)
     out = f"{'Buy' if spec['side'] == 'long' else 'Short'} {(spec.get('universe') or {}).get('symbols', [spec.get('market') or 'stocks'])[0]}: "
     out += f"at {spec['clock']}, " if spec.get("clock") else ""
     return (out + " and ".join(words.cond(c) for c in spec["when"]))[:110]
 
 
 def family(spec):
-    return (spec["side"], spec["entry"], spec.get("clock"), str(spec["exit"]), str((spec.get("universe") or {}).get("symbols")), frozenset(c[0] for c in spec["when"]))
+    return (spec["side"], spec["entry"], spec.get("clock"), str(spec.get("chart")), str(spec["exit"]), str((spec.get("universe") or {}).get("symbols")), frozenset(c[0] for c in spec["when"]))
 
 
 def batch(lab, start, minutes, save=lambda done, tries, found: None, machine=DAILY):

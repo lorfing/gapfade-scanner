@@ -46,22 +46,24 @@ def attack(lab, spec, m, df, tries):
     add("most_years", "Works in most years", good >= 0.6 * len(yr), f"Made money in {good} of {len(yr)} years")
 
     # small changes to the numbers must not break it
-    tried, held = 0, 0
-    for i, c in enumerate(spec.get("when", [])):
+    near = lab.neighbours(spec) if hasattr(lab, "neighbours") else []        # a chart idea has settings instead of limits
+    for i, c in enumerate(spec.get("when", [])) if not near else ():
         if c[0] in L.CALENDAR or not c[2]:
             continue
         for k in (0.8, 1.25):
             s = copy.deepcopy(spec)
             s["when"][i][2] = c[2] * k
-            r = lab.test(s)[0]["all"]
-            tried += 1
-            held += bool(r["trades"] and r["avg"] > 0 and r["edge"] > 0)
+            near.append(s)
+    tried, held = len(near), 0
+    for s in near:
+        r = lab.test(s)[0]["all"]
+        held += bool(r["trades"] and r["avg"] > 0 and r["edge"] > 0)
     if tried:
         add("neighbours", "Still works if the numbers change a little", held >= 0.7 * tried, f"{held} of {tried} nearby versions still make money")
 
     s = dict(copy.deepcopy(spec), delay=1)
     r = lab.test(s)[0]["all"]
-    late = "half an hour" if spec.get("clock") else "a day"
+    late = "half an hour" if spec.get("clock") else "one candle" if spec.get("chart") else "a day"
     add("one_day_late", f"Still works {late.replace('a day', 'one day')} late", bool(r["trades"] and r["avg"] > 0), f"{pct(r['avg'])} per trade when entered {late} later", fatal=False)
     if not spec.get("clock") and not (spec.get("universe") or {}).get("symbols"):
         s = copy.deepcopy(spec)
@@ -77,6 +79,23 @@ def attack(lab, spec, m, df, tries):
 
 def stronger(lab, spec, m):
     """Try one change at a time on the study years. Returns (best spec or None, how many were tried)."""
+    ideas = lab.variants(spec) if hasattr(lab, "variants") else plain(lab, spec)
+    base = m["study"]
+    best = None
+    for note, s in ideas:
+        try:
+            r = lab.test(s)[0]["study"]
+        except AssertionError:
+            continue
+        if r["days"] < 60 or r["avg"] <= 0 or r["edge"] <= 0:
+            continue
+        if r["tstat"] > (best[2]["tstat"] if best else (base["tstat"] or 0) + 0.5):
+            best = (note, s, r)
+    return best, len(ideas)
+
+
+def plain(lab, spec):
+    """The changes she tries on an idea made of daily signals."""
     ideas = []
 
     def v(note, **ch):
@@ -109,15 +128,4 @@ def stronger(lab, spec, m):
             s = copy.deepcopy(spec)
             s["when"][i][2] = round(c[2] * (1.5 if far else 0.67), 2)
             ideas.append((f"a stricter limit ({c[0]} {c[1]} {s['when'][i][2]:g})", s))
-    base = m["study"]
-    best = None
-    for note, s in ideas:
-        try:
-            r = lab.test(s)[0]["study"]
-        except AssertionError:
-            continue
-        if r["days"] < 60 or r["avg"] <= 0 or r["edge"] <= 0:
-            continue
-        if r["tstat"] > (best[2]["tstat"] if best else (base["tstat"] or 0) + 0.5):
-            best = (note, s, r)
-    return best, len(ideas)
+    return ideas
