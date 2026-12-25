@@ -20,6 +20,8 @@ SEND = 6                # at most this many a shift
 
 HOLDS = [("close", dict(at="open", days=1)), ("open", dict(at="close", days=0)), ("close", dict(at="close", days=1)),
          ("open", dict(at="close", days=4)), ("open", dict(at="close", days=19))]
+# only for a focus plan, numbered on from HOLDS (5, 6, 7, 8): trades held for weeks. The first grid must not change
+LONGER = [("open", dict(at="close", days=9)), ("open", dict(at="close", days=39)), ("open", dict(at="close", days=59)), ("close", dict(at="close", days=9))]
 STOCK = [(f, op, v) for f, op, vals in [
     ("ret1", "<", (-10, -5, -3)), ("ret1", ">", (3, 5, 10)), ("ret5", "<", (-20, -10, -5)), ("ret5", ">", (5, 10, 20)),
     ("ret20", "<", (-30, -15)), ("ret20", ">", (15, 30, 60)), ("ret60", "<", (-30,)), ("ret60", ">", (30, 75)),
@@ -64,7 +66,7 @@ def grid():
 class Cells:
     """The stock days a pattern can choose from, laid out flat so one pattern takes a few hundredths of a second."""
 
-    holds = HOLDS
+    holds = HOLDS + LONGER
 
     def __init__(self, lab, fund, hold):
         self.lab, p = lab, lab.p
@@ -186,7 +188,7 @@ def day_spec_of(item, side):
 
 def spec_of(item, side):
     fund, h, signals = item
-    entry, ex = HOLDS[h]
+    entry, ex = Cells.holds[h]
     s = dict(side=side, entry=entry, exit=dict(ex), when=[list(c) for c in signals])
     if fund:
         s["universe"] = dict(symbols=[fund])
