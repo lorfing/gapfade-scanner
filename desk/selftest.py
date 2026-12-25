@@ -7,6 +7,7 @@ import filings as F
 import intraday as I
 import lab as L
 import premarket as M
+import study
 import sweep
 from prices import FIELDS, FUNDS, Panel
 
@@ -105,6 +106,10 @@ def before_open():
     d = lab.trades(dict(side="short", entry="open", exit=dict(at="close", days=0), when=[["pre_gap", ">", 7]]))
     assert d.t.tolist() == [1001] and d.s.tolist() == [1], "the gap before the open reaches the wrong trade"
     assert abs(d.net[0] + d.cost[0] + (p.c[1001, 1] / p.o[1001, 1] - 1) * 100) < 0.01, "the opening price was not the one paid"
+    x = study.trades(lab, dict(side="short", entry="open", exit=dict(at="close", days=0), when=[["pre_gap", ">", 7]]), ["pre_gap", "ret5", "spy.ret1", "dow"]).iloc[0]
+    assert x.day == day and x.ticker == "X1" and abs(x.pre_gap - 8) < 0.01 and abs(x.open - p.o[1001, 1] / 2) < 0.01, "the study writes down the wrong trade"
+    assert abs(x.ret5 - (p.c[1000, 1] / p.c[995, 1] - 1) * 100) < 0.01 and abs(x["spy.ret1"] - (p.c[1000, 0] / p.c[999, 0] - 1) * 100) < 0.01, "the study peeks ahead"
+    assert abs(x.next1 - (p.c[1002, 1] / p.c[1001, 1] - 1) * 100) < 0.01, "the study mixes up the days after"
 
 
 def run():
@@ -164,7 +169,7 @@ def run():
     official()
     before_open()
     assert FUNDS[0] == "SPY"
-    return "Bench gives the right answer on 16 hand-worked cases"
+    return "Bench gives the right answer on 17 hand-worked cases"
 
 
 if __name__ == "__main__":
