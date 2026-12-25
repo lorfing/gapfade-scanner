@@ -21,6 +21,7 @@ Plan agreed with yann (Dec 21 2026, see thread):
   the bell - buy-backs go out first, are followed until they fill, and a late or missing one is reported at
            once. A separate job (bell.yml) checks Alpaca at 9:31 and buys back if the loop did not.
 Trades are logged in data/trades.json.
+His second strategy, in at the open and out at the close (yann, Dec 25), runs apart from this file: see desk/play.py.
 """
 import json, math, os
 from pathlib import Path
@@ -348,7 +349,8 @@ def bellwatch():
         r = api("GET", "/v2/positions")
         if r is None:
             raise RuntimeError("positions not readable")
-        return {p["symbol"]: abs(int(float(p["qty"]))) for p in r if p["side"] == "short"}
+        other = day_shorts(now())
+        return {p["symbol"]: abs(int(float(p["qty"]))) for p in r if p["side"] == "short" and p["symbol"] not in other}
 
     def tried(fn):
         for k in range(4):
@@ -599,6 +601,12 @@ def _flag_once(key, text, now):
     _notify("⚠️ Gianno check\n" + text)
 
 
+def day_shorts(now):
+    """Stocks shorted at today's open by the day trades (desk/play.py). They are bought back at the close, not at the bell."""
+    o = api("GET", "/v2/orders", params=dict(status="all", side="sell", limit=500, after=now.normalize().tz_convert("UTC").isoformat())) or []
+    return {x["symbol"] for x in o if (x.get("client_order_id") or "").startswith("play-in-")}
+
+
 def reconcile(trades, now):
     """Make Gianno's log agree with Alpaca's real positions; warn about anything that doesn't."""
     r = requests.get(f"{TRADING}/v2/positions", headers=_hdr(), timeout=20)
@@ -622,7 +630,10 @@ def reconcile(trades, now):
             print(f"reconcile {t['ticker']}: log {t['qty']} @ {t['entry_price']} -> Alpaca {qty} @ {avg}")
             t.update(qty=qty, entry_price=avg)
             changed = True
+    other = day_shorts(now) if set(pos) - tracked else set()
     for sym, p in pos.items():
+        if sym in other and p["side"] == "short" and sym not in tracked:
+            continue
         if sym not in tracked:
             _flag_once(sym + "untracked", f"Alpaca holds {p['side']} {abs(float(p['qty'])):g} {sym}, "
                        "which Gianno did not open. Close it in Alpaca if it is not yours.", now)
