@@ -7,7 +7,8 @@ futures  currencies, metals, energy, crops and bonds since 2007, through US-list
          A fund's price already contains the cost of rolling futures and the foreign interest, which a chart of the
          raw future or the currency pair hides. `crowd` = where big speculators stand (US regulator, weekly).
 
-Costs are those of a CFD account: the spread, plus interest for every night a trade is held.
+Funds cost what a CFD account pays: the spread, plus interest for every night a trade is held. Coins are bought or shorted on an
+exchange with leverage: the fee and slippage, plus the real funding, which one side pays to the other.
 Trades start at the next open after the signal. Nothing here uses Alpaca, so it never gets in Alfredo's way.
 """
 import csv, io, json, re, time, zipfile
@@ -32,7 +33,7 @@ SPREAD = {**dict.fromkeys(CURRENCIES, 0.03), **dict.fromkeys(BONDS, 0.05), **dic
           "GLD": 0.04, "SLV": 0.10, "PPLT": 0.20, "PALL": 0.40, "CPER": 0.10, "UNG": 0.30}      # % per round trip
 WATCHED = {"SPY": "SPY", "UUP": "UUP", "VIX": "^VIX"}                                             # signals only, not traded
 MARKUP = 2.5                                       # % a year the broker adds on top of the interest rate, on both sides
-COIN_NIGHT = 0.05                                  # the least it costs to hold a coin CFD, % a day (about 18% a year)
+COIN_NIGHT = 0.03                                  # funding on a normal day, %. Assumed against both sides when the real one is not known
 COT = dict(GLD="088691", SLV="084691", PPLT="076651", PALL="075651", CPER="085692", USO="067651", BNO="067651", UNG="023651", CORN="002602",
            WEAT="001602", SOYB="005602", TLT="020601", IEF="043602", FXE="099741", FXB="096742", FXY="097741", FXF="092741", FXC="090741", FXA="232741")
 COT_LATE = [("2013-10-01", "2013-11-15"), ("2018-12-20", "2019-03-10"), ("2025-10-01", "2026-01-15")]     # shutdowns: reports came out weeks late
@@ -58,9 +59,8 @@ class World(L.Lab):
             self.traded = set(panel.syms)
             f = more["funding"]                      # % a day, what buyers paid sellers that day
             self._f["funding"] = pd.DataFrame(f).rolling(7, min_periods=5).mean().to_numpy("float32")
-            f = np.nan_to_num(f)
-            # a broker never charges less than its own fee, and passes on what the crowd pays in the real market
-            self.night = {s: np.vstack([np.zeros((1, f.shape[1])), np.cumsum(np.maximum(COIN_NIGHT, k * f), 0)]) for s, k in (("long", 1), ("short", -1))}
+            # what buyers pay sellers when positive, and the other way round
+            self.night = {s: np.vstack([np.zeros((1, f.shape[1])), np.cumsum(np.where(np.isfinite(f), k * f, COIN_NIGHT), 0)]) for s, k in (("long", 1), ("short", -1))}
         else:
             self.what, self.leads, self.traded = "funds", {s.lower() for s in panel.syms}, set(TRADED)
             self._f["crowd"], self.rate = more["crowd"], more["rate"]
@@ -357,7 +357,7 @@ def machine(market):
         if fund:
             return dict(s, universe=dict(symbols=[fund]))
         return dict(s, rank=[signals[0][0], "high" if signals[0][1][0] == ">" else "low"])
-    return sweep.Machine(f"{market}-1", grid, Cells, spec_of, " on coins" if market == "coins" else " on currencies, commodities and bonds")
+    return sweep.Machine("coins-2" if market == "coins" else "futures-1", grid, Cells, spec_of, " on coins" if market == "coins" else " on currencies, commodities and bonds")
 
 
 # ---- checks before every shift ----
@@ -396,7 +396,7 @@ def selftest():
     assert len(d) == 1 and d.t[0] == 1501 and abs(d.gross[0] - 10) < 0.01, "a coin trade starts on the wrong day or price"
     assert abs(d.cost[0] - d.fee[0] - COIN_NIGHT) < 1e-4 and d.fee[0] >= 0.15, "the night is not paid"
     n = [lab.interest(dict(side=k, exit=dict(at="close", days=2)), np.array([1700]), np.array([7]))[0] for k in ("short", "long")]
-    assert abs(n[0] - 0.9) < 1e-5 and abs(n[1] - 0.15) < 1e-5, "the crowd's fee is not passed on"
+    assert abs(n[0] - 0.9) < 1e-5 and abs(n[1] + 0.9) < 1e-5, "funding is wrong"
     r = lab.test(dict(market="coins", side="long", entry="open", exit=dict(at="close", days=2), when=[["ret1", "<", -2]]))[1]
     assert abs(L.tstat(r, "gross", 2)) < 3.5 and r.date.max() < L.FINAL_FROM - pd.Timedelta(days=2), "an edge in random prices, or a look at the locked months"
     fr = World(Panel(dates, ["SPY", "GLD"], {k: getattr(p, k)[:, :2] for k in (*FIELDS, "raw")}, {}), "futures", dict(crowd=np.zeros((T, 2)), rate=np.full(T, 5.0)))

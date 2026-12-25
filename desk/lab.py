@@ -368,6 +368,6 @@ def validate(s, lab=Lab):
 
 
 def spec_hash(s):
-    keep = {k: s[k] for k in ("market", "side", "entry", "clock", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
+    keep = {k: s[k] for k in ("market", "side", "entry", "clock", "chart", "setting", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
     keep["when"] = sorted(keep.get("when", []), key=str)
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]

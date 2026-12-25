@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """Cappucino's shift: crypto, currencies, commodities and bonds. He reads, finds ideas and tries patterns on his own
-prices (world.py); Gianno's bench, Francesca and Carlo judge them exactly like the stock ideas.
+prices (world.py), and chart tools on coins hour by hour (charts.py); Gianno's bench, Francesca and Carlo judge them exactly like the stock ideas.
 Runs in desk.yml next to the stock shift, with his own count of tries. Results go to the private brain, never to this public log."""
 import re, sys
 from datetime import datetime, timezone
 
+import charts
 import corto
 import lab as L
 import run as R
 import world as W
 from brain import Brain
 
-SWEEP = 12                  # minutes a shift for each of his two pattern machines
+SWEEP = 12                  # minutes a shift for each of his three pattern machines
+TITLES = dict(coins="crypto", futures="currency, commodity and bond", charts="hourly crypto")
 LIBRARY = [                 # two shelves a shift, most cited first
     "cryptocurrency momentum returns", "cryptocurrency return predictability", "bitcoin intraday return patterns", "cryptocurrency reversal overreaction",
-    "bitcoin futures basis funding rate", "cryptocurrency pump and dump", "cryptocurrency cross-section of returns", "stablecoin flows bitcoin returns",
+    "bitcoin futures basis funding rate", "technical analysis cryptocurrency trading rules", "support and resistance levels price", "limit order book imbalance bitcoin returns", "liquidations leverage bitcoin futures", "cryptocurrency pump and dump", "cryptocurrency cross-section of returns", "stablecoin flows bitcoin returns",
     "currency carry trade returns", "currency momentum strategies", "currency value purchasing power parity returns", "currency crash risk", "exchange rate intervention returns",
     "foreign exchange fixing price pattern", "foreign exchange time of day returns", "macroeconomic news announcements exchange rates",
     "commodity futures momentum", "commodity futures term structure returns", "commodity futures basis risk premium", "hedging pressure commodity futures",
@@ -78,14 +80,14 @@ def main():
     done, prices = 0, {}
     try:
         R.step(brain, "world reading", lambda: read(brain), problems)
-        check = R.step(brain, "world check", W.selftest, problems)
+        check = R.step(brain, "world check", lambda: (W.selftest(), charts.selftest()), problems)
         labs = {}
-        for name, load in (("coins", W.coins), ("futures", W.futures)) if check else ():
+        for name, load in (("coins", W.coins), ("futures", W.futures), ("charts", charts.load)) if check else ():
             lab = R.step(brain, f"world {name}", lambda: load(R.log), problems)
             if lab is None:
                 continue
-            ok, found = W.healthy(lab)
-            brain.rpc("desk_record_checks", rows=[dict(id=f"world_{name}", title=f"Cappucino's {'crypto' if name == 'coins' else 'currency, commodity and bond'} prices are complete and fresh",
+            ok, found = (charts if name == "charts" else W).healthy(lab)
+            brain.rpc("desk_record_checks", rows=[dict(id=f"world_{name}", title=f"Cappucino's {TITLES[name]} prices are complete and fresh",
                                                        status="pass" if ok else "fail", detail=found)])
             R.log(name, found)
             if ok:                                     # a broken market must never judge anything
@@ -101,7 +103,7 @@ def main():
             # ideas with a reason behind them go first, before thousands of patterns raise the bar
             args = (brain, lab, mine, tries, "tries_world", "final_opened_world")
             done += R.step(brain, "world testing", lambda: R.work_through(*args), problems) or 0
-            R.step(brain, "world patterns", lambda: R.patterns(brain, lab, mine, tries, W.machine(name), f"sweep_{name}", "tries_world", "cappucino", SWEEP), problems)
+            R.step(brain, "world patterns", lambda: R.patterns(brain, lab, mine, tries, charts.machine() if name == "charts" else W.machine(name), f"sweep_{name}", "tries_world", "cappucino", SWEEP), problems)
             done += R.step(brain, "world testing", lambda: R.work_through(*args), problems) or 0
     finally:
         now = datetime.now(timezone.utc).isoformat()
