@@ -2,15 +2,29 @@ name: trading-desk
 on:
   schedule:
     - cron: "25 */3 * * *"      # GitHub may skip some; Alfredo's loop also starts a shift each time it relaunches
-  workflow_dispatch: {}
+    # backups for Gianno's day trades; early enough for summer and winter time, desk/play.py waits for the right minute
+    - cron: "5 13,14 * * 1-5"
+    - cron: "10,40 19 * * 1-5"
+    - cron: "10,40 20 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      play:
+        description: "Only Gianno's day trades (in at the open, out before the close)"
+        type: boolean
+        default: false
+      rehearse:
+        description: "With play: a past day (YYYY-MM-DD), find its signals without trading"
+        type: string
+        default: ""
 permissions:
   contents: read
   id-token: write               # lets the desk prove to the brain that it is this workflow; no database key needed
 concurrency:
-  group: trading-desk
+  group: ${{ (inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) && 'day-shorts' || 'trading-desk' }}     # a long shift must never hold up a trade
   cancel-in-progress: false
 jobs:
   shift:
+    if: ${{ !(inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -41,6 +55,7 @@ jobs:
           path: deskdata
           key: desk-prices-${{ github.run_id }}
   cappucino:                      # crypto, currencies, commodities, bonds: his own prices, never Alpaca
+    if: ${{ !(inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -66,3 +81,22 @@ jobs:
         with:
           path: worlddata
           key: world-prices-${{ github.run_id }}
+  play:                           # Gianno's day trades on the paper account
+    if: ${{ (inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt -r desk/requirements.txt
+      - env:
+          PYTHONUNBUFFERED: "1"
+          REHEARSE: ${{ inputs.rehearse }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python desk/play.py "$REHEARSE"

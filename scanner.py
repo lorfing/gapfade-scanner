@@ -1025,15 +1025,15 @@ def commit_log():
         print("push:", run("push", "-q").returncode)
 
 
-def start_bellwatch():
-    """Ask GitHub for the separate job that checks the buy-backs at 9:31 (bell.yml)."""
+def start_job(name, **inputs):
+    """Ask GitHub to start a separate job: bell.yml checks the buy-backs at 9:31, desk.yml with play trades the day shorts."""
     try:
-        r = requests.post(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/bell.yml/dispatches",
-                          headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"}, json=dict(ref="main"), timeout=20)
-        print("bell watch asked:", r.status_code)
+        r = requests.post(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/{name}/dispatches",
+                          headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"}, json=dict(ref="main", inputs=inputs), timeout=20)
+        print(name, "asked:", r.status_code)
         return r.ok
     except Exception as e:
-        print("bell watch:", repr(e))
+        print(name, repr(e))
         return False
 
 
@@ -1041,7 +1041,7 @@ def loop(max_minutes=320):
     """Scan every 15 minutes (paper bot checks every 5) for up to ~5h20m, then hand over (GitHub's job limit is 6h).
     Runs weekends too: GitHub's timer once failed to restart it on a Sunday night, so Monday was never scanned."""
     start = pd.Timestamp.now(tz=NY)
-    last_cycle, watch = None, False
+    last_cycle, watch, day_in, day_out = None, False, False, False
     while True:
         now = pd.Timestamp.now(tz=NY)
         if (now - start).total_seconds() > max_minutes * 60:
@@ -1052,7 +1052,14 @@ def loop(max_minutes=320):
             except Exception as e:
                 print("bot error:", repr(e))
         if not watch and now.weekday() < 5 and 9 * 60 <= now.hour * 60 + now.minute < 9 * 60 + 28:
-            watch = start_bellwatch()
+            watch = start_job("bell.yml")
+        ends_at = session_close_time(now.date()) if now.weekday() < 5 else None
+        if ends_at:
+            to_close = int(ends_at[:2]) * 60 + int(ends_at[3:5]) - now.hour * 60 - now.minute
+            if not day_in and 9 * 60 <= now.hour * 60 + now.minute < 9 * 60 + 24:
+                day_in = start_job("desk.yml", play="true")
+            if not day_out and 5 < to_close <= 40:
+                day_out = start_job("desk.yml", play="true")
         if last_cycle is None or now.floor("15min") != last_cycle:
             last_cycle = now.floor("15min")
             try:

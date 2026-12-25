@@ -20,6 +20,12 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 - No database key is stored on GitHub: the workflow proves itself with GitHub's signed token, accepted only
   from `desk.yml` on `main`. This repo and its logs are public, so ideas and results must never be printed or committed.
 
+## Gianno's day trades
+`play.py` trades one strategy yann picked from the desk on the paper account: in at the open, out just before the close, counted apart from his
+overnight shorts (`desk_trades` ids start with `play|`). The rule is in the brain (`desk_state` key `play`), never here. The `play` job of `desk.yml` runs it twice
+a day, started by Alfredo's loop. Each signal also keeps the official opening and closing price, so real fills can be compared with the test.
+Set `on` to false to stop new trades; what is open is still bought back.
+
 ## The pattern machine
 `sweep.py` tries about 86,000 simple patterns (one signal in a certain market, two signals together, one signal on one
 fund, one market leading another), 25 minutes a shift, using the saved prices only, so Alfredo keeps Alpaca to himself. It sees the study years only.
