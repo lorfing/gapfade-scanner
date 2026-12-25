@@ -1,26 +1,19 @@
-import requests,lzma,struct,time,json
+import requests,re
 H={"User-Agent":"Mozilla/5.0"}
 def t(name,url,**k):
     try:
-        r=requests.get(url,headers=H,timeout=30,**k); print(name,r.status_code,len(r.content),repr(r.content[:160])); return r
-    except Exception as e: print(name,"ERR",type(e).__name__,str(e)[:150])
-def duk(s,y,m,side="BID"):
-    r=t(f"duk {s} {y}/{m} {side}",f"https://datafeed.dukascopy.com/datafeed/{s}/{y}/{m:02d}/{side}_candles_hour_1.bi5")
-    if r is not None and r.ok and r.content:
-        d=lzma.decompress(r.content); n=len(d)//24; print("  bars",n,struct.unpack(">5If",d[:24]),struct.unpack(">5If",d[-24:]))
-t0=time.time()
-for s in "EURUSD USDJPY GBPUSD AUDUSD USDCHF USDCAD NZDUSD EURJPY EURGBP USDMXN USDZAR USDTRY USDNOK USDSEK USDCNH USDPLN XAUUSD XAGUSD LIGHTCMDUSD BRENTCMDUSD GASCMDUSD DIESELCMDUSD COPPERCMDUSD COCOACMDUSD COFFEECMDUSX COTTONCMDUSX SUGARCMDUSD SOYBEANCMDUSX OJUICECMDUSX XPTCMDUSD XPDCMDUSD BUNDTREUR USTBONDTRUSD UKGILTTRGBP BTCUSD VOLIDXUSD DOLLARIDXUSD USA500IDXUSD".split(): duk(s,2019,2)
-duk("EURUSD",2026,10); duk("EURUSD",2026,11); duk("EURUSD",2016,0,"ASK"); duk("LIGHTCMDUSD",2016,0); duk("GASCMDUSD",2016,0)
-print("time",time.time()-t0)
-for s in ("GC=F","CL=F","NG=F","EURUSD=X","KC=F","ZN=F","6E=F"): t("yahoo "+s,f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?range=10y&interval=1d")
-t("fred","https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS2")
-t("ecb","https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?format=csvdata&lastNObservations=3")
-t("cot","https://publicreporting.cftc.gov/resource/6dca-aqww.json?$limit=1")
-t("binance vision","https://data.binance.vision/data/spot/daily/klines/BTCUSDT/1h/BTCUSDT-1h-2026-12-22.zip")
-t("binance api","https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=2")
-t("binance fapi","https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=2")
-t("okx","https://www.okx.com/api/v5/public/funding-rate-history?instId=BTC-USDT-SWAP&limit=2")
-t("coinbase","https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600")
-t("kraken","https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=60")
-t("stooq","https://stooq.com/q/d/l/?s=xauusd&i=d")
-t("eia","https://ir.eia.gov/ngs/ngs.html")
+        r=requests.get(url,headers=H,timeout=25,**k); print("@@",name,r.status_code,len(r.content),repr(r.text[:300])); return r
+    except Exception as e: print("@@",name,"ERR",type(e).__name__,str(e)[:150])
+t("bis","https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.US+XM+GB+JP+AU+NZ+CA+CH+SE+NO+MX+ZA+PL",params=dict(startPeriod="2026-12-01",format="csv"))
+t("bis1","https://stats.bis.org/api/v1/data/WS_CBPOL/D.US+XM/all",params=dict(startPeriod="2026-12-01",format="csv"))
+r=t("cot","https://publicreporting.cftc.gov/resource/6dca-aqww.json",params={"$select":"cftc_contract_market_code,market_and_exchange_names,report_date_as_yyyy_mm_dd,open_interest_all,noncomm_positions_long_all,noncomm_positions_short_all","$where":"report_date_as_yyyy_mm_dd>'2026-12-10' and cftc_contract_market_code in('099741','097741','096742','232741','112741','092741','090741','095741','122741','088691','084691','076651','075651','085692','067651','023651','002602','001602','005602','020601','043602','133741')","$limit":60})
+if r is not None and r.ok:
+    for x in r.json(): print("@@",x["cftc_contract_market_code"],x["market_and_exchange_names"],x["report_date_as_yyyy_mm_dd"][:10],x["open_interest_all"])
+for s in ("EURUSD=X","GLD","UNG","CPER","^IRX","USDMXN=X"):
+    r=requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s}",params=dict(period1=1136073600,period2=1798000000,interval="1d",events="div,split"),headers=H,timeout=30).json()["chart"]["result"][0]
+    q=r["indicators"]["quote"][0]; ts=r["timestamp"]; c=q["close"]; o=q["open"]
+    import datetime as d
+    g=[abs(o[i]/c[i-1]-1) for i in range(1,len(c)) if o[i] and c[i-1]]
+    print("@@",s,len(ts),d.datetime.fromtimestamp(ts[0],d.UTC),d.datetime.fromtimestamp(ts[-1],d.UTC),r["meta"]["exchangeTimezoneName"],"gap med",sorted(g)[len(g)//2],"max",max(g), "adj" in str(r["indicators"].keys()))
+t("arxiv","https://export.arxiv.org/api/query?search_query=cat:q-fin.TR+AND+(all:cryptocurrency+OR+all:bitcoin)&sortBy=submittedDate&sortOrder=descending&max_results=2")
+t("bisrss","https://www.bis.org/doclist/wppubls.rss")
