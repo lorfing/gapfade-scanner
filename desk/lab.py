@@ -44,6 +44,12 @@ class NotReady(Exception):
 
 
 class Lab:
+    """The stock market. Cappucino's markets (world.py) change what is below and the few methods that differ."""
+    what, tide, tide_name = "stocks", "spy", "the S&P 500"        # what is traded, and the market everything moves with
+    calm = 1                                                      # % a day: below this that market is calm
+    leads = {f.lower() for f in FUNDS}                            # names a signal may look at: tlt.ret5
+    extra = frozenset()                                           # signals only this market has
+
     def __init__(self, panel):
         self.p, self._f = panel, {}
         d = panel.dates
@@ -103,7 +109,7 @@ class Lab:
             return _roll(self.feat("ret1"), 5, "std") / self.feat("vol20")
         if name in ("rel5", "rel20"):                # move compared with the S&P 500
             r = self.feat("ret" + name[3:])
-            return r - r[:, [p.ix["SPY"]]]
+            return r - r[:, [p.ix[self.tide.upper()]]]
         if name == "max20":
             return _roll(self.feat("ret1"), 20, "max")
         if name in ("down_days", "up_days"):
@@ -178,7 +184,7 @@ class Lab:
             return (np.where(np.isfinite(x), x, held) / a - 1) * 100
 
     def trades(self, spec, final=False):
-        validate(spec)
+        validate(spec, self)
         if spec.get("clock"):
             if self.day is None:
                 raise NotReady("prices within the day are still being downloaded")
@@ -211,12 +217,11 @@ class Lab:
         raw = mv[D, S].astype("float64")
         uni = "list" if (spec.get("universe") or {}).get("symbols") else "stocks"
         df = pd.DataFrame(dict(t=D, s=S, date=dates[D], gross=side * raw))
-        df["cost"] = FUND_COST
-        if uni == "stocks":
-            df["cost"] = self.cost(D, S) if len(D) else 0.0
+        df["fee"] = self.paid(spec, D, S)
+        df["cost"] = df.fee + self.interest(spec, D, S)
         df["net"] = df.gross - df.cost
         # share of the money in each trade: room is kept for a full day of positions, every day they overlap
-        df["w"] = 1.0 if uni == "list" else 1 / (cap * max(n, 1))
+        df["w"] = self.share(spec, cap, n)
         df["bench"] = side * self.bench(spec, mv, uni)[D] if len(D) else 0.0
         df["edge"] = df.net - df.bench
         return df
@@ -224,6 +229,17 @@ class Lab:
     def cost(self, days, stocks):
         a, b, top = STOCK_COST
         return np.minimum(a + b * np.nan_to_num(self.feat("vol20")[np.maximum(days - 1, 0), stocks], nan=8.0), top)
+
+    def paid(self, spec, days, stocks):
+        """Trading costs in % per round trip."""
+        return FUND_COST if (spec.get("universe") or {}).get("symbols") else self.cost(days, stocks)
+
+    def interest(self, spec, days, stocks):
+        """What the broker charges for holding overnight, in % of the trade. Not counted for stocks."""
+        return 0.0
+
+    def share(self, spec, cap, n):
+        return 1.0 if (spec.get("universe") or {}).get("symbols") else 1 / (cap * max(n, 1))
 
     def bench(self, spec, mv, uni):
         """What the same hours paid without the signal. Stocks: the average liquid stock that day.
@@ -321,7 +337,7 @@ FEATURES = {"momentum", "gap", "intraday", "close_in_range", "vol20", "rvol", "d
 CALENDAR = {"dow", "month", "day_of_month", "days_to_month_end"}
 
 
-def validate(s):
+def validate(s, lab=Lab):
     """Specs also come from the AI rounds, so anything unknown is refused with a clear message."""
     assert s.get("side") in ("long", "short"), "side must be long or short"
     inside = set()
@@ -340,16 +356,16 @@ def validate(s):
         assert len(c) == 3, f"condition needs 3 parts: {c}"
         name, op, val = c
         fund, _, base = name.rpartition(".")
-        assert not fund or fund.upper() in FUNDS, f"unknown fund {fund}"
-        assert name in CALENDAR or name == "breadth" or base in FEATURES or base in inside, f"unknown feature {name}"
+        assert not fund or fund in lab.leads, f"unknown fund {fund}"
+        assert name in CALENDAR or name == "breadth" or base in FEATURES or base in inside or base in lab.extra, f"unknown feature {name}"
         assert op in ("<", "<=", ">", ">=", "=") or (op == "in" and name in CALENDAR and isinstance(val, list)), f"bad test {op}"
         assert op == "in" or isinstance(val, (int, float)), f"value must be a number: {c}"
     r = s.get("rank")
-    assert r is None or (r[0] in FEATURES and r[1] in ("high", "low")), "bad rank"
+    assert r is None or (r[0] in FEATURES | lab.extra and r[1] in ("high", "low")), "bad rank"
     assert isinstance(s.get("max_per_day", 20), int) and 1 <= s.get("max_per_day", 20) <= 200, "bad max_per_day"
 
 
 def spec_hash(s):
-    keep = {k: s[k] for k in ("side", "entry", "clock", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
+    keep = {k: s[k] for k in ("market", "side", "entry", "clock", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
     keep["when"] = sorted(keep.get("when", []), key=str)
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]

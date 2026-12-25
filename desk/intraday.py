@@ -258,7 +258,7 @@ class Day:
         T, K = np.nonzero(ok & np.isfinite(mv))
         side = 1 if spec["side"] == "long" else -1
         df = pd.DataFrame(dict(t=T, s=self.col[K], date=p.dates[T], gross=side * mv[T, K].astype("float64")))
-        df["cost"] = L.FUND_COST if syms else (self.lab.cost(T, self.col[K]) if len(T) else 0.0)
+        df["fee"] = df["cost"] = L.FUND_COST if syms else (self.lab.cost(T, self.col[K]) if len(T) else 0.0)
         df["net"] = df.gross - df.cost
         df["w"] = 1.0 if syms else 1 / TOP
         df["bench"] = side * self.bench(k, ex, syms)[T] if len(T) else 0.0

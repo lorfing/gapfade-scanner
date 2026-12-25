@@ -1,6 +1,6 @@
 # Lorf's trading desk
 
-Five agents around one private database, "the brain" (Supabase project *Lorf Tracker*, tables `desk_*`).
+Six agents around one private database, "the brain" (Supabase project *Lorf Tracker*, tables `desk_*`).
 Paper trading and research only. Nothing here can place an order, and "shortlisted" means "worth discussing".
 
 | Agent | Does | Where |
@@ -10,10 +10,12 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 | Francesca | tries to kill each idea, builds stronger versions | `francesca.py` |
 | Carlo | critic, final verdict, guards against repeated mistakes | `carlo.py`, `guards.py` |
 | Corto | papers, quant blogs, firms, oddities and look-alikes in the data | `corto.py` |
+| Cappucino | everything but stocks: crypto, currencies, commodities, bonds. Reads, finds ideas, tries patterns | `cappucino.py`, `world.py` |
 
 ## How it runs
 - `desk.yml` runs a shift (`run.py`) every few hours, started by GitHub's timer and by Alfredo's loop.
 - The `desk` edge function (`edge/`) copies alerts and trades to the brain every 5 minutes and checks the ledger guards.
+- Cappucino has his own job in the same workflow (`cappucino.py`), with his own prices, cache and count of tries.
 - A daily AI round reads what Corto found, writes new ideas and adds written criticism. See `AI_ROUND.md`.
 - No database key is stored on GitHub: the workflow proves itself with GitHub's signed token, accepted only
   from `desk.yml` on `main`. This repo and its logs are public, so ideas and results must never be printed or committed.
@@ -66,6 +68,18 @@ typical day. Costs per round trip: 0.05% for funds; for stocks 0.10% plus 0.05 t
 calm stock and up to 1% for a wild one. Before the final exam Carlo prices 60 recent trades again with the first five
 minutes of real trading, and checks that the stocks can be borrowed. `per_year` and `drawdown` are on the whole account. Metrics: `avg` per trade after costs, `edge` = avg minus the market over the same hours,
 `tstat` = the weaker of the two, per trade and per day, with weekly blocks for the uncertainty. Prices are Alpaca all-exchange daily bars, adjusted, delisted stocks included.
+
+## Cappucino's markets
+Same bench, same attacks, same years, with `"market"` added to the spec (see `world.py`). His strategies' ids start with `world-`, his
+reading with `cap-`. Every trade starts at the next `open` after the signal, and `gap` cannot be used.
+- `"market": "coins"`: coins traded on Binance since 2017, dead ones included, when they traded $20M a day. A day runs midnight to midnight
+  UTC, weekends too, and `days` are calendar days. Without `universe` the idea applies to all of them; `{"symbols": ["BTC"]}` names some.
+  Extra signal `funding`: % a day that buyers of perpetual futures paid sellers over the last week. Other markets to look at: `btc.` and `eth.`.
+- `"market": "futures"`: currencies, metals, energy, crops and bonds since 2007, through the funds listed in `world.py`; `universe` is required.
+  Extra signal `crowd`: where big speculators stand, 0-100 within the last three years. Any listed fund, `spy.`, `uup.` or `vix.` can be a prefix.
+- Costs are a CFD account's: the spread, plus every night held. Funds pay the US interest rate plus 2.5% a year to buy and earn the rate minus
+  2.5% to short. Coins pay at least 0.05% a day, or what the crowd really paid in the futures market when that was more.
+- Limits: brokers do not offer every coin, and a fund only trades in US hours.
 
 Known limits: daily prices only; the ticker list covers what Alpaca still knows, so some dead companies are missing;
 a stock that vanishes is sold at its last price; the closing price is

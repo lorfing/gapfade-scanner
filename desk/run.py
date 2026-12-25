@@ -28,7 +28,7 @@ def step(brain, name, fn, problems):
     except Exception as e:
         traceback.print_exc()
         problems.append(name)
-        brain.mistake(id=f"crash-{name}", agent={"reading": "corto", "oddities": "corto", "twins": "corto"}.get(name, "gianno"),
+        brain.mistake(id=f"crash-{name}", agent={"reading": "corto", "oddities": "corto", "twins": "corto"}.get(name, "cappucino" if name.startswith("world") else "gianno"),
                       title=f"The desk's {name} step crashed", what_happened=f"{type(e).__name__}: {str(e)[:300]}",
                       rule="The other steps carry on, and this stays open until the cause is fixed.", status="open")
         return None
@@ -59,14 +59,14 @@ def propose(brain, book, idea, origin="corto", parent=None):
     h = L.spec_hash(idea["spec"])
     if any(r["spec_hash"] == h for r in book.values()):
         return None
-    row = dict(id=slug(idea["name"], book), name=idea["name"][:120], idea=words.describe(idea["spec"]), why=idea.get("why", ""),
+    row = dict(id=slug(("world " if idea["spec"].get("market") else "") + idea["name"], book), name=idea["name"][:120], idea=words.describe(idea["spec"]), why=idea.get("why", ""),
                origin=origin, parent_id=parent, research_ids=idea.get("research_ids", []), spec=idea["spec"], spec_hash=h, stage="idea")
     brain.insert("desk_strategies", [row])
     book[row["id"]] = dict(row, verdict=None, verdict_reason="")
     return book[row["id"]]
 
 
-def judge(brain, lab, book, row, tries):
+def judge(brain, lab, book, row, tries, opened="final_opened"):
     """One idea through Gianno, Francesca and Carlo. A shortlisted idea is not announced from here: twice the
     first winners turned out to be flaws in the test (Dec 23), so the daily AI round checks it first."""
     sid, spec = row["id"], row["spec"]
@@ -74,9 +74,9 @@ def judge(brain, lab, book, row, tries):
     hits = francesca.attack(lab, spec, m, df, tries["n"])
     listed = [(r["name"], lab.test(r["spec"])[1]) for r in book.values() if r.get("verdict") == "shortlisted" and r["id"] != sid]
     dead = [r for r in book.values() if r.get("verdict") == "killed" and r["id"] != sid]
-    questions, verdict, reason, score, final = carlo.critique(lab, row, spec, m, df, hits, dead, seen := brain.state("final_opened") or [], listed)
+    questions, verdict, reason, score, final = carlo.critique(lab, row, spec, m, df, hits, dead, seen := brain.state(opened) or [], listed)
     if final:
-        brain.state("final_opened", sorted({*seen, sid}))
+        brain.state(opened, sorted({*seen, sid}))
         m["final"] = final
     brain.insert("desk_tests", [dict(strategy_id=sid, engine=L.ENGINE, data_from=str(lab.p.dates[L.WARM].date()), data_to=str(lab.p.dates[-1].date()),
                                      locked_from=str(L.FINAL_FROM.date()), metrics=m, years=L.years(df), curve=L.curve(df, spec["exit"]["days"]),
@@ -109,7 +109,7 @@ def generation(book, row):
     return n
 
 
-def work_through(brain, lab, book, tries):
+def work_through(brain, lab, book, tries, count="tries", opened="final_opened"):
     queue = [r for r in book.values() if r["stage"] == "idea"]
     done = 0
     while queue and (time.time() - START) / 60 < MAX_MIN:
@@ -119,7 +119,7 @@ def work_through(brain, lab, book, tries):
             continue
         tries["n"] += 1
         try:
-            m = judge(brain, lab, book, row, tries)
+            m = judge(brain, lab, book, row, tries, opened)
             done += 1
             if row["verdict"] != "shortlisted" and generation(book, row) < MAX_GEN and m["study"]["trades"] and m["study"]["avg"] > -0.15:
                 best, n = francesca.stronger(lab, row["spec"], m)
@@ -134,12 +134,12 @@ def work_through(brain, lab, book, tries):
             continue                                       # stays an idea, a later shift will have the prices
         except (AssertionError, ValueError) as e:          # the spec itself is wrong: park it with the reason
             brain.update("desk_strategies", dict(stage="needs_data", error=str(e)[:300], updated_at=now()), [["id", "eq", row["id"]]])
-        brain.state("tries", tries)
+        brain.state(count, tries)
         log(f"idea {done} judged, {len(queue)} waiting")
     return done
 
 
-def patterns(brain, lab, book, tries, machine=sweep.DAILY, key="sweep"):
+def patterns(brain, lab, book, tries, machine=sweep.DAILY, key="sweep", count="tries", who="gianno", minutes=SWEEP_MIN):
     """Gianno's pattern machine: a new batch every shift, and the strongest go into the book."""
     st = brain.state(key) or {}
     if st.get("grid") != machine.name:
@@ -151,21 +151,21 @@ def patterns(brain, lab, book, tries, machine=sweep.DAILY, key="sweep"):
 
     def save(at, tried, found):
         tries["n"] = n0 + tried                             # every pattern counts, or luck would sneak in
-        brain.state("tries", tries)
+        brain.state(count, tries)
         st.update(at=at, tried=base["tried"] + tried, total=total, strong=base["strong"] + len(found),
                   waiting=sorted(base["waiting"] + [[round(t, 2), s] for t, s in found], key=lambda x: -x[0])[:60])
         brain.state(key, st)
         log(f"patterns: {st['tried']} of {total}")
-    _, tried, found = sweep.batch(lab, st["at"], SWEEP_MIN, save, machine)
+    _, tried, found = sweep.batch(lab, st["at"], minutes, save, machine)
     taken = [sweep.family(r["spec"]) for r in book.values() if "side" in r["spec"]]
     specs, left = sweep.pick(lab, st["waiting"], taken)
     sent = 0
     for s in specs:
-        sent += bool(propose(brain, book, dict(name=sweep.name_of(s), spec=s), origin="gianno"))
+        sent += bool(propose(brain, book, dict(name=sweep.name_of(s), spec=s), origin=who))
     st.update(waiting=left, sent=st["sent"] + sent)
     brain.state(key, st)
     if tried or sent:
-        brain.event("gianno", f"Tried {tried:,} new patterns{machine.what}", f"{len(found)} looked strong in 2016-2023, {sent} go on to the full test")
+        brain.event(who, f"Tried {tried:,} new patterns{machine.what}", f"{len(found)} looked strong in the years before 2024, {sent} go on to the full test")
 
 
 def needs_filings(plan):
@@ -211,7 +211,7 @@ def main():
         log(f"prices: {len(p.dates)} days, {len(p.syms)} stocks, {p.meta['delisted']} delisted, {p.meta['cleaned']} broken prices removed")
         if all(r["status"] == "pass" for r in rows):       # a broken bench must never judge anything
             lab = L.Lab(p)
-            book = {r["id"]: r for r in brain.select("desk_strategies", order=["created_at", "asc"])}
+            book = {r["id"]: r for r in brain.select("desk_strategies", order=["created_at", "asc"]) if not r["spec"].get("market")}     # the others are Cappucino's
             for r in book.values():
                 if not r["spec_hash"] and "side" in r["spec"]:     # ideas written by hand or by the AI round
                     try:

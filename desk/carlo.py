@@ -134,7 +134,10 @@ def critique(lab, row, spec, m, df, reviews, killed, opened=(), others=()):
     score = max(100 - sum(r["numbers"]["cost"] for r in out), 0)
 
     lucky = any(r["check_key"] == "luck_bar" and r["result"] == "warn" for r in reviews)
-    if score >= 60 and not lucky and not ruin and not (spec.get("universe") or {}).get("symbols"):
+    if spec.get("market") == "coins":
+        add("offered", "Can we trade it at a CFD broker?", "warn", "Brokers offer the biggest coins, not all of these, and their overnight fees differ. Check the list before believing this.", 10)
+        score = max(100 - sum(r["numbers"]["cost"] for r in out), 0)
+    if score >= 60 and not lucky and not ruin and not spec.get("market") and not (spec.get("universe") or {}).get("symbols"):
         # only now, because it asks Alpaca for minute prices
         n, slip, borrow = reality(lab, spec, df)
         if spec["entry"] == "open":
