@@ -6,12 +6,13 @@ import pandas as pd
 import lab as L
 import prices as P
 
+AT_OPEN = {"gap", "peer_gap", "star_gap"}     # only known once the opening auction is over
 SAMPLE = 60             # recent trades priced again with the real opening minutes
 
 pct = lambda x: "nothing (no trades)" if x is None else f"{x:+.2f}%"
 
 
-def reality(lab, spec, df):
+def reality(lab, spec, df, priced):
     """Take trades spread over the last two years and ask Alpaca what was really paid in the first five
     minutes. The official opening price is one single auction, and a signal that picks extreme openings
     picks the openings nobody else got. Returns (trades checked, how much worse per trade, % easy to borrow)."""
@@ -19,7 +20,7 @@ def reality(lab, spec, df):
     d = df[df.date >= L.CHECK_FROM]
     d = d.iloc[np.unique(np.linspace(0, len(d) - 1, min(SAMPLE, len(d))).astype(int))]
     side, worse = 1 if spec["side"] == "long" else -1, []
-    if spec["entry"] == "open":
+    if priced:
         for t, g in d.groupby("t"):
             paid = P.opening_minutes(str(p.dates[t].date()), [p.syms[s] for s in g.s])
             for s in g.s:
@@ -100,7 +101,7 @@ def critique(lab, row, spec, m, df, reviews, killed, opened=(), others=()):
 
     add("reason", "Is there a reason it should work?", "pass" if row.get("why") else "warn",
         row.get("why") or "Nobody has explained why other traders would leave this money on the table.", 0 if row.get("why") else 10)
-    if any(c[0] == "gap" for c in spec.get("when", [])) and spec["entry"] == "open":
+    if AT_OPEN & {c[0].split(".")[-1] for c in spec.get("when", [])} and spec["entry"] == "open":
         add("fill", "Could we really get this price?", "warn", "The gap is only known at the opening price itself, so a real order fills slightly later and worse.", 10)
     elif spec["entry"] == "close" and spec.get("when") and any(c[0] not in L.CALENDAR for c in spec["when"]):
         add("fill", "Could we really get this price?", "warn", "The signal uses the closing price, so the order goes in minutes before the close on an estimate.", 5)
@@ -140,8 +141,9 @@ def critique(lab, row, spec, m, df, reviews, killed, opened=(), others=()):
     close_call = lucky and a["tstat"] >= 3 and score >= 25       # only luck is left as a doubt: worth knowing if the prices are real
     if (close_call or score >= 60 and not lucky) and not ruin and not spec.get("market") and not (spec.get("universe") or {}).get("symbols") and spec["entry"] in ("open", "close"):
         # only now, because it asks Alpaca for minute prices
-        n, slip, borrow = reality(lab, spec, df)
-        if spec["entry"] == "open":
+        priced = spec["entry"] == "open" and not any(c[0] == "pre_gap" for c in spec["when"])     # those orders get the auction price
+        n, slip, borrow = reality(lab, spec, df, priced)
+        if priced:
             left, edge = a["avg"] - slip, a["edge"] - slip
             ok = n >= 20 and left > 0 and edge > 0
             add("real_fill", "Still pays at prices we could really get?", "pass" if ok else "warn",

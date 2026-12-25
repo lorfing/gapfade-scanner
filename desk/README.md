@@ -62,6 +62,9 @@ The same key holds `shelves`, subjects Corto adds to his library reading every s
   use `["filing", ">", 0]` or `["filing", "=", 0]`. `sales1y` = such sales in a year, `since_results` = days. Look-alikes = the 5 stocks that moved
   most like it: `peer_gap` = their biggest gap this morning, `star_gap` = the same among those that filed news. A stock whose
   filings we cannot find never qualifies.
+- `pre_gap` (`premarket.py`): the gap at 9:25, before the open, so the order can still join the opening auction and get the official opening
+  price. Known only for stocks that opened 3% or more away from the last close and traded $50,000 since 8:00. Use it instead of `gap`: a
+  real order cannot see `gap`, `peer_gap` and `star_gap` before the auction is over.
 - `rank` picks which stocks to take when more than `max_per_day` qualify.
 
 A stock counts on a day only if its real price that day was $5 or more (before later splits) and it traded $20M on a

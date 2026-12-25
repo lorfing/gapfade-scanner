@@ -6,6 +6,7 @@ import pandas as pd
 import filings as F
 import intraday as I
 import lab as L
+import premarket as M
 import sweep
 from prices import FIELDS, FUNDS, Panel
 
@@ -88,6 +89,24 @@ def official():
     assert d.t.tolist() == [1001] and d.s.tolist() == [6], "filings reach the trade on the wrong day"
 
 
+def before_open():
+    """The gap at 9:25 decides, the official opening price is paid, and a thin or missing price means unknown."""
+    p = fake(seed=9)
+    p.raw[:] = p.c / 2                         # a split later on: people saw half these prices
+    p.o[1001, 1:5] = p.c[1000, 1:5] * 1.10
+    lab, day = L.Lab(p), str(p.dates[1001].date())
+    st = M.Store.__new__(M.Store)
+    was = p.raw[1001] / p.c[1001]
+    st.days = {day: {"X1": [float(p.c[1000, 1] * 1.08 * was[1]), 90_000], "X2": [float(p.c[1000, 2] * 1.04 * was[2]), 90_000],
+                     "X3": [float(p.c[1000, 3] * 1.08 * was[3]), 900], "GONE": [5, 90_000]}}
+    assert M.wanted(lab)[1001].nonzero()[0].tolist() == [1, 2, 3, 4], "the wrong mornings are downloaded"
+    M.attach(lab, st)
+    assert abs(lab.feat("pre_gap")[1001, 1] - 8) < 0.01 and np.isfinite(lab.feat("pre_gap")).sum() == 2, "the gap before the open is wrong"
+    d = lab.trades(dict(side="short", entry="open", exit=dict(at="close", days=0), when=[["pre_gap", ">", 7]]))
+    assert d.t.tolist() == [1001] and d.s.tolist() == [1], "the gap before the open reaches the wrong trade"
+    assert abs(d.net[0] + d.cost[0] + (p.c[1001, 1] / p.o[1001, 1] - 1) * 100) < 0.01, "the opening price was not the one paid"
+
+
 def run():
     p = fake()
     j, t = 5, 1500
@@ -143,8 +162,9 @@ def run():
         assert n == m["trades"] and abs(buy - max(m["tstat"], 0)) < 0.01, "the focus machine disagrees with the bench"
     within_day()
     official()
+    before_open()
     assert FUNDS[0] == "SPY"
-    return "Bench gives the right answer on 15 hand-worked cases"
+    return "Bench gives the right answer on 16 hand-worked cases"
 
 
 if __name__ == "__main__":

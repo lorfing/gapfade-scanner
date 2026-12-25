@@ -7,13 +7,14 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import requests
 
-import carlo, corto, filings, francesca, guards, intraday, prices, sweep, words
+import carlo, corto, filings, francesca, guards, intraday, premarket, prices, sweep, words
 import lab as L
 from brain import Brain
 
 START = time.time()
 MAX_MIN = 75            # stop taking new ideas after this; the rest waits for the next shift
 DAY_MIN = 100           # minutes a shift for downloading prices within the day, until they are complete
+PREMARKET_MIN = 60      # the same for prices before the open
 FILINGS_MIN = 40        # minutes a shift for company filings: one long download, then a few minutes
 SWEEP_MIN = 25          # minutes a shift for the pattern machine
 MAX_GEN = 2             # Francesca may improve a strategy twice, no endless tweaking
@@ -261,7 +262,15 @@ def main():
                 if plan and not (needs_filings(plan) and "filing" not in lab._f):
                     patterns(brain, lab, book, tries, sweep.focus(plan), "sweep_focus")
             step(brain, "focus", focused, problems)
+
+            def before_open(minutes):
+                st = premarket.Store()
+                if st.update(lab, minutes, progress):
+                    premarket.attach(lab, st)
+            step(brain, "premarket", lambda: before_open(2), problems)          # enough for the newest day
             done = step(brain, "testing", lambda: work_through(brain, lab, book, tries), problems) or 0
+            if "pre_gap" not in lab._f:
+                step(brain, "premarket", lambda: before_open(PREMARKET_MIN), problems)       # the first download, last because it takes an hour
         else:
             problems.append("bench")
     # Gianno's paper shorts all belong to the overnight gap strategy, the only one he trades

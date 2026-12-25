@@ -15,7 +15,7 @@ F = dict(ret1="one-day move", ret2="2-day move", ret3="3-day move", ret5="one-we
          busy="trading so far compared with normal", over_high="distance from yesterday's high, in normal daily swings",
          under_low="distance from yesterday's low, in normal daily swings",
          sales1y="share or bond sales in the past year", since_results="days since the last results",
-         peer_gap="biggest gap among its 5 closest look-alikes", star_gap="biggest gap among look-alikes that filed news overnight",
+         pre_gap="gap at 9:25, before the open", peer_gap="biggest gap among its 5 closest look-alikes", star_gap="biggest gap among look-alikes that filed news overnight",
          funding="what buyers pay sellers a day (perpetual futures)", crowd="how far big speculators lean long (0-100, against the last 3 years)",
          breadth="share of stocks above their 50-day average", dow="weekday", month="month",
          day_of_month="trading day of the month", days_to_month_end="trading days left in the month")
