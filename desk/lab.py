@@ -24,7 +24,7 @@ MIN_DVOL = 20e6                            # dollars traded on a typical (median
 MIN_PRICE = 5.0                            # the real price that day, before later splits
 OPS = {"<": np.less, "<=": np.less_equal, ">": np.greater, ">=": np.greater_equal, "=": np.equal}
 FILED = {"filing", "results", "deal", "sale", "shelf", "sales1y", "since_results", "peer_gap", "star_gap"}    # filings.py fills these in
-NOW = {"gap"} | FILED                      # known this morning, before the open. Everything else is yesterday's
+NOW = {"gap", "pre_gap"} | FILED                      # known this morning, before the open. Everything else is yesterday's
 WARM = 252                                 # days needed before the first signal
 
 
@@ -67,6 +67,8 @@ class Lab:
         if name not in self._f:
             if name in FILED:
                 raise NotReady("company filings are still being downloaded")
+            if name == "pre_gap":                    # premarket.py fills this in
+                raise NotReady("prices before the open are still being downloaded")
             with np.errstate(all="ignore"):
                 self._f[name] = self._calc(name).astype("float32")
         return self._f[name]
@@ -331,7 +333,7 @@ def curve(df, hold, points=160):
     return [dict(d=str(d.date()), v=round(float(v), 2)) for d, v in c.items()]
 
 
-FEATURES = {"momentum", "gap", "intraday", "close_in_range", "vol20", "rvol", "dvol20", "from_high", "from_low",
+FEATURES = {"momentum", "gap", "pre_gap", "intraday", "close_in_range", "vol20", "rvol", "dvol20", "from_high", "from_low",
             "vs_ma50", "vs_ma200", "overnight20", "intraday20", "down_days", "up_days",
             "shock", "range", "squeeze", "rel5", "rel20", "max20"} | {f"ret{n}" for n in (1, 2, 3, 5, 10, 20, 60, 120, 250)} | FILED
 CALENDAR = {"dow", "month", "day_of_month", "days_to_month_end"}
