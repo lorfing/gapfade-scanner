@@ -7,6 +7,7 @@ import filings as F
 import intraday as I
 import lab as L
 import premarket as M
+import shorts
 import study
 import sweep
 from prices import FIELDS, FUNDS, Panel
@@ -112,6 +113,21 @@ def before_open():
     assert abs(x.next1 - (p.c[1002, 1] / p.c[1001, 1] - 1) * 100) < 0.01, "the study mixes up the days after"
 
 
+def shorted():
+    """Short interest only counts once it was public, and a split makes the change unknown."""
+    head = b'"symbolCode"|"currentShortPositionQuantity"|"previousShortPositionQuantity"|"stockSplitFlag"|"averageDailyVolumeQuantity"\n'
+    t = shorts.read(head + b'"X1"|"300"|"200"|""|"100"\nX2|50|40|S|0\nNA|5|0||5\n')
+    assert t == {"X1": [300, 100, 200], "X2": [50, 0, 0], "NA": [5, 5, 0]}, "a short interest file is read wrong"
+    lab, st = L.Lab(fake(seed=11)), shorts.Store.__new__(shorts.Store)
+    st.files = {"2020-06-15": t}
+    shorts.attach(lab, st)
+    f, d = lab.feat("short_days")[:, lab.p.ix["X1"]], lab.p.dates
+    first, last = d[np.isfinite(f)][[0, -1]]
+    assert str(first.date()) == "2020-06-26" and str(last.date()) == "2020-07-30" and np.nanmax(f) == 3, "short interest was known too early or for too long"
+    assert np.nanmax(lab.feat("short_change")[:, lab.p.ix["X1"]]) == 50 and not np.isfinite(lab.feat("short_days")[:, lab.p.ix["X2"]]).any(), "the change in short interest is wrong"
+    assert [str(x.date()) for x in shorts.counts("2024-02-01", "2024-03-20")] == ["2024-02-15", "2024-02-29", "2024-03-15"], "a count date is missing"
+
+
 def run():
     p = fake()
     j, t = 5, 1500
@@ -168,8 +184,9 @@ def run():
     within_day()
     official()
     before_open()
+    shorted()
     assert FUNDS[0] == "SPY"
-    return "Bench gives the right answer on 17 hand-worked cases"
+    return "Bench gives the right answer on 18 hand-worked cases"
 
 
 if __name__ == "__main__":
