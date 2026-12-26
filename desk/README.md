@@ -97,9 +97,11 @@ reading with `cap-`. Every trade starts at the next `open` after the signal
   where big speculators stand (0-100). Other markets to look at: any fund in `world.py`, for example `uup.ret20`, `ovx.vs_ma50` or `gdx.ret5`.
 - `"entry": "dip", "dip": 2` (funds only, buying only): an order that waits all day, 2 normal days under yesterday's high. A normal day is the
   high-low distance over two days, averaged over the last 20. `exit` 1 to 20 days later, at the open or the close. It is compared with just holding.
-- `NQ` is the Nasdaq 100 future, open nearly around the clock, so it catches falls outside US hours. Held 5 days at most: a raw future hides its roll.
-  Extra signal on both markets: `vs_ma100`.
-- Breakouts on both: `over20` > 0 is a close above the highest price of the 20 days before, `under20` < 0 a close below the lowest (also 5 and 55).
+- `NQ` and `CL` are the futures of the Nasdaq 100 and US oil, open nearly around the clock, so they catch moves outside US hours. Held 5 days at
+  most: a raw future hides its roll.
+- Extra signals on both markets: `vs_ma100`; `push3` = three-day move in normal swings; `quiet` = swings of the week before today against two
+  months; `lead30` > 0 = priced in Ether (funds: in gold), the highest close of 30 days.
+- Breakouts on both: `over20` > 0 is a close above the highest price of the 20 days before, `under20` < 0 a close below the lowest (also 3, 5 and 55).
 - `"market": "charts"`: chart trading on the same three coins (`charts.py`), hour by hour since 2020, long and short. A spec names a setup
   `"chart": [tool, timeframe, exit plan]` from `TOOLS`, `FRAMES` and `EXITS`, with `entry` `chart`, `"universe": {"top": 3}`, and `when` holding up
   to 3 of the `STATES`, written `["btc-with", "=", 1]`. `exit` must be what `exit_of(timeframe, plan)` gives.
