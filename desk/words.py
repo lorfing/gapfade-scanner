@@ -17,6 +17,7 @@ F = dict(ret1="one-day move", ret2="2-day move", ret3="3-day move", ret5="one-we
          sales1y="share or bond sales in the past year", since_results="days since the last results",
          pre_gap="gap at 9:25, before the open", peer_gap="biggest gap among its 5 closest look-alikes", star_gap="biggest gap among look-alikes that filed news overnight",
          funding="what buyers pay sellers a day (perpetual futures)", crowd="how far big speculators lean long (0-100, against the last 3 years)",
+         **{f"over{n}": f"close against the highest price of the {n} days before" for n in (5, 20, 55)}, **{f"under{n}": f"close against the lowest price of the {n} days before" for n in (5, 20, 55)},
          breadth="share of stocks above their 50-day average", dow="weekday", month="month",
          day_of_month="trading day of the month", days_to_month_end="trading days left in the month")
 FLAG = dict(filing=("official news filed overnight", "no official news filed overnight"), results=("results out overnight", "no results overnight"),
@@ -47,7 +48,7 @@ def describe(s):
         return charts.describe(s)
     u = (s.get("universe") or {}).get("symbols")
     coins = s.get("market") == "coins"
-    what = ", ".join(u) if u else "the most traded coins" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
+    what = ", ".join(u) if u else "Bitcoin, Ether or Solana" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
     verb = "Buy" if s["side"] == "long" else "Short"
     e, n = s["exit"], s["exit"]["days"]
     when = " with " + ", ".join(cond(c) for c in s["when"]) if s.get("when") else ""

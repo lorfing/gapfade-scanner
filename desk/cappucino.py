@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Cappucino's shift: crypto, currencies, commodities and bonds. He reads, finds ideas and tries patterns on his own
-prices (world.py), and chart tools on coins hour by hour (charts.py); Gianno's bench, Francesca and Carlo judge them exactly like the stock ideas.
+"""Cappucino's shift: Bitcoin, Ether, Solana, gold, silver, oil and the Nasdaq 100, nothing else. He reads, finds ideas and tries
+patterns on his own prices (world.py), and chart tools on the coins hour by hour (charts.py); Gianno's bench, Francesca and Carlo judge them exactly like the stock ideas.
 Runs in desk.yml next to the stock shift, with his own count of tries. Results go to the private brain, never to this public log."""
 import re, sys
 from datetime import datetime, timezone
@@ -13,25 +13,23 @@ import world as W
 from brain import Brain
 
 SWEEP = 12                  # minutes a shift for each of his three pattern machines
-TITLES = dict(coins="crypto", futures="currency, commodity and bond", charts="hourly crypto")
+TITLES = dict(coins="crypto", futures="gold, silver, oil and Nasdaq", charts="hourly crypto")
 LIBRARY = [                 # two shelves a shift, most cited first
-    "cryptocurrency momentum returns", "cryptocurrency return predictability", "bitcoin intraday return patterns", "cryptocurrency reversal overreaction",
-    "bitcoin futures basis funding rate", "technical analysis cryptocurrency trading rules", "support and resistance levels price", "limit order book imbalance bitcoin returns", "liquidations leverage bitcoin futures", "cryptocurrency pump and dump", "cryptocurrency cross-section of returns", "stablecoin flows bitcoin returns",
-    "currency carry trade returns", "currency momentum strategies", "currency value purchasing power parity returns", "currency crash risk", "exchange rate intervention returns",
-    "foreign exchange fixing price pattern", "foreign exchange time of day returns", "macroeconomic news announcements exchange rates",
-    "commodity futures momentum", "commodity futures term structure returns", "commodity futures basis risk premium", "hedging pressure commodity futures",
-    "speculative positions futures predict returns", "crude oil inventory announcement returns", "natural gas futures seasonality", "agricultural futures weather premium",
-    "commodity index roll price pressure", "gold returns real interest rates", "gold intraday seasonality", "commodity seasonality returns", "commodity futures reversal overreaction",
-    "time series momentum futures", "trend following managed futures", "bond return predictability", "treasury auction price pressure", "government bond month-end effect",
-    "value and momentum everywhere", "volatility risk premium currencies commodities", "cross-asset lead lag returns", "central bank announcement drift bonds"]
+    "bitcoin breakout trading strategy", "cryptocurrency time series momentum", "bitcoin intraday return patterns", "bitcoin overreaction large price drops", "bitcoin volatility breakout",
+    "bitcoin futures basis funding rate", "liquidations leverage bitcoin futures", "open interest bitcoin futures returns", "bitcoin weekend effect returns", "ethereum bitcoin lead lag returns",
+    "bitcoin options expiry price", "bitcoin ETF flows returns", "stablecoin flows bitcoin returns", "limit order book imbalance bitcoin returns", "bitcoin nasdaq correlation intraday",
+    "opening range breakout profitability", "intraday momentum index futures", "overnight returns index futures", "nasdaq 100 rebalancing price pressure", "gamma hedging intraday momentum", "volatility breakout trading rules futures",
+    "false breakout support resistance futures", "macroeconomic announcements stock index futures intraday", "FOMC announcement drift", "VIX futures predict stock returns",
+    "gold intraday seasonality", "gold fixing price pattern", "gold returns real interest rates", "gold silver ratio trading", "silver futures returns predictability", "gold momentum trend following", "gold jumps intraday news",
+    "crude oil inventory announcement returns", "crude oil intraday momentum", "crude oil futures term structure returns", "oil volatility index predict returns", "OPEC announcements oil price", "crude oil futures roll price pressure",
+    "speculative positions futures predict returns", "time series momentum futures", "commodity futures reversal overreaction", "turn of the month futures"]
 FEEDS = [
-    ("arXiv", "paper", "https://export.arxiv.org/api/query?search_query=(cat:q-fin.TR+OR+cat:q-fin.ST+OR+cat:q-fin.PM)+AND+(all:cryptocurrency+OR+all:bitcoin+OR+all:commodity+OR+all:%22foreign+exchange%22)&sortBy=submittedDate&sortOrder=descending&max_results=60"),
-    ("BIS", "paper", "https://www.bis.org/doclist/wppubls.rss"),
+    ("arXiv", "paper", "https://export.arxiv.org/api/query?search_query=(cat:q-fin.TR+OR+cat:q-fin.ST+OR+cat:q-fin.PM)+AND+(all:bitcoin+OR+all:ethereum+OR+all:%22crude+oil%22+OR+all:gold+OR+all:nasdaq+OR+all:%22index+futures%22)&sortBy=submittedDate&sortOrder=descending&max_results=60"),
 ]
-SUBJECT = re.compile(r"crypto|bitcoin|ethereum|\bcoins?\b|stablecoin|perpetual|funding rate|currenc|exchange rate|foreign exchange|\bfx\b|carry trade|commodit|\bgold\b|silver|copper|"
-                     r"crude|\boil\b|natural gas|wheat|\bcorn\b|soybean|coffee|cocoa|treasur|government bond|yield curve|futures|trend.following|managed futures", re.I)
+SUBJECT = re.compile(r"crypto|bitcoin|ethereum|\bether\b|solana|perpetual|funding rate|\bgold\b|\bsilver\b|precious metal|crude|\boil\b|\bwti\b|\bbrent\b|nasdaq|\bqqq\b|"
+                     r"index futures|commodity futures|trend.following|managed futures|opening range|breakout", re.I)
 TRADE = {"momentum": 14, "reversal": 14, "carry": 12, "predict": 10, "return": 6, "strateg": 10, "trading": 6, "profit": 10, "anomal": 12, "seasonal": 14, "intraday": 10,
-         "overreact": 14, "drift": 10, "trend": 10, "premium": 8, "transaction cost": 10, "basis": 8, "funding": 10, "positions": 6, "mean reversion": 14, "lead-lag": 12, "backtest": 8}
+         "overreact": 14, "drift": 10, "trend": 10, "breakout": 16, "premium": 8, "transaction cost": 10, "basis": 8, "funding": 10, "positions": 6, "mean reversion": 14, "lead-lag": 12, "backtest": 8}
 DULL = {"blockchain technology": -20, "smart contract": -15, "mining pool": -20, "consensus": -15, "regulat": -10, "adoption": -12, "option pricing": -15, "insurance": -15,
         "energy consumption": -20, "tokeniz": -10, "survey": -8, "welfare": -12, "fiscal": -8, "bank lending": -12}
 
@@ -69,7 +67,7 @@ def read(brain):
     brain.state("sources_world", health)
     good = sum(x["score"] >= 40 for x in rows)
     if rows:
-        brain.event("cappucino", f"Read {len(rows)} papers outside the stock market", f"{good} look useful" if good else "Nothing useful this time")
+        brain.event("cappucino", f"Read {len(rows)} papers on his seven markets", f"{good} look useful" if good else "Nothing useful this time")
 
 
 def main():

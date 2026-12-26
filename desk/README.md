@@ -10,7 +10,7 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 | Francesca | tries to kill each idea, builds stronger versions | `francesca.py` |
 | Carlo | critic, final verdict, guards against repeated mistakes | `carlo.py`, `guards.py` |
 | Corto | papers, quant blogs, firms, oddities and look-alikes in the data | `corto.py` |
-| Cappucino | everything but stocks: crypto, currencies, commodities, bonds. Reads, finds ideas, tries patterns | `cappucino.py`, `world.py`, `charts.py` |
+| Cappucino | seven markets: Bitcoin, Ether, Solana, gold, silver, oil, Nasdaq 100. Reads, finds ideas, tries patterns | `cappucino.py`, `world.py`, `charts.py` |
 
 ## How it runs
 - `desk.yml` runs a shift (`run.py`) every few hours, started by GitHub's timer and by Alfredo's loop.
@@ -82,20 +82,19 @@ minutes of real trading, and checks that the stocks can be borrowed. `per_year` 
 ## Cappucino's markets
 Same bench, same attacks, same years, with `"market"` added to the spec (see `world.py`). His strategies' ids start with `world-`, his
 reading with `cap-`. Every trade starts at the next `open` after the signal, and `gap` cannot be used.
-- `"market": "coins"`: coins traded on Binance since 2017, dead ones included, when they traded $20M a day. A day runs midnight to midnight
-  UTC, weekends too, and `days` are calendar days. Without `universe` the idea applies to all of them; `{"symbols": ["BTC"]}` names some.
-  Extra signal `funding`: % a day that buyers of perpetual futures paid sellers over the last week. Other markets to look at: `btc.` and `eth.`.
-- `"market": "futures"`: currencies, metals, energy, crops and bonds since 2007, through the funds listed in `world.py`; `universe` is required.
-  Extra signal `crowd`: where big speculators stand, 0-100 within the last three years. Any listed fund, `spy.`, `uup.` or `vix.` can be a prefix.
-- `"market": "charts"`: chart trading on the 40 most traded coins (`charts.py`), hour by hour since 2020, long and short. A spec names a setup
-  instead of signals: `"entry": "chart"`, `"chart": [tool, "1h" | "4h" | "1d", plan]`, for example `["order-block", "4h", "swing-2r"]`. The tools (order blocks,
-  break of structure, trendlines, support and resistance, Bollinger, RSI and so on) are in `TOOLS`, the stop and target plans in `EXITS`, and `when` takes up
-  to 3 of the `STATES`, written `["btc-with", "=", 1]`. `exit` must be what `exit_of(timeframe, plan)` gives. `"universe": {"top": 5}` keeps only the 5 biggest coins.
-  Compare a new idea with shorting or buying all coins in the same hours: coins fall and rise together.
+- `"market": "coins"`: Bitcoin, Ether and Solana day by day since 2017. A day runs midnight to midnight UTC, so `open` is the next midnight.
+  Extra signal `funding`: % a day that buyers of perpetual futures paid sellers over the last week. Other markets to look at: `btc.`, `eth.` and `sol.`.
+- `"market": "futures"`: gold (GLD), silver (SLV), oil (USO) and the Nasdaq 100 (QQQ) since 2007; `universe` is required. Extra signal `crowd`:
+  where big speculators stand (0-100). Other markets to look at: any fund in `world.py`, for example `uup.ret20`, `ovx.vs_ma50` or `gdx.ret5`.
+- Breakouts on both: `over20` > 0 is a close above the highest price of the 20 days before, `under20` < 0 a close below the lowest (also 5 and 55).
+- `"market": "charts"`: chart trading on the same three coins (`charts.py`), hour by hour since 2020, long and short. A spec names a setup
+  `"chart": [tool, timeframe, exit plan]` from `TOOLS`, `FRAMES` and `EXITS`, with `entry` `chart`, `"universe": {"top": 3}`, and `when` holding up
+  to 3 of the `STATES`, written `["btc-with", "=", 1]`. `exit` must be what `exit_of(timeframe, plan)` gives.
+  Compare a new idea with buying or shorting all three in the same hours: coins fall and rise together.
 - Costs: funds are CFDs and pay the spread plus the US interest rate plus 2.5% a year to buy, and earn the rate minus 2.5% to short. Coins are traded on an
   exchange with leverage: fees (0.05% per order at market, 0.02% for a limit order), slippage and the real funding. Chart trades assume 5x and can be liquidated.
 - A new chart tool is one line in `TOOLS`, written for buying. `selftest()` then checks that it cannot see the future. Rename the machine when the lists change.
-- Limits: exchanges open to Europeans do not offer every coin, and a fund only trades in US hours.
+- Limits: a fund only trades in US hours, so its nights and weekends are gaps.
 
 Known limits: daily prices only; the ticker list covers what Alpaca still knows, so some dead companies are missing;
 a stock that vanishes is sold at its last price; the closing price is

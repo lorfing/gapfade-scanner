@@ -1,7 +1,7 @@
-"""Cappucino's third market: chart trading on coins, long and short with leverage, on an exchange (no CFDs).
+"""Cappucino's third market: chart trading on Bitcoin, Ether and Solana, long and short with leverage, on an exchange (no CFDs).
 
-Prices are Binance's perpetual futures, hour by hour since 2020, dead coins included; every day only the 40 coins that
-traded most in the month before. A trade is an order a person could place: a chart tool gives the signal when a candle
+Prices are Binance's perpetual futures, hour by hour since 2020. Until Dec 2026 this was the 40 biggest coins; he now goes
+deep on three. A trade is an order a person could place: a chart tool gives the signal when a candle
 closes, then an entry (at market, or a limit order waiting at a level), a stop, a target or a trailing stop, and a time
 limit. What happens next is followed hour by hour. When one candle touches both the stop and the target, the stop counts.
 
@@ -23,7 +23,8 @@ import world as W
 from prices import HOME, Panel
 
 FRAMES = {"1h": 1, "4h": 4, "1d": 24}
-TOP, BIG = 40, 5                                   # coins in the pool a day, and the short list of the biggest
+COINS = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
+TOP = len(COINS)
 MIN_DAY = 20e6
 TAKER, MAKER = 0.05, 0.02
 SLIP = ((500e6, 0.02), (0, 0.05))                  # % lost per market order: coins trading over $500M a day, and the others
@@ -31,14 +32,15 @@ LEVERAGE = 5
 LIQ = 1 / LEVERAGE - 0.01
 FIRST = pd.Timestamp("2020-01-01")
 H0 = int(FIRST.timestamp()) // 3600
-NOT_COINS = set("BTCDOM DEFI FOOTBALL BLUEBIRD OPENAI ANTHROPIC SPACEX XLE".split()) | W.STABLE
 EXITS = {                                          # stop: "swing" = where the tool says it is wrong, or so many average candles (ATR)
     "swing-2r": dict(stop="swing", target=2.0, trail=0.0, bars=60),
     "swing-1r": dict(stop="swing", target=1.0, trail=0.0, bars=60),
     "atr-3r": dict(stop=1.5, target=3.0, trail=0.0, bars=60),
     "trail": dict(stop=3.0, target=0.0, trail=3.0, bars=120),
     "time": dict(stop=3.0, target=0.0, trail=0.0, bars=12),
+    "hold": dict(stop=99.0, target=0.0, trail=0.0, bars=24),      # no stop: only the liquidation wall
 }
+MOVING = {"panic-2", "panic-3"}                    # limit orders that are moved every candle; the others wait 24 candles
 jit = njit(cache=True, nogil=True)
 
 
@@ -388,6 +390,9 @@ IND = dict(
     body=lambda f: (f.c - f.o) / lag(f.atr),
     obv=lambda f: np.cumsum(np.sign(np.nan_to_num(f.c - lag(f.c))) * f.usd),
     dip=lambda f: low(f.l, 10) - 0.1 * f.atr,               # default "swing" stop: under the last 10 candles
+    day=lambda f: max(24 // f.k, 1),                         # candles in a day
+    top=lambda f: high(f.h, f.day), bottom=lambda f: low(f.l, f.day),      # of the last 24 hours
+    normal=lambda f: lag(mean(f.top - f.bottom, 20 * f.day), f.day),       # what a day usually spans, over the 20 days before this one
     toll=lambda f: (f.paid - lag(f.paid, max(72 // f.k, 1))) / 3,      # funding a day over the last 3 days
     leanz=lambda f: (f.lean - mean(f.lean, 50)) / std(f.lean, 50),
 )
@@ -455,6 +460,11 @@ def _sr(f, what):
     return (ok, None, hi - f.atr) if what == "break" else (ok, hi, hi - f.atr)
 
 
+def _panic(f, days):
+    lim = f.top - days * f.z * f.normal
+    return f.c > lim, lim, lim - f.normal
+
+
 TOOLS = {
     "bos": ("a break of structure (BOS) with the trend", lambda f: _bos(f, False)),
     "choch": ("a break of structure that turns the trend (CHoCH)", lambda f: _bos(f, True)),
@@ -505,6 +515,13 @@ TOOLS = {
     "obv-break": ("on-balance volume breaking out before the price", lambda f: (up(f.obv, lag(high(f.obv, f.len(50)))) & (f.c < lag(high(f.h, f.len(50)))), None, None)),
     "buyers-rush": ("unusually many buyers at market, followed", lambda f: (up(f.leanz, 2.5 * f.z), None, None)),
     "sellers-rush": ("unusually many sellers at market, faded", lambda f: (up(-f.leanz, 2.5 * f.z), None, None)),
+    # distances counted in normal days: how far price usually travels in 24 hours
+    "panic-2": ("a limit order 2 normal days below the 24-hour high (above the low for shorts), moved every candle", lambda f: _panic(f, 2.0)),
+    "panic-3": ("a limit order 3 normal days below the 24-hour high (above the low for shorts), moved every candle", lambda f: _panic(f, 3.0)),
+    "day-burst": ("a run of 1.5 normal days within 24 hours, followed", lambda f: (up(f.c, f.bottom + 1.5 * f.z * f.normal), None, None)),
+    "calm-day-break": ("a break of the last 24 hours when they were unusually calm", lambda f: ((f.c > lag(f.top)) & (lag(f.top - f.bottom) < 0.6 * f.z * f.normal), None, lag(f.bottom))),
+    "days-5": ("a close beyond the last 5 days", lambda f: (up(f.c, lag(high(f.h, f.len(5 * f.day)))), None, None)),
+    "days-20": ("a close beyond the last 20 days", lambda f: (up(f.c, lag(high(f.h, f.len(20 * f.day)))), None, None)),
     "crowd-pays": ("the other side paying heavy funding", lambda f: (up(-f.toll, 0.1 * f.z), None, None)),
     "crowd-pays-follow": ("the own side paying heavy funding, followed", lambda f: (up(f.toll, 0.15 * f.z), None, None)),
 }
@@ -538,16 +555,16 @@ class Charts:
         self.p = Panel(days, self.syms, {f: np.empty((len(days), 0)) for f in "ohlc"} | dict(dv=np.empty((len(days), 0)), raw=np.empty((len(days), 0))), {})
         self._events = functools.lru_cache(maxsize=4)(self._signals)
         self._frames = functools.lru_cache(maxsize=2)(self._candles)      # hourly candles of all coins fill the memory
-        self.drift = {k: self._drift(k) for k in (TOP, BIG)}
+        self.drift = self._drift()
 
-    def _drift(self, top):
+    def _drift(self):
         """What an average hour in these coins paid, for each period: the bar a trade must beat is holding for as long as it did."""
         T = len(self.use) * 24
         tot, cnt = np.zeros(T), np.zeros(T)
         for j, s in enumerate(self.syms):
             a, x = self.coins[s]
             r = np.expm1(np.diff(x[3], prepend=x[3][0]))
-            ok = np.repeat(self.use[:, j] & (self.rank[:, j] <= top), 24)[a:a + len(r)]
+            ok = np.repeat(self.use[:, j], 24)[a:a + len(r)]
             tot[a:a + len(r)][ok] += r[ok]
             cnt[a:a + len(r)][ok] += 1
         h = tot / np.maximum(cnt, 1)
@@ -607,7 +624,7 @@ class Charts:
         e, x, k = self._events(tool, tf, side, z, states), EXITS[plan], FRAMES[tf]
         if e is None:
             return None
-        hold = x["bars"] * k
+        hold, life = x["bars"] * k, k if tool in MOVING else 24 * k
         rows = np.zeros((len(e["j"]), 5))
         first = np.flatnonzero(np.diff(e["j"], prepend=-1))
         for a, b in zip(first, [*first[1:], len(e["j"])]):
@@ -618,11 +635,11 @@ class Charts:
             risk = e["risk"][a:b] * (stretch if x["stop"] == "swing" else x["stop"] * stretch)
             stop = e["stop"][a:b] if x["stop"] == "swing" else np.full(b - a, np.nan)
             at = e["at"][a:b] + delay * k
-            r = follow(o, h, l, c, fund, at, e["lim"][a:b], stop, risk, x["target"] * (stretch if x["stop"] == "swing" else 1), x["trail"] / x["stop"] if x["trail"] else 0.0, 24 * k, hold, side)
+            r = follow(o, h, l, c, fund, at, e["lim"][a:b], stop, risk, x["target"] * (stretch if x["stop"] == "swing" else 1), x["trail"] / x["stop"] if x["trail"] else 0.0, life, hold, side)
             r[:, 0] += h0
             r[:, 1] += h0
             if stop_hour is not None:
-                r[h0 + at + 24 * k * np.isfinite(e["lim"][a:b]) + hold > stop_hour, 4] = 0
+                r[h0 + at + life * np.isfinite(e["lim"][a:b]) + hold > stop_hour, 4] = 0
             rows[a:b] = r
         by = np.lexsort((-np.nan_to_num(e["lim"], nan=np.inf), rows[:, 0], e["j"]))      # in the order they were filled, the nearest price first: with several limit orders waiting on
         rows, e = rows[by], {q: v[by] for q, v in e.items()}                    # a coin, the first fill wins, whatever a later one would have made
@@ -641,7 +658,7 @@ class Charts:
         c = s.get("chart") or [None] * 3
         assert len(c) == 3 and c[0] in TOOLS and c[1] in FRAMES and c[2] in EXITS, f"unknown chart setup {c}"
         assert all(len(w) == 3 and w[0] in STATES and w[1:] == ["=", 1] for w in s.get("when", [])), f"unknown state in {s.get('when')}"
-        assert (s.get("universe") or {}).get("top", TOP) in (TOP, BIG), "top must be 40 or 5"
+        assert (s.get("universe") or {}).get("top") == TOP, "he trades three coins now: universe must be {top: 3}"
         assert s.get("exit") == exit_of(c[1], c[2]), f"exit must be {exit_of(c[1], c[2])}"
 
     def trades(self, spec, final=False):
@@ -650,13 +667,12 @@ class Charts:
         side = 1 if spec["side"] == "long" else -1
         last = len(self.use) * 24 if final else (L.FINAL_FROM - FIRST).days * 24                  # the final exam stays shut
         t = self.orders(tool, tf, side, plan, spec.get("setting", 1.0), spec.get("stretch", 1.0), spec.get("delay", 0), last, tuple(w[0] for w in spec.get("when", [])))
-        uni = spec.get("universe") or {}
-        top = uni.get("top", TOP)
+        uni = spec["universe"]
         if t is None:
             t = {q: np.zeros(0) for q in ("start", "end", "gross", "fund", "fee", "kind", "day", "coin")}
             i = np.zeros(0, int)
         else:
-            ok = t["ok"] & (t["rank"] <= top) & (t["usd"] >= uni.get("min_dvol", 0))
+            ok = t["ok"] & (t["usd"] >= uni.get("min_dvol", 0))
             for w in spec.get("when", []):
                 ok &= t["states"][w[0]]
             i = np.flatnonzero(one_at_a_time(t["coin"], t["start"], t["end"], ok))
@@ -665,10 +681,9 @@ class Charts:
         df = pd.DataFrame(dict(t=day + L.WARM, s=t["coin"][i].astype(int), date=FIRST + pd.to_timedelta(day, unit="D"), gross=t["gross"][i], fee=t["fee"][i], hours=hours, kind=t["kind"][i]))
         df["cost"] = df.fee + t["fund"][i]
         df["net"] = df.gross - df.cost
-        df["w"] = 1 / top
-        d = self.drift[top]
+        df["w"] = 1 / TOP
         era = np.searchsorted([(x - FIRST).days for x in (L.CHECK_FROM, L.FINAL_FROM)], day, side="right")
-        df["bench"] = side * np.array(d)[era] * hours
+        df["bench"] = side * np.array(self.drift)[era] * hours
         df["edge"] = df.net - df.bench
         return df
 
@@ -680,12 +695,9 @@ class Charts:
         return [dict(spec, **{k: v}) for k in ("setting", "stretch") for v in (0.8, 1.25)]
 
     def variants(self, spec):
-        """Francesca's stronger versions: one more thing that must be true, or only the 5 biggest coins."""
+        """Francesca's stronger versions: one more thing that must be true."""
         have = {w[0] for w in spec.get("when", [])}
-        out = [(f"only {STATES[q][0]}", dict(spec, when=spec.get("when", []) + [[q, "=", 1]])) for q in STATES if q not in have] if len(have) < 2 else []
-        if (spec.get("universe") or {}).get("top", TOP) == TOP:
-            out.append((f"only the {BIG} biggest coins", dict(spec, universe=dict(top=BIG))))
-        return out
+        return [(f"only {STATES[q][0]}", dict(spec, when=spec.get("when", []) + [[q, "=", 1]])) for q in STATES if q not in have] if len(have) < 2 else []
 
 
 class _Lined:
@@ -707,9 +719,10 @@ def exit_of(tf, plan):
 def describe(s):
     tool, tf, plan = s["chart"]
     x, k = EXITS[plan], FRAMES[tf]
-    who = f"the {BIG} biggest coins" if (s.get("universe") or {}).get("top") == BIG else f"the {TOP} most traded coins"
+    n = (s.get("universe") or {}).get("top", 40)
+    who = "Bitcoin, Ether or Solana" if n == TOP else f"the {n} most traded coins"
     when = "".join(", " + STATES[w[0]][0] for w in s.get("when", []))
-    stop = "Stop where the chart idea is wrong" if x["stop"] == "swing" else f"Stop {x['stop']:g} average candles away"
+    stop = "Stop where the chart idea is wrong" if x["stop"] == "swing" else "No stop" if x["stop"] > 50 else f"Stop {x['stop']:g} average candles away"
     aim = f"target {x['target']:g} times the risk" if x["target"] else "a trailing stop" if x["trail"] else "no target"
     hours = x["bars"] * k
     return (f"{'Buy' if s['side'] == 'long' else 'Short'} {who} on {TOOLS[tool][0]}, on {dict(zip(FRAMES, ('1-hour', '4-hour', 'daily')))[tf]} candles{when}. "
@@ -718,9 +731,9 @@ def describe(s):
 
 # ---- his chart machine ----
 def setups():
-    """All setups, tools shuffled. One time frame after another, because all candles of one fill the memory."""
+    """All setups, tools shuffled."""
     tools = [list(TOOLS)[i] for i in np.random.default_rng(23).permutation(len(TOOLS))]
-    return [(tool, tf, plan, top) for tf in ("4h", "1d", "1h") for tool in tools for plan in EXITS for top in (TOP, BIG)]
+    return [(tool, tf, plan) for tf in ("1h", "4h", "1d") for tool in tools for plan in EXITS]
 
 
 SETUPS = setups()
@@ -730,7 +743,7 @@ class Cells:
     """One setup, both sides, study years only. A pattern adds what else must be true."""
 
     def __init__(self, lab, fund, number):
-        self.tool, self.tf, self.plan, self.top = SETUPS[number]
+        self.tool, self.tf, self.plan = SETUPS[number]
         self.lab = lab
         self.sides = [lab.orders(self.tool, self.tf, side, self.plan, stop_hour=(L.CHECK_FROM - FIRST).days * 24) for side in (1, -1)]
         self.hold = exit_of(self.tf, self.plan)["days"]
@@ -744,7 +757,7 @@ class Cells:
             if t is None:
                 out.append(0.0)
                 continue
-            ok = t["ok"] & (t["rank"] <= self.top)
+            ok = t["ok"]
             for c in signals:
                 ok = ok & t["states"][c[0]]
             i = np.flatnonzero(one_at_a_time(t["coin"], t["start"], t["end"], ok))
@@ -756,7 +769,7 @@ class Cells:
             d = t["day"][i] + L.WARM
             net = t["gross"][i] - t["fee"][i] - t["fund"][i]
             ts = []
-            for v in (net, net - side * self.lab.drift[self.top][0] * (t["end"][i] - t["start"][i] + 1)):
+            for v in (net, net - side * self.lab.drift[0] * (t["end"][i] - t["start"][i] + 1)):
                 ts += [L.clustered(v, d // self.hold), L.clustered(np.bincount(t["day"][i], v)[days] / n[days], (days + L.WARM) // self.hold)]
             out.append(max(min(ts), 0.0))
         return out[0], out[1], least
@@ -767,10 +780,9 @@ def machine():
         return [(None, n, ((q, "=", 1),) if q else ()) for n in range(len(SETUPS)) for q in (None, *STATES)]
 
     def spec_of(item, side):
-        tool, tf, plan, top = SETUPS[item[1]]
-        s = dict(market="charts", side=side, entry="chart", chart=[tool, tf, plan], exit=exit_of(tf, plan), when=[list(c) for c in item[2]])
-        return dict(s, universe=dict(top=BIG)) if top == BIG else s
-    return sweep.Machine("charts-1", grid, Cells, spec_of, " on coin charts")
+        tool, tf, plan = SETUPS[item[1]]
+        return dict(market="charts", side=side, entry="chart", chart=[tool, tf, plan], exit=exit_of(tf, plan), when=[list(c) for c in item[2]], universe=dict(top=TOP))
+    return sweep.Machine("charts-2", grid, Cells, spec_of, " on coin charts")
 
 
 # ---- prices ----
@@ -817,15 +829,6 @@ def lives(bars, paid):
     return out
 
 
-def crypto(name, days):
-    """Binance also lists shares, metals and funds as perpetuals. Those hardly move at the weekend, coins do.
-    days = {day number: [open, high, low, close, dollars]}."""
-    base = name[:-4]
-    swing = {w: [math.log(v[1] / v[2]) for d, v in days.items() if ((d + 3) % 7 >= 5) == w and v[2] > 0] for w in (True, False)}
-    calm = swing[True] and swing[False] and np.median(swing[True]) < 0.6 * np.median(swing[False])
-    return base not in NOT_COINS and base.isascii() and base.isalnum() and not calm
-
-
 def pool(daily):
     """days x coins: in the pool, place by size, typical dollars a day over the 30 days before."""
     names, d0 = list(daily), H0 // 24
@@ -843,15 +846,12 @@ def pool(daily):
 
 def build(log):
     s = W._session()
-    syms = [x.split("/")[-2] for x in W._list(s, "data/futures/um/monthly/klines/") if x.endswith("USDT/")]
-
     def days(sym):
         return {W._day(r[0]): [float(r[k]) for k in (1, 2, 3, 4, 7)] for f in W._list(s, f"data/futures/um/monthly/klines/{sym}/1d/") for r in W._rows(s, f)}
     with ThreadPoolExecutor(32) as ex:
-        daily = {n: d for n, d in zip(syms, ex.map(days, syms)) if d and crypto(n, d)}
+        daily = dict(zip(COINS, ex.map(days, COINS)))
     names, use, rank, usd = pool(daily)
     keep = [j for j in range(len(names)) if use[:, j].any()]
-    log(f"charts: {len(syms)} contracts, {len(daily)} coins, {len(keep)} of them were in the pool")
     with ThreadPoolExecutor(4) as ex:
         got = list(ex.map(_digest, [names[j] for j in keep]))
     return assemble(got, use[:, keep], rank[:, keep], usd[:, keep])
@@ -877,8 +877,8 @@ def assemble(got, use, rank, usd):
 
 
 def load(log=print):
-    """Complete months only. Rebuilt when Binance has published a new month (10 minutes), kept in between."""
-    box, now = HOME / "charts.npz", pd.Timestamp.now(tz="UTC").tz_localize(None)
+    """Complete months only. Rebuilt when Binance has published a new month, kept in between."""
+    box, now = HOME / "charts3.npz", pd.Timestamp.now(tz="UTC").tz_localize(None)
     if box.exists():
         z = np.load(box, allow_pickle=False)
         have = FIRST + pd.Timedelta(days=len(z["use"]))
@@ -895,10 +895,9 @@ def load(log=print):
 def name_of(s):
     """A short name for the book."""
     tool, tf, plan = s["chart"]
-    what = {"swing-2r": "aim 2x risk", "swing-1r": "aim 1x risk", "atr-3r": "aim 3x risk", "trail": "trailing stop", "time": "out after 12 candles"}[plan]
+    what = {"swing-2r": "aim 2x risk", "swing-1r": "aim 1x risk", "atr-3r": "aim 3x risk", "trail": "trailing stop", "time": "out after 12 candles", "hold": "held 24 candles"}[plan]
     when = "".join(", " + STATES[w[0]][0] for w in s.get("when", []))
-    big = " on the 5 biggest coins" if (s.get("universe") or {}).get("top") == BIG else " on coins"
-    return f"{'Buy' if s['side'] == 'long' else 'Short'} {TOOLS[tool][0]}{big}, {tf}{when}, {what}"[:118]
+    return f"{'Buy' if s['side'] == 'long' else 'Short'} {TOOLS[tool][0]}, {tf}{when}, {what}"[:118]
 
 
 # ---- checks before every shift ----
@@ -907,8 +906,8 @@ def healthy(lab):
     late = (pd.Timestamp.now(tz="UTC").tz_localize(None) - last).days
     a, x = lab.coins["BTCUSDT"]
     jump = float(np.abs(x[0][1:] - x[3][:-1]).max())
-    ok = late <= 36 and n >= 30 and len(lab.syms) > 250 and jump < 0.02 and a == 0
-    return bool(ok), f"{len(lab.syms)} coins hour by hour, {n} in the pool now, prices to {last.date()}"
+    ok = late <= 36 and n == TOP == len(lab.syms) and jump < 0.02 and a == 0
+    return bool(ok), f"{n} coins hour by hour, prices to {last.date()}"
 
 
 def made_up(coins=12, days=900, seed=3):
@@ -966,9 +965,9 @@ def selftest():
         del TOOLS["anything"]
     assert max(z) < 4.5 and abs(np.mean(z)) < 0.8, f"a tool earns on prices without memory: {max(z):.1f}, {np.mean(z):.2f}"
     # the machine and the bench must agree
-    s = dict(market="charts", side="short", entry="chart", chart=["level-retest", "4h", "swing-2r"], exit=exit_of("4h", "swing-2r"), when=[["btc-with", "=", 1]])
+    s = dict(market="charts", side="short", entry="chart", chart=["level-retest", "4h", "swing-2r"], exit=exit_of("4h", "swing-2r"), when=[["btc-with", "=", 1]], universe=dict(top=TOP))
     m = A.test(s)[0]["study"]
-    _, t, n = Cells(A, None, SETUPS.index(("level-retest", "4h", "swing-2r", TOP))).strength((("btc-with", "=", 1),))
+    _, t, n = Cells(A, None, SETUPS.index(("level-retest", "4h", "swing-2r"))).strength((("btc-with", "=", 1),))
     assert abs(t - max(m["tstat"], 0)) < 0.01, "the chart machine disagrees with the bench"
     assert L.spec_hash(s) != L.spec_hash(dict(s, chart=["bos", "4h", "swing-2r"])), "two chart ideas look the same"
     return f"The chart bench gives the right answer on 8 hand-worked orders, and none of {len(TOOLS)} tools sees the future"
