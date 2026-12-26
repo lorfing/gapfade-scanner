@@ -105,6 +105,8 @@ reading with `cap-`. Every trade starts at the next `open` after the signal
 - `"market": "charts"`: chart trading on the same three coins (`charts.py`), hour by hour since 2020, long and short. A spec names a setup
   `"chart": [tool, timeframe, exit plan]` from `TOOLS`, `FRAMES` and `EXITS`, with `entry` `chart`, `"universe": {"top": 3}`, and `when` holding up
   to 3 of the `STATES`, written `["btc-with", "=", 1]`. `exit` must be what `exit_of(timeframe, plan)` gives.
+  `"universe": {"top": 3, "only": "ETHUSDT"}` keeps an idea to one coin, judged against holding that coin. Tools and states in `IDEAS_ONLY` are for single
+  ideas and stay out of his pattern machine.
   Compare a new idea with buying or shorting all three in the same hours: coins fall and rise together.
 - Costs: funds are CFDs and pay the spread plus the US interest rate plus 2.5% a year to buy, and earn the rate minus 2.5% to short. Coins are traded on an
   exchange with leverage: fees (0.05% per order at market, 0.02% for a limit order), slippage and the real funding. Chart trades assume 5x and can be liquidated.
