@@ -54,6 +54,7 @@ def attack(lab, spec, m, df, tries):
             s = copy.deepcopy(spec)
             s["when"][i][2] = c[2] * k
             near.append(s)
+    near += [dict(copy.deepcopy(spec), dip=round(spec["dip"] * k, 3)) for k in (0.8, 1.25)] if spec.get("dip") else []
     tried, held = len(near), 0
     for s in near:
         r = lab.test(s)[0]["all"]
@@ -63,7 +64,7 @@ def attack(lab, spec, m, df, tries):
 
     s = dict(copy.deepcopy(spec), delay=1)
     r = lab.test(s)[0]["all"]
-    late = "half an hour" if spec.get("clock") else "one candle" if spec.get("chart") else "a day"
+    late = "half an hour" if spec.get("clock") else "one candle" if spec.get("chart") else "a few hours" if spec.get("dip") else "a day"
     add("one_day_late", f"Still works {late.replace('a day', 'one day')} late", bool(r["trades"] and r["avg"] > 0), f"{pct(r['avg'])} per trade when entered {late} later", fatal=False)
     if not spec.get("clock") and not (spec.get("universe") or {}).get("symbols"):
         s = copy.deepcopy(spec)
@@ -122,6 +123,8 @@ def plain(lab, spec):
     d = spec["exit"]["days"]
     for n in () if spec.get("clock") else {2 * d, d // 2} if d > 1 else {3, 5}:
         v(f"held for {n} trading days", exit=dict(spec["exit"], days=n))
+    if spec.get("dip"):
+        v(f"only deeper falls ({spec['dip'] * 1.33:.1f} normal days)", dip=round(spec["dip"] * 1.33, 2))
     for i, c in enumerate(spec.get("when", [])):
         if c[0] not in L.CALENDAR and c[2]:
             far = (c[2] > 0) == (c[1] in (">", ">="))       # stricter = further out
