@@ -28,6 +28,7 @@ UNIT = {"sales1y": "", "since_results": "", "rvol": "x", "dvol20": "", "down_day
         "days_to_month_end": "", "close_in_range": "", "shock": "x", "range": "x", "day_move": "", "open_move": "", "last_half": "", "first_half": "", "day_spot": "", "vs_vwap": "", "busy": "x",
         "crowd": "", "over_high": "", "under_low": "", "squeeze": "x", "push3": "x", "quiet": "x"}
 OPS = {"<": "under", "<=": "at most", ">": "over", ">=": "at least", "=": "exactly", "in": "one of"}
+NAMES = dict(NQ="the Nasdaq 100 future", CL="the US oil future")
 DAYS = {1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday", 7: "Sunday"}
 
 
@@ -49,7 +50,7 @@ def describe(s):
         return charts.describe(s)
     u = (s.get("universe") or {}).get("symbols")
     coins = s.get("market") == "coins"
-    what = ", ".join({"NQ": "the Nasdaq 100 future", "CL": "the US oil future"}.get(x, x) for x in u) if u else "Bitcoin, Ether or Solana" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
+    what = ", ".join(NAMES.get(x, x) for x in u) if u else "Bitcoin, Ether or Solana" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
     verb = "Buy" if s["side"] == "long" else "Short"
     e, n = s["exit"], s["exit"]["days"]
     when = " with " + ", ".join(cond(c) for c in s["when"]) if s.get("when") else ""

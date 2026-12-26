@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import charts
 import corto
 import lab as L
+import paper
 import run as R
 import world as W
 from brain import Brain
@@ -78,7 +79,7 @@ def main():
     done, prices = 0, {}
     try:
         R.step(brain, "world reading", lambda: read(brain), problems)
-        check = R.step(brain, "world check", lambda: (W.selftest(), charts.selftest()), problems)
+        check = R.step(brain, "world check", lambda: (W.selftest(), charts.selftest(), paper.selftest()), problems)
         labs = {}
         for name, load in (("coins", W.coins), ("futures", W.futures), ("charts", charts.load)) if check else ():
             lab = R.step(brain, f"world {name}", lambda: load(R.log), problems)
@@ -103,6 +104,7 @@ def main():
             done += R.step(brain, "world testing", lambda: R.work_through(*args), problems) or 0
             R.step(brain, "world patterns", lambda: R.patterns(brain, lab, mine, tries, charts.machine() if name == "charts" else W.machine(name), f"sweep_{name}", "tries_world", "cappucino", SWEEP), problems)
             done += R.step(brain, "world testing", lambda: R.work_through(*args), problems) or 0
+        R.step(brain, "world paper", lambda: paper.follow(brain, labs), problems)
     finally:
         now = datetime.now(timezone.utc).isoformat()
         brain.state("engine_world", dict(running=False, started_at=t0.isoformat(), finished_at=now, tested=done, problems=problems, prices_to=prices,
