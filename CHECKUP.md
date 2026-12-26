@@ -28,7 +28,8 @@ The daily check first, then:
    Look inside before deleting, and check it is really unused (workflows call Python functions by name).
 2. **Speed up.** Slowest steps in the scan and desk logs, slow queries (`pg_stat_statements`), Supabase advisors (security and
    performance), page weight. Change only what makes a difference that can be measured.
-3. **Stay current.** Small library updates with `npm audit` and `pip list --outdated`; big versions only with a reason. Search the
+3. **Stay current.** Small library updates with `npm audit` and `pip list --outdated`; big versions only with a reason (both
+   `requirements.txt` files keep the live jobs below the next big version; raise the limit here after a test). Search the
    web for changes at Alpaca, Yahoo/yfinance, GitHub Actions, Supabase and Vercel that could break or help us.
 4. **Something new.** Search for one new data source, tool or method that could give yann an edge or save work: free first, with a real
    link, and checked against what `desk_strategies` and `desk_research` already hold. Bring the best one as a suggestion, or say

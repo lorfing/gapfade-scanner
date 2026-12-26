@@ -1,5 +1,5 @@
-numpy
-pandas
-requests
-defusedxml
-numba
+numpy>=2,<3
+pandas>=3,<4
+requests>=2.34,<3
+defusedxml<1
+numba<1
