@@ -2,7 +2,7 @@
 A figure is counted on the 15th or the last business day of a month and published 7 business days later, so the
 bench sees it from the 9th business day on, which also covers a holiday or two. FINRA keeps corrected figures only, so a few
 may differ from what was first published."""
-import io, json, time
+import json, time
 
 import numpy as np
 import pandas as pd
@@ -48,11 +48,15 @@ def fetch(nominal):
 
 def read(raw):
     """{symbol: [shares short, shares traded a day, shares short the time before]}"""
-    t = pd.read_csv(io.BytesIO(raw), sep="|", encoding="latin-1", dtype=str, keep_default_na=False, on_bad_lines="skip",
-                    usecols=["symbolCode", "currentShortPositionQuantity", "averageDailyVolumeQuantity", "previousShortPositionQuantity", "stockSplitFlag"])
-    n = lambda c: pd.to_numeric(t[c], errors="coerce").fillna(0).astype("int64")
-    before = n("previousShortPositionQuantity").where(t.stockSplitFlag.str.strip() == "", 0)        # after a split the two do not compare
-    return {s: [int(a), int(b), int(c)] for s, a, b, c in zip(t.symbolCode, n("currentShortPositionQuantity"), n("averageDailyVolumeQuantity"), before)}
+    head, *rows = [[x.strip().strip('"') for x in line.split("|")] for line in raw.decode("latin-1").splitlines()]       # names hold stray quotes, so no csv reader
+    at = [head.index(c) for c in ("symbolCode", "currentShortPositionQuantity", "averageDailyVolumeQuantity", "previousShortPositionQuantity", "stockSplitFlag")]
+    n = lambda x: int(float(x)) if x else 0
+    out = {}
+    for r in rows:
+        if len(r) == len(head):
+            sym, short, traded, before, split = (r[i] for i in at)
+            out[sym] = [n(short), n(traded), 0 if split else n(before)]         # after a split the two counts do not compare
+    return out
 
 
 class Store:

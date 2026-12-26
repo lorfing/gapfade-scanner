@@ -116,7 +116,7 @@ def before_open():
 def shorted():
     """Short interest only counts once it was public, and a split makes the change unknown."""
     head = b'"symbolCode"|"currentShortPositionQuantity"|"previousShortPositionQuantity"|"stockSplitFlag"|"averageDailyVolumeQuantity"\n'
-    t = shorts.read(head + b'"X1"|"300"|"200"|""|"100"\nX2|50|40|S|0\nNA|5|0||5\n')
+    t = shorts.read(head + b'"X1"|"300"|"200"|""|"100"\nX2|50|40|S|0\nNA|5|0||5\nX3|9')
     assert t == {"X1": [300, 100, 200], "X2": [50, 0, 0], "NA": [5, 5, 0]}, "a short interest file is read wrong"
     lab, st = L.Lab(fake(seed=11)), shorts.Store.__new__(shorts.Store)
     st.files = {"2020-06-15": t}
