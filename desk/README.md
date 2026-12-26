@@ -10,7 +10,7 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 | Francesca | tries to kill each idea, builds stronger versions | `francesca.py` |
 | Carlo | critic, final verdict, guards against repeated mistakes | `carlo.py`, `guards.py` |
 | Corto | papers, quant blogs, firms, oddities and look-alikes in the data | `corto.py` |
-| Cappucino | seven markets: Bitcoin, Ether, Solana, gold, silver, oil, Nasdaq 100. Reads, finds ideas, tries patterns | `cappucino.py`, `world.py`, `charts.py` |
+| Cappucino | seven markets: Bitcoin, Ether, Solana, gold, silver, oil, Nasdaq 100. Reads, finds ideas, tries patterns | `cappucino.py`, `world.py`, `charts.py`, `paper.py` |
 
 ## How it runs
 - `desk.yml` runs a shift (`run.py`) every few hours, started by GitHub's timer and by Alfredo's loop.
@@ -109,6 +109,8 @@ reading with `cap-`. Every trade starts at the next `open` after the signal
 - Costs: funds are CFDs and pay the spread plus the US interest rate plus 2.5% a year to buy, and earn the rate minus 2.5% to short. Coins are traded on an
   exchange with leverage: fees (0.05% per order at market, 0.02% for a limit order), slippage and the real funding. Chart trades assume 5x and can be liquidated.
 - A new chart tool is one line in `TOOLS`, written for buying. `selftest()` then checks that it cannot see the future. Rename the machine when the lists change.
+- On paper (`paper.py`): the ideas named in `desk_state` key `paper_plan` (`{"from": day, "ids": [...]}`) are followed from that day on, and every
+  signal and result is written to `paper_world` for the Trades page. Nothing is ordered anywhere. A price or result that is noted once never changes.
 - Limits: a fund only trades in US hours, so its nights and weekends are gaps.
 
 Known limits: daily prices only; the ticker list covers what Alpaca still knows, so some dead companies are missing;

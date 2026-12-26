@@ -109,13 +109,21 @@ class World(L.Lab):
             wide = (np.fmax(p.h, L._shift(p.h, 1)) - np.fmin(p.l, L._shift(p.l, 1))) / p.c
             return L._shift(p.h - depth * L._roll(wide, 20) * p.c, 1)
 
+    def entry_price(self, spec):
+        """What each day's order would have paid, empty where it did not fill."""
+        p = self.p
+        if spec["entry"] != "dip":
+            return p.o
+        price = self.limit(spec["dip"])
+        with np.errstate(all="ignore"):
+            return np.where(p.l < price, np.fmin(price, p.o), np.nan)        # the price must go through the order; an open below it fills at the open
+
     def _moves(self, spec):
         if spec["entry"] != "dip":
             return super()._moves(spec)
         p, n = self.p, spec["exit"]["days"]
-        price = self.limit(spec["dip"])
+        paid = self.entry_price(spec)
         with np.errstate(all="ignore"):
-            paid = np.where(p.l < price, np.fmin(price, p.o), np.nan)        # the price must go through the order; an open below it fills at the open
             if spec.get("delay"):
                 paid = np.where(np.isfinite(paid), p.c, np.nan)              # late: bought at that day's close
             out = np.full(p.c.shape, np.nan, "float32")
