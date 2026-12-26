@@ -77,6 +77,8 @@ proof: a new rule built on it is a new idea and has to pass the usual test.
 - `pre_gap` (`premarket.py`): the gap at 9:25, before the open, so the order can still join the opening auction and get the official opening
   price. Known only for stocks that opened 3% or more away from the last close and traded $50,000 since 8:00. Use it instead of `gap`: a
   real order cannot see `gap`, `peer_gap` and `star_gap` before the auction is over.
+- `short_days` and `short_change` (`shorts.py`, FINRA's free figures, twice a month since the end of 2017): how many normal days of trading it takes to buy back
+  every share sold short, and the change in % since the count before. Known from the 9th business day after the count, never earlier.
 - `rank` picks which stocks to take when more than `max_per_day` qualify.
 
 A stock counts on a day only if its real price that day was $5 or more (before later splits) and it traded $20M on a
