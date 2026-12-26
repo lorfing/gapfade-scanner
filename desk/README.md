@@ -40,6 +40,12 @@ the plan has `holds` (numbers in `sweep.HOLDS`, then `sweep.LONGER`), `core` (li
 `funds` when it is about funds instead of stocks.
 The same key holds `shelves`, subjects Corto adds to his library reading every shift.
 
+## A closer look at one idea
+`study.py` writes down every trade of one same-day idea, with the signals known before it and the way the price went during the day, so
+the daily round can work out why it wins and when it loses. The plan is in `desk_state` key `study` (`spec`, `signals`, optionally `path`:
+the narrower idea whose 5-minute prices are fetched). Set `done` to false to run it once more. What is learned this way is a lead, not
+proof: a new rule built on it is a new idea and has to pass the usual test.
+
 ## Path of an idea
 `idea` → Gianno tests → Francesca attacks (one fatal failure = `killed`) → Carlo asks questions → final exam →
 `shortlisted`, `needs_work` or `killed`. Study years 2016-2023, check years 2024 to June 2026, final exam July 2026 on.

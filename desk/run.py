@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import requests
 
-import carlo, corto, filings, francesca, guards, intraday, premarket, prices, sweep, words
+import carlo, corto, filings, francesca, guards, intraday, premarket, prices, study, sweep, words
 import lab as L
 from brain import Brain
 
@@ -268,6 +268,8 @@ def main():
                 if st.update(lab, minutes, progress):
                     premarket.attach(lab, st)
             step(brain, "premarket", lambda: before_open(2), problems)          # enough for the newest day
+            if "pre_gap" in lab._f:
+                step(brain, "study", lambda: study.run(brain, lab, progress), problems)
             done = step(brain, "testing", lambda: work_through(brain, lab, book, tries), problems) or 0
             if "pre_gap" not in lab._f:
                 step(brain, "premarket", lambda: before_open(PREMARKET_MIN), problems)       # the first download, last because it takes an hour
