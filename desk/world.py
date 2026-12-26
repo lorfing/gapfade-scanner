@@ -25,12 +25,13 @@ from prices import FIELDS, HOME, Panel
 UA = {"User-Agent": "Mozilla/5.0"}
 COINS = ["BTC", "ETH", "SOL"]
 FUNDS = ["GLD", "SLV", "USO", "QQQ"]
-TRADED = FUNDS + ["NQ"]                            # NQ = the Nasdaq 100 future, open nearly around the clock
-SPREAD = dict(GLD=0.04, SLV=0.10, USO=0.08, QQQ=0.03, NQ=0.06)       # % per round trip
+RAW = dict(NQ="NQ=F", CL="CL=F")                   # futures of the Nasdaq 100 and US oil, open nearly around the clock
+TRADED = FUNDS + list(RAW)
+SPREAD = dict(GLD=0.04, SLV=0.10, USO=0.08, QQQ=0.03, NQ=0.06, CL=0.08)      # % per round trip
 WATCHED = {**{s: s for s in ("SPY", "UUP", "TLT", "HYG", "GDX", "SMH")}, "VIX": "^VIX", "GVZ": "^GVZ", "OVX": "^OVX"}      # signals only, not traded
 MARKUP = 2.5                                       # % a year the broker adds on top of the interest rate, on both sides
 COIN_NIGHT = 0.03                                  # funding on a normal day, %. Assumed against both sides when the real one is not known
-COT = dict(GLD="088691", SLV="084691", USO="067651", QQQ="209742", NQ="209742")
+COT = dict(GLD="088691", SLV="084691", USO="067651", QQQ="209742", NQ="209742", CL="067651")
 COT_LATE = [("2013-10-01", "2013-11-15"), ("2018-12-20", "2019-03-10"), ("2025-10-01", "2026-01-15")]     # shutdowns: reports came out weeks late
 
 BUCKET = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
@@ -39,11 +40,19 @@ REBUILD_DAYS = 25
 
 class World(L.Lab):
     """One of the two markets. `side_data` holds the extra tables: funding or crowd, and the interest rate."""
-    extra = frozenset({"funding", "crowd"} | {f"{k}{n}" for k in ("over", "under") for n in (5, 20, 55)} | {"vs_ma100"})
+    extra = frozenset({"funding", "crowd"} | {f"{k}{n}" for k in ("over", "under") for n in (3, 5, 20, 55)} | {"vs_ma100", "push3", "quiet", "lead30"})
 
     def _calc(self, name):
         if name == "vs_ma100":
             return (self.p.c / L._roll(self.p.c, 100) - 1) * 100
+        if name == "push3":                          # three-day move, in normal swings
+            return self.feat("ret3") / (L._shift(self.feat("vol20"), 3) * 3 ** 0.5)
+        if name == "quiet":                          # swings of the last week, before today, against the last two months
+            r = self.feat("ret1")
+            return L._shift(L._roll(r, 5, "std") / L._roll(r, 60, "std"), 1)
+        if name == "lead30":                         # price in Ether (coins) or gold (funds) against its highest close of the 30 days before
+            x = self.p.c / self.p.c[:, [self.p.ix["ETH" if self.name == "coins" else "GLD"]]]
+            return (x / L._shift(L._roll(x, 30, "max"), 1) - 1) * 100
         for k, high, how in (("over", self.p.h, "max"), ("under", self.p.l, "min")):       # tonight's close against the highest high, or lowest low, of the days before
             if name.startswith(k):
                 return (self.p.c / L._shift(L._roll(high, int(name[len(k):]), how), 1) - 1) * 100
@@ -129,7 +138,7 @@ class World(L.Lab):
         dip = spec.get("entry") == "dip" and self.dips
         assert spec.get("entry") == "open" or dip, "Cappucino's trades start at the next open, or with an order that waits for a fall (funds only)"
         assert not dip or 1 <= spec["exit"]["days"] <= 20, "a dip is held 1 to 20 days"
-        assert "NQ" not in (syms or ()) or spec["exit"]["days"] <= 5, "NQ is a raw future: held longer than 5 days, its price hides the roll. Use QQQ"
+        assert not set(syms or ()) & set(RAW) or spec["exit"]["days"] <= 5, "a raw future held longer than 5 days hides its roll. Use the fund"
         assert syms or self.name == "coins", "name the funds to trade"
         assert not syms or set(syms) <= self.traded, f"not traded here: {set(syms or ()) - self.traded}"
         assert not any(c[0].split(".")[-1] == "gap" for c in spec.get("when", [])), "gaps are not reliable here"
@@ -308,11 +317,12 @@ def crowd(dates, syms):
 
 
 def futures(log=print):
-    names = {**{s: s for s in FUNDS}, "NQ": "NQ=F", **WATCHED}
+    names = {**{s: s for s in FUNDS}, **RAW, **WATCHED}
     got = {}
     for s, y in names.items():
         got[s] = tidy(yahoo(y)) if not y.startswith("^") else yahoo(y)
         time.sleep(0.4)
+    got["CL"].loc[got["CL"].c < 15] = np.nan           # April 2020: a contract that fell below zero says nothing about a trade
     ny = pd.Timestamp.now(tz="America/New_York")
     dates = got["SPY"].index
     dates = dates[(dates >= "2006-01-01") & ((dates < ny.normalize().tz_localize(None)) | (ny.hour >= 17))]
@@ -422,6 +432,9 @@ def selftest():
     assert abs(d.cost[0] - d.fee[0] - COIN_NIGHT) < 1e-4 and d.fee[0] >= 0.15, "the night is not paid"
     n = [lab.interest(dict(side=k, exit=dict(at="close", days=2)), np.array([1700]), np.array([7]))[0] for k in ("short", "long")]
     assert abs(n[0] - 0.9) < 1e-5 and abs(n[1] + 0.9) < 1e-5, "funding is wrong"
+    cut = World(Panel(dates[:2000], p.syms, {k: getattr(p, k)[:2000] for k in (*FIELDS, "raw")}, {}), "coins", dict(funding=fund[:2000]))
+    for k in ("push3", "quiet", "lead30", "vs_ma100", "over3"):
+        assert np.allclose(cut.feat(k)[300:], lab.feat(k)[300:2000], equal_nan=True, rtol=1e-3, atol=1e-3), f"{k} sees the future"
     r = lab.test(dict(market="coins", side="long", entry="open", exit=dict(at="close", days=2), when=[["ret1", "<", -2]]))[1]
     assert abs(L.tstat(r, "gross", 2)) < 3.5 and r.date.max() < L.FINAL_FROM - pd.Timedelta(days=2), "an edge in random prices, or a look at the locked months"
     fr = World(Panel(dates, ["SPY", "GLD"], {k: getattr(p, k)[:, :2] for k in (*FIELDS, "raw")}, {}), "futures", dict(crowd=np.zeros((T, 2)), rate=np.full(T, 5.0)))
@@ -451,7 +464,7 @@ def selftest():
             continue
         raise AssertionError("a wrong idea was accepted")
     assert split_relaunches([1, 2, 3, 20, 21], [80, 1, 0.0001, 9, 8]) == [3], "Luna: the crash must stay, the new coin must be apart"
-    return "Cappucino's bench gives the right answer on 12 hand-worked cases"
+    return "Cappucino's bench gives the right answer on 13 hand-worked cases"
 
 
 if __name__ == "__main__":

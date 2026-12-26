@@ -5,6 +5,7 @@ F = dict(ret1="one-day move", ret2="2-day move", ret3="3-day move", ret5="one-we
          close_in_range="closing spot in the day's range (0 low, 100 high)", vol20="daily swings over a month",
          rvol="trading compared with normal", dvol20="dollars traded a day (millions)", from_high="distance from the one-year high",
          from_low="distance from the one-year low", vs_ma50="distance from the 50-day average",
+         push3="three-day move in normal swings", quiet="last week's swings against two months", lead30="price measured in Ether (funds: in gold) against its 30-day high",
          vs_ma100="distance from the 100-day average", vs_ma200="distance from the 200-day average", overnight20="sum of a month's overnight moves",
          intraday20="sum of a month's daytime moves", down_days="down days in a row", up_days="up days in a row",
          shock="one-day move in normal daily swings", range="day's range in normal daily swings", squeeze="last week's swings against last month's",
@@ -17,7 +18,7 @@ F = dict(ret1="one-day move", ret2="2-day move", ret3="3-day move", ret5="one-we
          sales1y="share or bond sales in the past year", since_results="days since the last results",
          pre_gap="gap at 9:25, before the open", peer_gap="biggest gap among its 5 closest look-alikes", star_gap="biggest gap among look-alikes that filed news overnight",
          funding="what buyers pay sellers a day (perpetual futures)", crowd="how far big speculators lean long (0-100, against the last 3 years)",
-         **{f"over{n}": f"close against the highest price of the {n} days before" for n in (5, 20, 55)}, **{f"under{n}": f"close against the lowest price of the {n} days before" for n in (5, 20, 55)},
+         **{f"over{n}": f"close against the highest price of the {n} days before" for n in (3, 5, 20, 55)}, **{f"under{n}": f"close against the lowest price of the {n} days before" for n in (3, 5, 20, 55)},
          breadth="share of stocks above their 50-day average", dow="weekday", month="month",
          day_of_month="trading day of the month", days_to_month_end="trading days left in the month")
 FLAG = dict(filing=("official news filed overnight", "no official news filed overnight"), results=("results out overnight", "no results overnight"),
@@ -25,7 +26,7 @@ FLAG = dict(filing=("official news filed overnight", "no official news filed ove
             shelf=("permission on file to sell new shares or bonds", "no permission on file to sell new shares or bonds"))
 UNIT = {"sales1y": "", "since_results": "", "rvol": "x", "dvol20": "", "down_days": "", "up_days": "", "dow": "", "month": "", "day_of_month": "",
         "days_to_month_end": "", "close_in_range": "", "shock": "x", "range": "x", "day_move": "", "open_move": "", "last_half": "", "first_half": "", "day_spot": "", "vs_vwap": "", "busy": "x",
-        "crowd": "", "over_high": "", "under_low": "", "squeeze": "x"}
+        "crowd": "", "over_high": "", "under_low": "", "squeeze": "x", "push3": "x", "quiet": "x"}
 OPS = {"<": "under", "<=": "at most", ">": "over", ">=": "at least", "=": "exactly", "in": "one of"}
 DAYS = {1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday", 7: "Sunday"}
 
@@ -48,7 +49,7 @@ def describe(s):
         return charts.describe(s)
     u = (s.get("universe") or {}).get("symbols")
     coins = s.get("market") == "coins"
-    what = ", ".join({"NQ": "the Nasdaq 100 future"}.get(x, x) for x in u) if u else "Bitcoin, Ether or Solana" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
+    what = ", ".join({"NQ": "the Nasdaq 100 future", "CL": "the US oil future"}.get(x, x) for x in u) if u else "Bitcoin, Ether or Solana" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
     verb = "Buy" if s["side"] == "long" else "Short"
     e, n = s["exit"], s["exit"]["days"]
     when = " with " + ", ".join(cond(c) for c in s["when"]) if s.get("when") else ""
