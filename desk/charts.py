@@ -38,6 +38,7 @@ EXITS = {                                          # stop: "swing" = where the t
     "atr-3r": dict(stop=1.5, target=3.0, trail=0.0, bars=60),
     "trail": dict(stop=3.0, target=0.0, trail=3.0, bars=120),
     "time": dict(stop=3.0, target=0.0, trail=0.0, bars=12),
+    "ride": dict(stop=8.0, target=0.0, trail=8.0, bars=480),      # a far trailing stop, to stay in a move for days
     "hold": dict(stop=99.0, target=0.0, trail=0.0, bars=24),      # no stop: only the liquidation wall
 }
 MOVING = {"panic-2", "panic-3"}                    # limit orders that are moved every candle; the others wait 24 candles
@@ -520,6 +521,7 @@ TOOLS = {
     "panic-3": ("a limit order 3 normal days below the 24-hour high (above the low for shorts), moved every candle", lambda f: _panic(f, 3.0)),
     "day-burst": ("a run of 1.5 normal days within 24 hours, followed", lambda f: (up(f.c, f.bottom + 1.5 * f.z * f.normal), None, None)),
     "calm-day-break": ("a break of the last 24 hours when they were unusually calm", lambda f: ((f.c > lag(f.top)) & (lag(f.top - f.bottom) < 0.6 * f.z * f.normal), None, lag(f.bottom))),
+    "days-2": ("a close beyond the last 2 days", lambda f: (up(f.c, lag(high(f.h, f.len(2 * f.day)))), None, None)),
     "days-5": ("a close beyond the last 5 days", lambda f: (up(f.c, lag(high(f.h, f.len(5 * f.day)))), None, None)),
     "days-20": ("a close beyond the last 20 days", lambda f: (up(f.c, lag(high(f.h, f.len(20 * f.day)))), None, None)),
     "crowd-pays": ("the other side paying heavy funding", lambda f: (up(-f.toll, 0.1 * f.z), None, None)),
@@ -538,6 +540,8 @@ STATES = {
     "trending": ("when ADX is over 25", lambda f, b, d: f.adx[:, 2] > 25), "ranging": ("when ADX is under 20", lambda f, b, d: f.adx[:, 2] < 20),
     "own-orders": ("with market orders on its side", lambda f, b, d: f.lean > 1), "other-orders": ("with market orders on the other side", lambda f, b, d: f.lean < -1),
     "paid": ("while the other side pays funding", lambda f, b, d: f.toll < 0), "crowded": ("while its own side pays over 0.05% a day", lambda f, b, d: f.toll > 0.05),
+    "wide": ("on a candle twice as wide as usual", lambda f, b, d: f.h - f.l > 2 * lag(mean(f.h - f.l, 7 * f.day))),
+    "weekday": ("from Monday to Friday", lambda f, b, d: ~d[2]),
     "weekend": ("at the weekend", lambda f, b, d: d[2]), "us-hours": ("while New York trades", lambda f, b, d: d[3]),
 }
 
@@ -895,7 +899,7 @@ def load(log=print):
 def name_of(s):
     """A short name for the book."""
     tool, tf, plan = s["chart"]
-    what = {"swing-2r": "aim 2x risk", "swing-1r": "aim 1x risk", "atr-3r": "aim 3x risk", "trail": "trailing stop", "time": "out after 12 candles", "hold": "held 24 candles"}[plan]
+    what = {"swing-2r": "aim 2x risk", "swing-1r": "aim 1x risk", "atr-3r": "aim 3x risk", "trail": "trailing stop", "time": "out after 12 candles", "hold": "held 24 candles", "ride": "far trailing stop"}[plan]
     when = "".join(", " + STATES[w[0]][0] for w in s.get("when", []))
     return f"{'Buy' if s['side'] == 'long' else 'Short'} {TOOLS[tool][0]}, {tf}{when}, {what}"[:118]
 
