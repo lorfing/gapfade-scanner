@@ -50,6 +50,7 @@ class Lab:
     calm = 1                                                      # % a day: below this that market is calm
     leads = {f.lower() for f in FUNDS}                            # names a signal may look at: tlt.ret5
     extra = frozenset()                                           # signals only this market has
+    dips = False                                                  # can an order wait below the market?
 
     def __init__(self, panel):
         self.p, self._f = panel, {}
@@ -147,8 +148,8 @@ class Lab:
     def _signal(self, spec):
         """days x stocks: enter that day? Entry at the open only sees yesterday's close (plus the gap itself)."""
         T, N = self.p.c.shape
-        lag = 1 if spec["entry"] == "open" else 0
-        lag += spec.get("delay", 0)
+        lag = 1 if spec["entry"] in ("open", "dip") else 0
+        lag += 0 if spec["entry"] == "dip" else spec.get("delay", 0)          # an order waiting for a fall: late means a late fill (world.py)
         uni = spec.get("universe") or {}
         if uni.get("symbols"):
             miss = [s for s in uni["symbols"] if s not in self.p.ix]
@@ -352,7 +353,9 @@ def validate(s, lab=Lab):
         intraday.validate(s)
         inside = intraday.FEATURES
     else:
-        assert s.get("entry") in ("open", "close"), "entry must be open or close"
+        assert s.get("entry") in ("open", "close") or s.get("entry") == "dip" and lab.dips, "entry must be open or close"
+        assert (s["entry"] == "dip") == ("dip" in s), "entry dip needs dip, how deep the fall must be, and only that entry has it"
+        assert s["entry"] != "dip" or isinstance(s["dip"], (int, float)) and 0.5 <= s["dip"] <= 5 and s["side"] == "long", "a dip is bought, 0.5 to 5 normal days deep"
         e = s.get("exit") or {}
         assert e.get("at") in ("open", "close") and isinstance(e.get("days"), int) and 0 <= e["days"] <= 120, "bad exit"
         assert not (e["days"] == 0 and (s["entry"] == "close" or e["at"] == "open")), "exit must be after entry"
@@ -371,6 +374,6 @@ def validate(s, lab=Lab):
 
 
 def spec_hash(s):
-    keep = {k: s[k] for k in ("market", "side", "entry", "clock", "chart", "setting", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
+    keep = {k: s[k] for k in ("market", "side", "entry", "dip", "clock", "chart", "setting", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
     keep["when"] = sorted(keep.get("when", []), key=str)
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]

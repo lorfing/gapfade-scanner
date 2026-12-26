@@ -89,11 +89,16 @@ minutes of real trading, and checks that the stocks can be borrowed. `per_year` 
 
 ## Cappucino's markets
 Same bench, same attacks, same years, with `"market"` added to the spec (see `world.py`). His strategies' ids start with `world-`, his
-reading with `cap-`. Every trade starts at the next `open` after the signal, and `gap` cannot be used.
+reading with `cap-`. Every trade starts at the next `open` after the signal
+(funds can also wait for a fall, see `dip`), and `gap` cannot be used.
 - `"market": "coins"`: Bitcoin, Ether and Solana day by day since 2017. A day runs midnight to midnight UTC, so `open` is the next midnight.
   Extra signal `funding`: % a day that buyers of perpetual futures paid sellers over the last week. Other markets to look at: `btc.`, `eth.` and `sol.`.
 - `"market": "futures"`: gold (GLD), silver (SLV), oil (USO) and the Nasdaq 100 (QQQ) since 2007; `universe` is required. Extra signal `crowd`:
   where big speculators stand (0-100). Other markets to look at: any fund in `world.py`, for example `uup.ret20`, `ovx.vs_ma50` or `gdx.ret5`.
+- `"entry": "dip", "dip": 2` (funds only, buying only): an order that waits all day, 2 normal days under yesterday's high. A normal day is the
+  high-low distance over two days, averaged over the last 20. `exit` 1 to 20 days later, at the open or the close. It is compared with just holding.
+- `NQ` is the Nasdaq 100 future, open nearly around the clock, so it catches falls outside US hours. Held 5 days at most: a raw future hides its roll.
+  Extra signal on both markets: `vs_ma100`.
 - Breakouts on both: `over20` > 0 is a close above the highest price of the 20 days before, `under20` < 0 a close below the lowest (also 5 and 55).
 - `"market": "charts"`: chart trading on the same three coins (`charts.py`), hour by hour since 2020, long and short. A spec names a setup
   `"chart": [tool, timeframe, exit plan]` from `TOOLS`, `FRAMES` and `EXITS`, with `entry` `chart`, `"universe": {"top": 3}`, and `when` holding up

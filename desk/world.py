@@ -9,7 +9,7 @@ futures  gold, silver, oil and the Nasdaq 100 since 2007, through US-listed fund
 
 Funds cost what a CFD account pays: the spread, plus interest for every night a trade is held. Coins are bought or shorted on an
 exchange with leverage: the fee and slippage, plus the real funding, which one side pays to the other.
-Trades start at the next open after the signal. Nothing here uses Alpaca, so it never gets in Alfredo's way.
+Trades start at the next open after the signal, or with an order that waits for a sharp fall (`limit`). Nothing here uses Alpaca, so it never gets in Alfredo's way.
 """
 import csv, io, json, re, time, zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -24,12 +24,13 @@ from prices import FIELDS, HOME, Panel
 
 UA = {"User-Agent": "Mozilla/5.0"}
 COINS = ["BTC", "ETH", "SOL"]
-TRADED = ["GLD", "SLV", "USO", "QQQ"]
-SPREAD = dict(GLD=0.04, SLV=0.10, USO=0.08, QQQ=0.03)                # % per round trip
+FUNDS = ["GLD", "SLV", "USO", "QQQ"]
+TRADED = FUNDS + ["NQ"]                            # NQ = the Nasdaq 100 future, open nearly around the clock
+SPREAD = dict(GLD=0.04, SLV=0.10, USO=0.08, QQQ=0.03, NQ=0.06)       # % per round trip
 WATCHED = {**{s: s for s in ("SPY", "UUP", "TLT", "HYG", "GDX", "SMH")}, "VIX": "^VIX", "GVZ": "^GVZ", "OVX": "^OVX"}      # signals only, not traded
 MARKUP = 2.5                                       # % a year the broker adds on top of the interest rate, on both sides
 COIN_NIGHT = 0.03                                  # funding on a normal day, %. Assumed against both sides when the real one is not known
-COT = dict(GLD="088691", SLV="084691", USO="067651", QQQ="209742")
+COT = dict(GLD="088691", SLV="084691", USO="067651", QQQ="209742", NQ="209742")
 COT_LATE = [("2013-10-01", "2013-11-15"), ("2018-12-20", "2019-03-10"), ("2025-10-01", "2026-01-15")]     # shutdowns: reports came out weeks late
 
 BUCKET = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
@@ -38,9 +39,11 @@ REBUILD_DAYS = 25
 
 class World(L.Lab):
     """One of the two markets. `side_data` holds the extra tables: funding or crowd, and the interest rate."""
-    extra = frozenset({"funding", "crowd"} | {f"{k}{n}" for k in ("over", "under") for n in (5, 20, 55)})
+    extra = frozenset({"funding", "crowd"} | {f"{k}{n}" for k in ("over", "under") for n in (5, 20, 55)} | {"vs_ma100"})
 
     def _calc(self, name):
+        if name == "vs_ma100":
+            return (self.p.c / L._roll(self.p.c, 100) - 1) * 100
         for k, high, how in (("over", self.p.h, "max"), ("under", self.p.l, "min")):       # tonight's close against the highest high, or lowest low, of the days before
             if name.startswith(k):
                 return (self.p.c / L._shift(L._roll(high, int(name[len(k):]), how), 1) - 1) * 100
@@ -61,7 +64,7 @@ class World(L.Lab):
             self.night = {s: np.vstack([np.zeros((1, f.shape[1])), np.cumsum(np.where(np.isfinite(f), k * f, COIN_NIGHT), 0)]) for s, k in (("long", 1), ("short", -1))}
         else:
             self.what, self.leads, self.traded = "funds", {s.lower() for s in panel.syms}, set(TRADED)
-            self._f["crowd"], self.rate = more["crowd"], more["rate"]
+            self._f["crowd"], self.rate, self.dips = more["crowd"], more["rate"], True
 
     def eligible(self, min_dvol):
         if self.name == "futures":
@@ -89,6 +92,33 @@ class World(L.Lab):
         side = 1 if spec["side"] == "long" else -1
         return nights / 365 * (MARKUP + side * self.rate[np.maximum(days - 1, 0)])
 
+    def limit(self, depth):
+        """An order that waits all day for a sharp fall: `depth` normal days under yesterday's high. A normal day is the high-low
+        distance over two days, averaged over the last 20. All of it is known before the day starts."""
+        p = self.p
+        with np.errstate(all="ignore"):
+            wide = (np.fmax(p.h, L._shift(p.h, 1)) - np.fmin(p.l, L._shift(p.l, 1))) / p.c
+            return L._shift(p.h - depth * L._roll(wide, 20) * p.c, 1)
+
+    def _moves(self, spec):
+        if spec["entry"] != "dip":
+            return super()._moves(spec)
+        p, n = self.p, spec["exit"]["days"]
+        price = self.limit(spec["dip"])
+        with np.errstate(all="ignore"):
+            paid = np.where(p.l < price, np.fmin(price, p.o), np.nan)        # the price must go through the order; an open below it fills at the open
+            if spec.get("delay"):
+                paid = np.where(np.isfinite(paid), p.c, np.nan)              # late: bought at that day's close
+            out = np.full(p.c.shape, np.nan, "float32")
+            out[:len(out) - n] = (p.o if spec["exit"]["at"] == "open" else self.last_close)[n:]
+            return ((out / paid - 1) * 100).astype("float32")
+
+    def bench(self, spec, mv, uni):
+        if spec["entry"] == "dip":                  # compared with just holding it, not with buying every fall
+            spec = dict(spec, entry="open")
+            mv = self._moves(spec)
+        return super().bench(spec, mv, uni)
+
     def share(self, spec, cap, n):
         syms = (spec.get("universe") or {}).get("symbols")
         return 1 / min(cap * max(n, 1), len(syms)) if syms else 1 / (cap * max(n, 1))
@@ -96,7 +126,10 @@ class World(L.Lab):
     def trades(self, spec, final=False):
         syms = (spec.get("universe") or {}).get("symbols")
         assert spec.get("market") == self.name, f"this idea belongs to the market {spec.get('market')}"
-        assert spec.get("entry") == "open", "Cappucino's trades start at the next open"
+        dip = spec.get("entry") == "dip" and self.dips
+        assert spec.get("entry") == "open" or dip, "Cappucino's trades start at the next open, or with an order that waits for a fall (funds only)"
+        assert not dip or 1 <= spec["exit"]["days"] <= 20, "a dip is held 1 to 20 days"
+        assert "NQ" not in (syms or ()) or spec["exit"]["days"] <= 5, "NQ is a raw future: held longer than 5 days, its price hides the roll. Use QQQ"
         assert syms or self.name == "coins", "name the funds to trade"
         assert not syms or set(syms) <= self.traded, f"not traded here: {set(syms or ()) - self.traded}"
         assert not any(c[0].split(".")[-1] == "gap" for c in spec.get("when", [])), "gaps are not reliable here"
@@ -275,7 +308,7 @@ def crowd(dates, syms):
 
 
 def futures(log=print):
-    names = {**{s: s for s in TRADED}, **WATCHED}
+    names = {**{s: s for s in FUNDS}, "NQ": "NQ=F", **WATCHED}
     got = {}
     for s, y in names.items():
         got[s] = tidy(yahoo(y)) if not y.startswith("^") else yahoo(y)
@@ -339,7 +372,7 @@ def machine(market):
             out += [(None, h, (a, b)) for h in H for a, b in itertools.combinations(COIN, 2) if a[0] != b[0] and a in COIN[:len(BREAKS)]]
             out += [(f, h, (c,)) for f in COINS for h in H for c in COIN if f != "BTC" or not c[0].startswith("rel")]
         else:
-            out = [(f, h, (c,) + ((w,) if w else ())) for f in TRADED for h in H for c in FUND for w in WEATHER
+            out = [(f, h, (c,) + ((w,) if w else ())) for f in FUNDS for h in H for c in FUND for w in WEATHER
                    if not c[0].startswith(f.lower() + ".") and not (w and w[0] == c[0])]
         return [out[i] for i in np.random.default_rng(17).permutation(len(out))]
 
@@ -395,19 +428,30 @@ def selftest():
     f = dict(market="futures", side="long", entry="open", exit=dict(at="close", days=20), when=[], universe=dict(symbols=["GLD"]))
     a, b = fr.trades(f), fr.trades(dict(f, side="short"))
     assert abs((a.cost - a.fee)[0] - 20 / 365 * 7.5) < 1e-6 and abs((b.cost - b.fee)[0] + 20 / 365 * 2.5) < 1e-6, "interest is wrong"
+    day = np.full((T, 2), 100.0, "float32")
+    q = {k: day.copy() for k in (*FIELDS, "raw")}
+    q["h"], q["l"] = day + 1, day - 1                  # a normal day is 2% wide, so 1.5 of them under yesterday's high of 101 is 98
+    q["l"][400], q["l"][500], q["o"][500], q["c"][401], q["c"][501] = 97, 95, 96, 99, 99
+    q["l"][600] = 98.02                               # never got to the order
+    fd = World(Panel(dates, ["SPY", "NQ"], q, {}), "futures", dict(crowd=np.zeros((T, 2)), rate=np.full(T, 5.0)))
+    f2 = dict(market="futures", side="long", entry="dip", dip=1.5, exit=dict(at="close", days=1), when=[], universe=dict(symbols=["NQ"]))
+    x = fd.trades(f2)
+    assert x.t.tolist() == [400, 500] and np.allclose(x.gross, [(99 / 98 - 1) * 100, (99 / 96 - 1) * 100], atol=1e-3), "the order that waits for a fall is wrong"
+    assert abs(fd.trades(dict(f2, delay=1)).gross[0] + 1) < 1e-3 and abs(x.bench[0]) < 0.01, "a late fill or the comparison with holding is wrong"
     m = machine("coins")
     it = (None, 0, (("ret1", ">", 5), ("btc.ret1", ">", 1)))
     x = lab.test(dict(m.spec_of(it, "short"), max_per_day=200))[0]["study"]
     _, short, n = Cells(lab, None, 0).strength(it[2])
     assert n == x["trades"] and abs(short - max(x["tstat"], 0)) < 0.01, "the pattern machine disagrees with the bench"
-    for bad in (dict(s, when=[["gap", ">", 3]]), dict(s, universe=dict(symbols=["NOPE"])), dict(f, universe=dict(symbols=["SPY"]))):
+    for bad in (dict(s, when=[["gap", ">", 3]]), dict(s, universe=dict(symbols=["NOPE"])), dict(f, universe=dict(symbols=["SPY"])),
+                dict(f2, exit=dict(at="close", days=20)), dict(s, entry="dip", dip=2, side="long"), dict(f2, dip=None)):
         try:
             (fr if bad["market"] == "futures" else lab).trades(bad)
         except AssertionError:
             continue
         raise AssertionError("a wrong idea was accepted")
     assert split_relaunches([1, 2, 3, 20, 21], [80, 1, 0.0001, 9, 8]) == [3], "Luna: the crash must stay, the new coin must be apart"
-    return "Cappucino's bench gives the right answer on 9 hand-worked cases"
+    return "Cappucino's bench gives the right answer on 12 hand-worked cases"
 
 
 if __name__ == "__main__":

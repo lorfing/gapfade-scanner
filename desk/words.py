@@ -5,7 +5,7 @@ F = dict(ret1="one-day move", ret2="2-day move", ret3="3-day move", ret5="one-we
          close_in_range="closing spot in the day's range (0 low, 100 high)", vol20="daily swings over a month",
          rvol="trading compared with normal", dvol20="dollars traded a day (millions)", from_high="distance from the one-year high",
          from_low="distance from the one-year low", vs_ma50="distance from the 50-day average",
-         vs_ma200="distance from the 200-day average", overnight20="sum of a month's overnight moves",
+         vs_ma100="distance from the 100-day average", vs_ma200="distance from the 200-day average", overnight20="sum of a month's overnight moves",
          intraday20="sum of a month's daytime moves", down_days="down days in a row", up_days="up days in a row",
          shock="one-day move in normal daily swings", range="day's range in normal daily swings", squeeze="last week's swings against last month's",
          rel5="one-week move against the S&P 500", rel20="one-month move against the S&P 500", max20="best day of the month",
@@ -48,7 +48,7 @@ def describe(s):
         return charts.describe(s)
     u = (s.get("universe") or {}).get("symbols")
     coins = s.get("market") == "coins"
-    what = ", ".join(u) if u else "Bitcoin, Ether or Solana" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
+    what = ", ".join({"NQ": "the Nasdaq 100 future"}.get(x, x) for x in u) if u else "Bitcoin, Ether or Solana" if coins else "the 40 most traded US stocks" if s.get("clock") else "liquid US stocks"
     verb = "Buy" if s["side"] == "long" else "Short"
     e, n = s["exit"], s["exit"]["days"]
     when = " with " + ", ".join(cond(c) for c in s["when"]) if s.get("when") else ""
@@ -56,4 +56,6 @@ def describe(s):
         at = {"close": "the same day's close", "open": "the next open"}.get(e["at"], f"{e['at']} the same day")
         return f"{verb} {what}{when}. Get in at {s['clock']} New York time, get out at {at}."
     out = ("the same day's close" if n == 0 else f"the next {e['at']}" if n == 1 else f"the {e['at']} {n} {'days' if coins else 'trading days'} later")
+    if s.get("dip"):
+        return f"{verb} {what}{when}. Get in with an order waiting {s['dip']:g} normal days under yesterday's high, get out at {out}."
     return f"{verb} {what}{when}. Get in at the {s['entry']}, get out at {out}."
