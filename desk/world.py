@@ -1,11 +1,11 @@
-"""Cappucino's markets, everything that is not a share, on the same test bench as the stocks.
+"""Cappucino's seven markets on the same test bench as the stocks: Bitcoin, Ether, Solana, gold, silver, oil and the
+Nasdaq 100. Until Dec 2026 he covered every coin, currencies, bonds and crops too; few markets, studied deeper, replaced that.
 
-coins    every coin ever traded against the dollar on Binance since 2017, dead ones included (public files on
-         data.binance.vision). A day runs from midnight to midnight UTC and never closes, so tonight's close is
-         tomorrow's open. `funding` = what buyers of perpetual futures pay sellers a day.
-futures  currencies, metals, energy, crops and bonds since 2007, through US-listed funds that hold them (Yahoo).
-         A fund's price already contains the cost of rolling futures and the foreign interest, which a chart of the
-         raw future or the currency pair hides. `crowd` = where big speculators stand (US regulator, weekly).
+coins    the three coins day by day since 2017 (public files on data.binance.vision). A day runs from midnight to
+         midnight UTC and never closes, so tonight's close is tomorrow's open. `funding` = what buyers of perpetual futures pay sellers a day.
+futures  gold, silver, oil and the Nasdaq 100 since 2007, through US-listed funds that hold them (Yahoo). A fund's price
+         already contains the cost of rolling futures, which a chart of the raw future hides. `crowd` = where big
+         speculators stand (US regulator, weekly). Other markets are only read as signals, never traded.
 
 Funds cost what a CFD account pays: the spread, plus interest for every night a trade is held. Coins are bought or shorted on an
 exchange with leverage: the fee and slippage, plus the real funding, which one side pays to the other.
@@ -23,37 +23,35 @@ import sweep
 from prices import FIELDS, HOME, Panel
 
 UA = {"User-Agent": "Mozilla/5.0"}
-CURRENCIES = ["FXE", "FXB", "FXY", "FXF", "FXC", "FXA"]
-METALS = ["GLD", "SLV", "PPLT", "PALL", "CPER"]
-ENERGY = ["USO", "BNO", "UNG"]
-CROPS = ["CORN", "WEAT", "SOYB", "DBA"]
-BONDS = ["TLT", "IEF", "TIP", "LQD", "HYG", "EMB"]
-TRADED = CURRENCIES + METALS + ENERGY + CROPS + BONDS
-SPREAD = {**dict.fromkeys(CURRENCIES, 0.03), **dict.fromkeys(BONDS, 0.05), **dict.fromkeys(ENERGY, 0.08), **dict.fromkeys(CROPS, 0.20),
-          "GLD": 0.04, "SLV": 0.10, "PPLT": 0.20, "PALL": 0.40, "CPER": 0.10, "UNG": 0.30}      # % per round trip
-WATCHED = {"SPY": "SPY", "UUP": "UUP", "VIX": "^VIX"}                                             # signals only, not traded
+COINS = ["BTC", "ETH", "SOL"]
+TRADED = ["GLD", "SLV", "USO", "QQQ"]
+SPREAD = dict(GLD=0.04, SLV=0.10, USO=0.08, QQQ=0.03)                # % per round trip
+WATCHED = {**{s: s for s in ("SPY", "UUP", "TLT", "HYG", "GDX", "SMH")}, "VIX": "^VIX", "GVZ": "^GVZ", "OVX": "^OVX"}      # signals only, not traded
 MARKUP = 2.5                                       # % a year the broker adds on top of the interest rate, on both sides
 COIN_NIGHT = 0.03                                  # funding on a normal day, %. Assumed against both sides when the real one is not known
-COT = dict(GLD="088691", SLV="084691", PPLT="076651", PALL="075651", CPER="085692", USO="067651", BNO="067651", UNG="023651", CORN="002602",
-           WEAT="001602", SOYB="005602", TLT="020601", IEF="043602", FXE="099741", FXB="096742", FXY="097741", FXF="092741", FXC="090741", FXA="232741")
+COT = dict(GLD="088691", SLV="084691", USO="067651", QQQ="209742")
 COT_LATE = [("2013-10-01", "2013-11-15"), ("2018-12-20", "2019-03-10"), ("2025-10-01", "2026-01-15")]     # shutdowns: reports came out weeks late
 
 BUCKET = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
-STABLE = set("USDC BUSD TUSD USDP PAX FDUSD DAI USDS USDSB SUSD UST USTC EUR GBP AUD AEUR EURI XUSD USD1 BFUSD USDE RLUSD USDT PAXG XAUT WBTC WBETH BNSOL U RWUSD".split())
 REBUILD_DAYS = 25
-TOKEN_STOCKS = 20605                               # June 1, 2026: from then on Binance also lists US stocks as "coins" (NVDAB, TSLAB)
 
 
 class World(L.Lab):
     """One of the two markets. `side_data` holds the extra tables: funding or crowd, and the interest rate."""
-    extra = frozenset({"funding", "crowd"})
+    extra = frozenset({"funding", "crowd"} | {f"{k}{n}" for k in ("over", "under") for n in (5, 20, 55)})
+
+    def _calc(self, name):
+        for k, high, how in (("over", self.p.h, "max"), ("under", self.p.l, "min")):       # tonight's close against the highest high, or lowest low, of the days before
+            if name.startswith(k):
+                return (self.p.c / L._shift(L._roll(high, int(name[len(k):]), how), 1) - 1) * 100
+        return super()._calc(name)
 
     def __init__(self, panel, market, more):
         super().__init__(panel)
         self.name = market
         d = panel.dates
         if market == "coins":
-            self.what, self.tide, self.tide_name, self.calm, self.leads = "coins", "btc", "Bitcoin", 2.5, {"btc", "eth"}
+            self.what, self.tide, self.tide_name, self.calm, self.leads = "coins", "btc", "Bitcoin", 2.5, {"btc", "eth", "sol"}
             self.cal = dict(dow=d.dayofweek.to_numpy() + 1, month=d.month.to_numpy(), day_of_month=d.day.to_numpy(),
                             days_to_month_end=(d.days_in_month - d.day).to_numpy() + 1)
             self.traded = set(panel.syms)
@@ -137,13 +135,6 @@ def _day(ms):
     return (ms // 1000 if ms > 1e14 else ms) // 86_400_000          # files since 2025 count in microseconds
 
 
-def is_coin(base, known):
-    """Not a stable coin, a wrapped coin, or one of Binance's leveraged tokens (BTCUP, ETHBEAR)."""
-    if base in STABLE or not re.fullmatch(r"[A-Z0-9]{1,15}", base):
-        return False
-    return not any(base.endswith(x) and (base[:-len(x)] in known or not base[:-len(x)]) for x in ("UP", "DOWN", "BULL", "BEAR"))
-
-
 def split_relaunches(days, close):
     """A ticker that stops and comes back at a wildly different price is another coin (Luna in 2022) or a
     redenomination. Returns the places where a new life starts. A crash while trading goes on is real and stays."""
@@ -152,23 +143,19 @@ def split_relaunches(days, close):
 
 def coins_build(log):
     s = _session()
-    bases = [x.split("/")[-2][:-4] for x in _list(s, "data/spot/monthly/klines/") if x.endswith("USDT/")]
-    bases = [b for b in bases if is_coin(b, set(bases))]
     with ThreadPoolExecutor(32) as ex:
-        files = list(ex.map(lambda b: [f for f in _list(s, f"data/spot/monthly/klines/{b}USDT/1d/")], bases))
-        log(f"coins: {len(bases)} coins, {sum(map(len, files))} files")
+        files = list(ex.map(lambda b: [f for f in _list(s, f"data/spot/monthly/klines/{b}USDT/1d/")], COINS))
+        log(f"coins: {len(COINS)} coins, {sum(map(len, files))} files")
         got = list(ex.map(lambda f: _rows(s, f), [f for fs in files for f in fs]))
         it, bars = iter(got), {}
-        for b, fs in zip(bases, files):
+        for b, fs in zip(COINS, files):
             rows = {_day(r[0]): [float(r[k]) for k in (1, 2, 3, 4, 7)] for f in fs for r in next(it)}
-            if rows and not (b.endswith("B") and min(rows) >= TOKEN_STOCKS):
+            if rows:
                 bars[b] = rows
-        fut = {x.split("/")[-2] for x in _list(s, "data/futures/um/monthly/fundingRate/")}
-        pairs = [(b, p) for b in bars for p in (f"{b}USDT", f"1000{b}USDT") if p in fut]
-        files = list(ex.map(lambda x: _list(s, f"data/futures/um/monthly/fundingRate/{x[1]}/"), pairs))
+        files = list(ex.map(lambda b: _list(s, f"data/futures/um/monthly/fundingRate/{b}USDT/"), COINS))
         got = iter(list(ex.map(lambda f: _rows(s, f), [f for fs in files for f in fs])))
         paid = {}
-        for (b, _), fs in zip(pairs, files):
+        for b, fs in zip(COINS, files):
             for f in fs:
                 for r in next(got):
                     paid.setdefault(b, {}).setdefault(_day(int(r[0]) + 1000), []).append(float(r[2]) * 100)
@@ -216,7 +203,7 @@ def coins_panel(bars, paid):
 
 
 def coins(log=print):
-    box = HOME / "coins.json"
+    box = HOME / "coins3.json"
     st = json.loads(box.read_text()) if box.exists() else None
     if not st or time.time() - st["built"] > REBUILD_DAYS * 86400:
         bars, paid = coins_build(log)
@@ -233,7 +220,7 @@ def _with(made, market):
     return made[0], market, made[1]
 
 
-# ---- currencies, metals, energy, crops, bonds ----
+# ---- gold, silver, oil, Nasdaq 100 ----
 def yahoo(symbol):
     for wait in (3, 15, 40, 0):
         r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}", headers=UA, timeout=40,
@@ -291,7 +278,7 @@ def futures(log=print):
     names = {**{s: s for s in TRADED}, **WATCHED}
     got = {}
     for s, y in names.items():
-        got[s] = tidy(yahoo(y)) if s != "VIX" else yahoo(y)
+        got[s] = tidy(yahoo(y)) if not y.startswith("^") else yahoo(y)
         time.sleep(0.4)
     ny = pd.Timestamp.now(tz="America/New_York")
     dates = got["SPY"].index
@@ -305,22 +292,26 @@ def futures(log=print):
 
 # ---- his pattern machine ----
 HOLDS = [("open", dict(at="close", days=0)), ("open", dict(at="close", days=2)), ("open", dict(at="close", days=6)), ("open", dict(at="close", days=20))]
-COIN = [(f, op, v) for f, op, vals in [
-    ("ret1", "<", (-20, -10, -5)), ("ret1", ">", (5, 10, 25)), ("ret5", "<", (-30, -15)), ("ret5", ">", (20, 50)), ("ret20", "<", (-40, -20)), ("ret20", ">", (30, 100)),
-    ("ret60", "<", (-50,)), ("ret60", ">", (50, 150)), ("close_in_range", "<", (10,)), ("close_in_range", ">", (90,)), ("vol20", "<", (3,)), ("vol20", ">", (8,)),
-    ("rvol", ">", (2, 5)), ("rvol", "<", (0.5,)), ("from_high", ">", (-5,)), ("from_high", "<", (-80,)), ("from_low", "<", (10,)), ("vs_ma50", "<", (-30, 0)), ("vs_ma50", ">", (0, 50)),
-    ("vs_ma200", "<", (0,)), ("vs_ma200", ">", (0,)), ("down_days", ">=", (3, 5)), ("up_days", ">=", (3, 5)), ("shock", "<", (-2.5,)), ("shock", ">", (2.5,)), ("squeeze", "<", (0.4,)),
-    ("rel5", "<", (-15,)), ("rel5", ">", (15,)), ("rel20", "<", (-30,)), ("rel20", ">", (30,)), ("max20", ">", (25,)), ("max20", "<", (5,)),
-    ("funding", ">", (0.05, 0.1)), ("funding", "<", (0, -0.03))] for v in vals]
+BREAKS = [("over5", ">", (0,)), ("over20", ">", (0,)), ("over55", ">", (0,)), ("under5", "<", (0,)), ("under20", "<", (0,)), ("under55", "<", (0,))]
+COIN = [(f, op, v) for f, op, vals in BREAKS + [
+    ("ret1", "<", (-10, -5)), ("ret1", ">", (5, 10)), ("ret5", "<", (-20, -10)), ("ret5", ">", (10, 20)), ("ret20", "<", (-30, -15)), ("ret20", ">", (20, 50)),
+    ("close_in_range", "<", (10,)), ("close_in_range", ">", (90,)), ("vol20", "<", (2, 3)), ("vol20", ">", (5,)), ("rvol", ">", (1.5, 2.5)), ("rvol", "<", (0.6,)),
+    ("range", "<", (0.6,)), ("range", ">", (3,)), ("from_high", ">", (-5,)), ("from_high", "<", (-60,)), ("vs_ma50", "<", (-20, 0)), ("vs_ma50", ">", (0, 30)),
+    ("vs_ma200", "<", (0,)), ("vs_ma200", ">", (0,)), ("down_days", ">=", (3, 5)), ("up_days", ">=", (3, 5)), ("shock", "<", (-2,)), ("shock", ">", (2,)), ("squeeze", "<", (0.5,)),
+    ("rel5", "<", (-7,)), ("rel5", ">", (7,)), ("rel20", "<", (-15,)), ("rel20", ">", (15,)), ("funding", ">", (0.05, 0.1)), ("funding", "<", (0,))] for v in vals]
 MOOD = [None, ("btc.vs_ma200", ">", 0), ("btc.vs_ma200", "<", 0), ("btc.vs_ma50", ">", 0), ("btc.vs_ma50", "<", 0), ("btc.ret1", "<", -3), ("btc.ret1", ">", 3),
-        ("btc.ret20", ">", 10), ("btc.ret20", "<", -10), ("btc.vol20", "<", 2), ("btc.vol20", ">", 4), ("breadth", "<", 20), ("breadth", ">", 80), ("dow", "in", (6, 7)), ("dow", "=", 1)]
-FUND = [(f, op, v) for f, op, vals in [
+        ("btc.ret20", ">", 10), ("btc.ret20", "<", -10), ("btc.vol20", "<", 2), ("btc.vol20", ">", 4), ("dow", "in", (6, 7)), ("dow", "=", 1)]
+FUND = [(f, op, v) for f, op, vals in BREAKS + [
+    ("range", "<", (0.6,)), ("range", ">", (3,)), ("close_in_range", "<", (5,)), ("vs_ma50", "<", (0,)), ("vs_ma50", ">", (0,)), ("rel5", "<", (-4,)), ("rel5", ">", (4,)),
     ("shock", "<", (-2, -3)), ("shock", ">", (2, 3)), ("ret5", "<", (-4,)), ("ret5", ">", (4,)), ("ret20", "<", (-8, 0)), ("ret20", ">", (0, 8)), ("ret60", "<", (0,)), ("ret60", ">", (0,)),
     ("ret250", "<", (0, -15)), ("ret250", ">", (0, 15)), ("vs_ma200", "<", (0,)), ("vs_ma200", ">", (0,)), ("from_high", ">", (-1,)), ("from_high", "<", (-25,)), ("from_low", "<", (2,)),
     ("close_in_range", "<", (15,)), ("close_in_range", ">", (85,)), ("down_days", ">=", (3, 5)), ("up_days", ">=", (3, 5)), ("squeeze", "<", (0.5,)), ("rvol", ">", (2,)),
     ("crowd", ">", (80, 95)), ("crowd", "<", (20, 5)), ("vix.ret5", ">", (20,)), ("vix.ret5", "<", (-15,)), ("spy.ret5", "<", (-3,)), ("spy.ret5", ">", (3,)), ("spy.vs_ma200", "<", (0,)),
-    ("uup.ret20", ">", (2,)), ("uup.ret20", "<", (-2,)), ("tlt.ret20", ">", (4,)), ("tlt.ret20", "<", (-4,)), ("gld.ret20", ">", (4,)), ("uso.ret20", ">", (10,)), ("uso.ret20", "<", (-10,)),
+    ("uup.ret20", ">", (2,)), ("uup.ret20", "<", (-2,)), ("tlt.ret20", ">", (4,)), ("tlt.ret20", "<", (-4,)), ("gld.ret20", ">", (4,)), ("uso.ret20", ">", (10,)), ("uso.ret20", "<", (-10,)), ("slv.ret5", ">", (6,)), ("slv.ret5", "<", (-6,)), ("gdx.ret5", ">", (6,)), ("gdx.ret5", "<", (-6,)),
+    ("smh.ret5", ">", (5,)), ("smh.ret5", "<", (-5,)), ("hyg.ret20", "<", (-2,)), ("vix.vs_ma50", ">", (20,)), ("gvz.vs_ma50", ">", (20,)), ("ovx.vs_ma50", ">", (20,)),
     ("dow", "=", (1, 2, 3, 4, 5)), ("days_to_month_end", "<=", (3,)), ("day_of_month", "<=", (3,))] for v in vals]
+
+WEATHER = [None, ("vs_ma200", ">", 0), ("vs_ma200", "<", 0), ("spy.vs_ma200", ">", 0), ("spy.vs_ma200", "<", 0), ("vix.vs_ma50", ">", 0), ("vix.vs_ma50", "<", 0), ("tlt.vs_ma50", ">", 0), ("tlt.vs_ma50", "<", 0)]
 
 
 class Cells(sweep.Cells):
@@ -344,11 +335,12 @@ def machine(market):
     def grid():
         H = range(len(HOLDS))
         if market == "coins":
-            out = [(None, h, (c,) + ((m,) if m else ())) for h in H for c in COIN for m in MOOD]
-            out += [(None, h, (a, b)) for h in H for a, b in itertools.combinations(COIN, 2) if a[0] != b[0]]
-            out += [(f, h, (c,)) for f in ("BTC", "ETH") for h in H for c in COIN if not c[0].startswith("rel")]
+            out = [(None, h, (c,) + ((m,) if m else ())) for h in H for c in COIN for m in MOOD if not (m and m[0] == c[0])]
+            out += [(None, h, (a, b)) for h in H for a, b in itertools.combinations(COIN, 2) if a[0] != b[0] and a in COIN[:len(BREAKS)]]
+            out += [(f, h, (c,)) for f in COINS for h in H for c in COIN if f != "BTC" or not c[0].startswith("rel")]
         else:
-            out = [(f, h, (c,)) for f in TRADED for h in H for c in FUND if not c[0].startswith(f.lower() + ".")]
+            out = [(f, h, (c,) + ((w,) if w else ())) for f in TRADED for h in H for c in FUND for w in WEATHER
+                   if not c[0].startswith(f.lower() + ".") and not (w and w[0] == c[0])]
         return [out[i] for i in np.random.default_rng(17).permutation(len(out))]
 
     def spec_of(item, side):
@@ -357,7 +349,7 @@ def machine(market):
         if fund:
             return dict(s, universe=dict(symbols=[fund]))
         return dict(s, rank=[signals[0][0], "high" if signals[0][1][0] == ">" else "low"])
-    return sweep.Machine("coins-2" if market == "coins" else "futures-1", grid, Cells, spec_of, " on coins" if market == "coins" else " on currencies, commodities and bonds")
+    return sweep.Machine("coins-3" if market == "coins" else "futures-2", grid, Cells, spec_of, " on Bitcoin, Ether and Solana" if market == "coins" else " on gold, silver, oil and the Nasdaq 100")
 
 
 # ---- checks before every shift ----
@@ -367,10 +359,10 @@ def healthy(lab):
     late = (now - p.dates[-1]).days
     n = int(lab.eligible(L.MIN_DVOL)[-1].sum())
     if lab.name == "coins":
-        ok = late <= 2 and n >= 8 and len(p.syms) > 500 and {"BTC", "ETH"} <= set(p.syms)
+        ok = late <= 2 and n == len(COINS) and list(p.syms) == sorted(COINS)
         jump = np.nanmax(np.abs(p.o[1:] / p.c[:-1] - 1)[-900:, p.ix["BTC"]])
         ok &= bool(jump < 0.01)                      # a market that never closes opens where it closed
-        return ok, f"{len(p.syms)} coins, {n} liquid now, prices to {p.dates[-1].date()}"
+        return ok, f"{n} of {len(COINS)} coins, prices to {p.dates[-1].date()}"
     ok = late <= 5 and n == len(TRADED) and np.isfinite(lab.feat("crowd")[-900:, p.ix["GLD"]]).mean() > 0.6
     return bool(ok), f"{n} of {len(TRADED)} funds, prices to {p.dates[-1].date()}"
 
@@ -415,9 +407,7 @@ def selftest():
             continue
         raise AssertionError("a wrong idea was accepted")
     assert split_relaunches([1, 2, 3, 20, 21], [80, 1, 0.0001, 9, 8]) == [3], "Luna: the crash must stay, the new coin must be apart"
-    known = {"BTC", "J", "BTCUP"}
-    assert is_coin("SYRUP", known) and not is_coin("BTCUP", known) and not is_coin("USDC", known), "coin list"
-    return "Cappucino's bench gives the right answer on 10 hand-worked cases"
+    return "Cappucino's bench gives the right answer on 9 hand-worked cases"
 
 
 if __name__ == "__main__":

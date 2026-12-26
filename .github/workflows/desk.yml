@@ -54,7 +54,7 @@ jobs:
         with:
           path: deskdata
           key: desk-prices-${{ github.run_id }}
-  cappucino:                      # crypto, currencies, commodities, bonds: his own prices, never Alpaca
+  cappucino:                      # three coins, gold, silver, oil, Nasdaq 100: his own prices, never Alpaca
     if: ${{ !(inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
