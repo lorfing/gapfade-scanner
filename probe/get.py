@@ -2,7 +2,7 @@ import sys, time, pickle; sys.path.insert(0, "desk")
 import requests
 import prices as P, world as W
 out = {}
-for s in ("QQQ", "GLD", "SLV", "USO", "SPY", "TLT", "UUP", "SMH"):
+for s in ("QQQ", "GLD", "SLV", "USO"):
     try:
         out[s, "5m"] = [(b["t"], b["o"], b["h"], b["l"], b["c"], b["v"], b["vw"]) for _, bs in P.bars([s], "5Min", "2016-01-01", adjustment="split") for b in bs]
         print("ok", flush=True)
