@@ -24,14 +24,14 @@ def certainty(spec, df, tries):
     r = sharpe.weaker(df[old | new], n)
     after = 0.0 if r is None else sharpe.deflated(r, tries)
     a["deflated"] = round(after, 1)
-    length = f"{max(5, n)} trading days" if n > 5 else "week"
+    length = f"periods of {n} trading days" if n > 5 else "weeks"
     show = lambda x: "Under 0.1" if x < 0.1 else "Over 99.9" if x > 99.9 else f"{x:.1f}"
     if c["psr"] is None:
         text = "Too short a record since 2024 to say anything."
     else:
         text = f"{show(c['psr'])}% sure the edge since 2024 is real, 95% is needed. Sharpe ratio {c['sharpe']:.2f} a year."
         if a["need"]:
-            text += f" At its usual quality a new record needs about {a['need_trades']:,} trades, or {a['need']} blocks of one {length}, to reach 95%."
+            text += f" At its usual quality a new record needs about {a['need_trades']:,} trades, or {a['need']} {length}, to reach 95%."
     rows = [dict(check_key="psr", title="Sure enough in the years it had not seen? (PSR)", result="pass" if (c["psr"] or 0) >= 95 else "warn", fatal=False,
                  detail=text, numbers=c, sort=50),
             dict(check_key="deflated", title="Still sure after all our tries? (deflated Sharpe)", result="pass" if after >= 95 else "warn", fatal=False,
