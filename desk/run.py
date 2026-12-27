@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import requests
 
-import carlo, corto, filings, francesca, guards, intraday, premarket, prices, shorts, study, sweep, words
+import carlo, corto, filings, francesca, guards, intraday, premarket, prices, sharpe, shorts, study, sweep, words
 import lab as L
 from brain import Brain
 
@@ -109,7 +109,7 @@ def rescore(brain, lab, book, tries):
         if row.get("verdict") not in ("needs_work", "shortlisted"):
             continue
         last = brain.select("desk_tests", "id,metrics", [["strategy_id", "eq", sid]], order=["id", "desc"])[:1]
-        if not last or "psr" in last[0]["metrics"].get("all", {}):
+        if not last or last[0]["metrics"].get("all", {}).get("sure") == sharpe.VERSION:
             continue
         try:
             df = lab.test(row["spec"])[1]

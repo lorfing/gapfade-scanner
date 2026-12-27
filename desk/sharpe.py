@@ -8,13 +8,17 @@ the same trust: one with rare, violent losses needs a far longer record. So:
 
 One observation is a week (or the holding time, if longer) of the whole account, quiet weeks included, because trades of the same
 days win and lose together. The papers take the spread of Sharpe ratios over all tries; we keep no list of 600,000 of them, so the spread a
-worthless idea would show in a record of this length is used instead. Our tries also resemble each other, which makes `deflated` strict."""
+worthless idea would show in a record of this length is used instead. Our tries also resemble each other, which makes `deflated` strict.
+
+One change to the papers: their correction also makes us MORE sure of an idea with rare, big wins. In 20,000 simulated worthless records that passed
+up to 6% instead of 5%, and against many tries it blows up. So here the correction only ever takes certainty away (Dec 27)."""
 from math import exp, sqrt
 from statistics import NormalDist
 
 import numpy as np
 
 N, SURE, EULER = NormalDist(), 0.95, 0.5772156649
+VERSION = 2                 # a new number here makes `run.rescore` measure every idea again
 
 
 def weeks(df, hold, col="net"):
@@ -31,7 +35,7 @@ def shape(r):
         return None
     z = (r - r.mean()) / r.std()
     sr = r.mean() / r.std(ddof=1)
-    return sr, len(r), sqrt(max(1 - (z ** 3).mean() * sr + ((z ** 4).mean() - 1) / 4 * sr ** 2, 1e-6))
+    return sr, len(r), sqrt(max(1 - (z ** 3).mean() * sr + ((z ** 4).mean() - 1) / 4 * sr ** 2, 1.0))
 
 
 def best_of(tries):
@@ -83,10 +87,10 @@ def summary(df, hold):
     """What the bench keeps with every test."""
     r = weaker(df, hold) if len(df) else None
     if r is None:
-        return dict(sharpe=None, psr=None, record=0, need=None, need_trades=None, tries_ok=0)
+        return dict(sharpe=None, psr=None, record=0, need=None, need_trades=None, tries_ok=0, sure=VERSION)
     n, yrs = need(r), max((df.date.max() - df.date.min()).days / 365.25, 0.25)
     return dict(sharpe=round(float(shape(r)[0] * sqrt(len(r) / yrs)), 2), psr=round(psr(r), 1), record=len(r), need=n,
-                need_trades=None if n is None else int(np.ceil(n * len(df) / len(r))), tries_ok=tries_ok(r))
+                need_trades=None if n is None else int(np.ceil(n * len(df) / len(r))), tries_ok=tries_ok(r), sure=VERSION)
 
 
 def selftest():
@@ -103,6 +107,7 @@ def selftest():
     wild = (wild - wild.mean()) / wild.std(ddof=1) * calm.std(ddof=1) + calm.mean()
     assert abs(shape(calm)[0] - shape(wild)[0]) < 1e-9 and psr(wild) < psr(calm) and need(wild) > need(calm), "violent losses are not punished"
     assert abs(psr(np.resize(calm, need(calm))) - 95) < 1.5, "the length of record it needs is wrong"
+    assert shape(2 * wild.mean() - wild)[2] == 1 < shape(wild)[2], "rare big wins make us more sure"
     # the luckiest of 1,000 worthless ideas, checked against chance itself
     rng = np.random.default_rng(3)
     assert abs(rng.normal(size=(4000, 1000)).max(1).mean() - best_of(1000)) < 0.05, "the best lucky idea is wrong"
