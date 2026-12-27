@@ -46,6 +46,14 @@ the daily round can work out why it wins and when it loses. The plan is in `desk
 the narrower idea whose 5-minute prices are fetched). Set `done` to false to run it once more. What is learned this way is a lead, not
 proof: a new rule built on it is a new idea and has to pass the usual test.
 
+## How sure is it? (PSR)
+The same number of trades does not deserve the same trust: rare, violent losses need a longer record. `sharpe.py` measures that the way
+quants do (Bailey and Lopez de Prado), on the weekly gains of the whole account, against zero and against the market, and keeps the weaker of the two:
+- `psr`: the chance in % that the edge is real given the length, lopsidedness and extremes of the record. 95 is the bar, asked of the check years.
+- `need` / `need_trades`: how long a new record must be to reach 95 at this quality. This is how long an idea stays on paper before it is judged.
+- `deflated` / `tries_ok`: the same chance as the best of all our tries, and how many tries it would survive. It is stricter than the truth, because
+  many tries resemble each other. It costs no points in Carlo's score, the luck bar already asks that question.
+
 ## Path of an idea
 `idea` → Gianno tests → Francesca attacks (one fatal failure = `killed`) → Carlo asks questions → final exam →
 `shortlisted`, `needs_work` or `killed`. Study years 2016-2023, check years 2024 to June 2026, final exam July 2026 on.
