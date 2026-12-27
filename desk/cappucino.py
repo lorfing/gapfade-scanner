@@ -104,6 +104,7 @@ def main():
             done += R.step(brain, "world testing", lambda: R.work_through(*args), problems) or 0
             R.step(brain, "world patterns", lambda: R.patterns(brain, lab, mine, tries, charts.machine() if name == "charts" else W.machine(name), f"sweep_{name}", "tries_world", "cappucino", SWEEP), problems)
             done += R.step(brain, "world testing", lambda: R.work_through(*args), problems) or 0
+            R.step(brain, "world rescore", lambda: R.rescore(brain, lab, mine, tries), problems)
         R.step(brain, "world paper", lambda: paper.follow(brain, labs), problems)
     finally:
         now = datetime.now(timezone.utc).isoformat()

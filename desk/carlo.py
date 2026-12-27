@@ -129,7 +129,7 @@ def critique(lab, row, spec, m, df, reviews, killed, opened=(), others=()):
     if twin:
         add("twin", "Have we killed this before?", "warn", f"Close relative of \"{twin[0]['name']}\", which was killed: {twin[0]['verdict_reason']}", 10)
     for r in reviews:                       # Francesca's non-fatal wounds count too
-        if r["result"] == "warn":
+        if r["result"] == "warn" and r["check_key"] != "deflated":      # the luck bar already asks that
             out.append(dict(check_key="f_" + r["check_key"], title=f"{r['title']}? (Francesca's doubt)", result="warn", fatal=False,
                             detail=r["detail"], numbers={"cost": 25 if r["check_key"] == "luck_bar" else 10}, sort=len(out)))
     score = max(100 - sum(r["numbers"]["cost"] for r in out), 0)

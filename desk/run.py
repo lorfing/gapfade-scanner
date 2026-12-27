@@ -103,6 +103,24 @@ def judge(brain, lab, book, row, tries, opened="final_opened"):
     return m
 
 
+def rescore(brain, lab, book, tries):
+    """Ideas judged before a new measure existed get its numbers too. Their verdict stays, and the final exam stays shut."""
+    for sid, row in book.items():
+        if row.get("verdict") not in ("needs_work", "shortlisted"):
+            continue
+        last = brain.select("desk_tests", "id,metrics", [["strategy_id", "eq", sid]], order=["id", "desc"])[:1]
+        if not last or "psr" in last[0]["metrics"].get("all", {}):
+            continue
+        try:
+            df = lab.test(row["spec"])[1]
+        except (AssertionError, KeyError, L.NotReady):          # its data is not loaded in this shift
+            continue
+        s, rows = francesca.certainty(row["spec"], df, tries["n"])
+        m = last[0]["metrics"]
+        brain.update("desk_tests", dict(metrics=dict(m, **{k: dict(m.get(k) or {}, **v) for k, v in s.items()})), [["id", "eq", last[0]["id"]]])
+        brain.upsert("desk_reviews", [dict(r, strategy_id=sid, agent="francesca") for r in rows], on_conflict="strategy_id,agent,check_key")
+
+
 def generation(book, row):
     n = 0
     while row and row.get("parent_id"):
@@ -277,6 +295,7 @@ def main():
             if "pre_gap" in lab._f:
                 step(brain, "study", lambda: study.run(brain, lab, progress), problems)
             done = step(brain, "testing", lambda: work_through(brain, lab, book, tries), problems) or 0
+            step(brain, "rescore", lambda: rescore(brain, lab, book, tries), problems)
             if "pre_gap" not in lab._f:
                 step(brain, "premarket", lambda: before_open(PREMARKET_MIN), problems)       # the first download, last because it takes an hour
         else:

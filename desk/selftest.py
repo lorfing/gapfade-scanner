@@ -181,12 +181,14 @@ def run():
         m = lab.test(dict(sweep.spec_of(it, "long"), max_per_day=200))[0]["study"]
         buy, _, n = sweep.Cells(lab, it[0], it[1]).strength(it[2])
         assert n == m["trades"] and abs(buy - max(m["tstat"], 0)) < 0.01, "the focus machine disagrees with the bench"
+    import sharpe
+    sharpe.selftest()
     within_day()
     official()
     before_open()
     shorted()
     assert FUNDS[0] == "SPY"
-    return "Bench gives the right answer on 18 hand-worked cases"
+    return "Bench gives the right answer on 19 hand-worked cases"
 
 
 if __name__ == "__main__":
