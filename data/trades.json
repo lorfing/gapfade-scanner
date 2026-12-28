@@ -430,6 +430,7 @@
   "entry_order": "4d1f42d5-5d7f-41d1-9bb1-523a74d29a1d",
   "placed": "2026-12-28T07:30-05:00",
   "status": "pending",
-  "last_seen": 14.6179
+  "last_seen": 13.92,
+  "unfilled_reason": "gap faded before a fill (now $13.92, prior close $13.74)"
  }
 ]
