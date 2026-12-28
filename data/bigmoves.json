@@ -294,6 +294,18 @@
    "change": -2.1,
    "from_high": -3.74,
    "status": "ok"
+  },
+  "later": {
+   "status": "ok",
+   "day": "2026-12-28",
+   "first_close": 3.41,
+   "open": 3.4,
+   "close": 3.39,
+   "first_close_change": -10.03,
+   "open_change": -10.29,
+   "change": -10.55,
+   "high": 3.854,
+   "against": 1.7
   }
  },
  {
@@ -378,7 +390,19 @@
     "2026-12-28T03:47:20.241555200+00:00",
     11257
    ]
-  ]
+  ],
+  "later": {
+   "status": "ok",
+   "day": "2026-12-28",
+   "first_close": 10.78,
+   "open": 10.77,
+   "close": 10.74,
+   "first_close_change": 0.78,
+   "open_change": 0.68,
+   "change": 0.4,
+   "high": 10.881,
+   "against": 1.72
+  }
  },
  {
   "ticker": "WYFI",
@@ -405,6 +429,18 @@
    "change": -3.31,
    "from_high": -4.05,
    "status": "ok"
+  },
+  "later": {
+   "status": "ok",
+   "day": "2026-12-28",
+   "first_close": 8.14,
+   "open": 7.98,
+   "close": 7.73,
+   "first_close_change": 11.17,
+   "open_change": 8.99,
+   "change": 5.57,
+   "high": 8.332,
+   "against": 13.8
   }
  },
  {
