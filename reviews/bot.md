@@ -1,6 +1,6 @@
 # Gianno (paper bot)
 
-8 trades, 4 won (50%), total $-361 before costs. 13 alerts not traded (no fill or skipped).
+8 trades, 4 won (50%), total $-361 before costs. 14 alerts not traded (no fill or skipped).
 
 Bot vs Alfredo's recap: same outcome on 6 of 8 trades. ⚠️ marks a trade where they disagree (usually the safety stop, a missed fill, or the entry 0.5% under the alert price).
 
@@ -26,4 +26,5 @@ Bot vs Alfredo's recap: same outcome on 6 of 8 trades. ⚠️ marks a trade wher
 | 2026-12-24 | MP | 5.1% | C | +0.2% | – | skipped: no new shorts before the long weekend | – | – |
 | 2026-12-28 | HOG | 5.4% | D | +5.9% | – | no fill: no buyer at $30.67 or better within 30 min (last price $30.82) | – | – |
 | 2026-12-28 | TALO | 6.4% | D | +5.4% | – | no fill: gap faded before a fill (now $13.92, prior close $13.74) | – | – |
+| 2026-12-28 | AGI | 8.1% | D | ? | – | no fill: no buyer at $29.55 or better within 30 min (last price $29.70) | – | – |
 | 2026-12-28 | GS | 5.0% | C | ? | – | no fill: gap faded before a fill (now $817.50, prior close $817.37) | – | – |
