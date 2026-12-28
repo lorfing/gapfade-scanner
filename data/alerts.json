@@ -8880,7 +8880,21 @@
     44.23,
     146058
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "no new shorts before the long weekend"
+  },
+  "result": {
+   "trade_day": "2026-12-28",
+   "open": 42.85,
+   "open_yahoo": 43.0,
+   "p1030": 42.19,
+   "high_before_open": 44.15,
+   "short_open_pct": 0.16,
+   "short_p1030_pct": 1.7
+  },
+  "open_done": true
  },
  {
   "ticker": "HOG",
@@ -8912,7 +8926,21 @@
   "recent_dollars": 10017,
   "recent_last": 30.8241,
   "thin": true,
-  "news_grade": "D"
+  "news_grade": "D",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $30.67 or better within 30 min (last price $30.82)"
+  },
+  "result": {
+   "trade_day": "2026-12-28",
+   "open": 29,
+   "open_yahoo": 29.0,
+   "p1030": 29.84,
+   "high_before_open": 30.82,
+   "short_open_pct": 5.91,
+   "short_p1030_pct": 3.18
+  },
+  "open_done": true
  },
  {
   "ticker": "TALO",
@@ -8939,6 +8967,20 @@
   "recent_dollars": 25142,
   "recent_last": 14.6179,
   "thin": true,
-  "news_grade": "D"
+  "news_grade": "D",
+  "gianno": {
+   "status": "not traded",
+   "reason": "gap faded before a fill (now $13.92, prior close $13.74)"
+  },
+  "result": {
+   "trade_day": "2026-12-28",
+   "open": 13.83,
+   "open_yahoo": 13.83,
+   "p1030": 13.85,
+   "high_before_open": 14.62,
+   "short_open_pct": 5.4,
+   "short_p1030_pct": 5.27
+  },
+  "open_done": true
  }
 ]
