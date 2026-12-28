@@ -488,7 +488,7 @@
   "alpaca_price_at_alert": null,
   "entry_order": "e83aa237-0098-4022-b9fa-8403b43d85bf",
   "placed": "2026-12-28T18:00-05:00",
-  "status": "pending",
+  "status": "unfilled",
   "last_seen": 817.5,
   "unfilled_reason": "gap faded before a fill (now $817.50, prior close $817.37)"
  }
