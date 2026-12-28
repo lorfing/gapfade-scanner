@@ -8891,10 +8891,14 @@
    "open_yahoo": 43.0,
    "p1030": 42.19,
    "high_before_open": 44.15,
+   "close": 42.1,
+   "day_high": 43.73,
    "short_open_pct": 0.16,
-   "short_p1030_pct": 1.7
+   "short_p1030_pct": 1.7,
+   "short_close_pct": 1.91
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "HOG",
@@ -8937,10 +8941,14 @@
    "open_yahoo": 29.0,
    "p1030": 29.84,
    "high_before_open": 30.82,
+   "close": 30.15,
+   "day_high": 30.33,
    "short_open_pct": 5.91,
-   "short_p1030_pct": 3.18
+   "short_p1030_pct": 3.18,
+   "short_close_pct": 2.17
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "TALO",
