@@ -8913,5 +8913,32 @@
   "recent_last": 30.8241,
   "thin": true,
   "news_grade": "D"
+ },
+ {
+  "ticker": "TALO",
+  "base_close": 13.74,
+  "price": 14.62,
+  "gap_pct": 6.4,
+  "rise_pct": 5.7,
+  "sess_high": 14.62,
+  "cap_b": 2.3,
+  "volume": 1720,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-28T07:30-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "avg_volume": 2453191,
+  "volume_feed": "SIP",
+  "runup_pct": 2.7,
+  "recent_trades": 1,
+  "recent_dollars": 25142,
+  "recent_last": 14.6179,
+  "thin": true,
+  "news_grade": "D"
  }
 ]
