@@ -1,19 +1,19 @@
 # Big moves: from the alert to the open
 
-Updated 2026-12-24 13:30 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day. Sharp fall = the open is 5% or more below the highest price after the alert. The high is only known afterwards, so that fall is not a profit anyone could have made.
+Updated 2026-12-28 10:00 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day. Sharp fall = the open is 5% or more below the highest price after the alert. The high is only known afterwards, so that fall is not a profit anyone could have made.
 
 ## Live alerts
 
 | Group | Counted | Fell by the open | Average change | Middle result | Biggest fall | Biggest rise | Sharp fall from the high |
 |---|---|---|---|---|---|---|---|
 | Up 15-20% | 4 | 3 (75%) | -1.27% | -1.66% | -3.1% | +1.4% | 1 |
-| Up 20%+ | 1 | 0 (0%) | +1.47% | +1.47% | +1.5% | +1.5% | 0 |
-| All up | 5 | 3 (60%) | -0.72% | -1.21% | -3.1% | +1.5% | 1 |
+| Up 20%+ | 2 | 0 (0%) | +1.94% | +1.94% | +1.5% | +2.4% | 0 |
+| All up | 6 | 3 (50%) | -0.20% | +0.08% | -3.1% | +2.4% | 1 |
 | Down 15-20% | 1 | 1 (100%) | -3.31% | -3.31% | -3.3% | -3.3% | 0 |
 | Down 20%+ | 0 | | | | | | |
 | All down | 1 | 1 (100%) | -3.31% | -3.31% | -3.3% | -3.3% | 0 |
 
-7 alerts followed, 1 not counted (too few real trades, or no opening price).
+8 alerts followed, 1 not counted (too few real trades, or no opening price).
 
 One trading day later, at the official close:
 
@@ -26,6 +26,7 @@ One trading day later, at the official close:
 
 | Day | Stock | Move at alert | Sent (NY) | Close before | Price after alert | High | High at (NY) | Low | Open | Alert to open | High to open | Day later | Alert to day later | Highest since the alert | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-28 | CRML | +20.1% | 12-27 20:15 night | 2.94 | 3.34 | 3.50 | 12-27 22:31 | 3.21 | 3.42 | +2.4% | -2.3% |  |  |  |  |
 | 2026-12-24 | WYFI | -18.4% | 12-24 09:00 pre | 9.17 | 7.32 | 7.38 | 12-24 09:07 | 7.08 | 7.08 | -3.3% | -4.0% |  |  |  |  |
 | 2026-12-24 | XIFR | +93.7% | 12-24 07:45 pre | 5.51 | 10.70 | 10.88 | 12-24 09:12 | 10.63 | 10.86 | +1.5% | -0.2% |  |  |  |  |
 | 2026-12-24 | ATER | -17.2% | 12-24 04:15 pre | 3.36 |  |  |  |  | 3.31 |  |  |  |  |  | nobody traded, not counted |
