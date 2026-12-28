@@ -106,8 +106,14 @@ def library(brain, shelves=LIBRARY, key="library", rate=None, prefix=""):
     st = brain.state(key) or dict(next=0)
     k = st["next"]
     subject, page = shelves[k % len(shelves)], k // len(shelves) + 1
-    works = json.loads(fetch("https://api.openalex.org/works", {
-        "filter": f"title_and_abstract.search:{subject},type:article|preprint,cited_by_count:>10", "sort": "cited_by_count:desc", "per-page": 25, "page": page}))
+    words = subject.split()
+    while True:         # every word must be in the paper, so a long subject finds nothing: ask again with a word less
+        works = json.loads(fetch("https://api.openalex.org/works", {
+            "filter": f"title_and_abstract.search:{' '.join(words)},type:article|preprint,cited_by_count:>10", "sort": "cited_by_count:desc", "per-page": 25, "page": page}))
+        if works["results"] or len(words) <= 2:
+            break
+        words.pop()
+    subject = " ".join(words)
     rows = []
     for w in works["results"]:
         title, link = _clean(w.get("display_name"), 240), w.get("doi") or w.get("id")
@@ -126,7 +132,13 @@ def library(brain, shelves=LIBRARY, key="library", rate=None, prefix=""):
 def fetch(url, params=None):
     """arXiv and OpenAlex turn busy callers away for a moment, so ask again before giving up."""
     for wait in (5, 20, 45, 0):
-        r = requests.get(url, params=params, timeout=40, headers={"User-Agent": "Mozilla/5.0 (compatible; feed reader)"})
+        try:
+            r = requests.get(url, params=params, timeout=40, headers={"User-Agent": "Mozilla/5.0 (compatible; feed reader)"})
+        except (requests.Timeout, requests.ConnectionError):
+            if not wait:
+                raise
+            time.sleep(wait)
+            continue
         if r.status_code not in (429, 503) or not wait:
             break
         time.sleep(wait)
