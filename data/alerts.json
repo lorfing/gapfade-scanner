@@ -8881,5 +8881,37 @@
     146058
    ]
   ]
+ },
+ {
+  "ticker": "HOG",
+  "base_close": 29.24,
+  "price": 30.82,
+  "gap_pct": 5.4,
+  "rise_pct": 0.0,
+  "sess_high": 30.82,
+  "cap_b": 3.0,
+  "volume": 325,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-28T04:30-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 123,
+   "mentions": 1,
+   "before": 1
+  },
+  "avg_volume": 3059472,
+  "volume_feed": "SIP",
+  "runup_pct": 0.2,
+  "recent_trades": 2,
+  "recent_dollars": 10017,
+  "recent_last": 30.8241,
+  "thin": true,
+  "news_grade": "D"
  }
 ]
