@@ -8994,5 +8994,32 @@
   },
   "open_done": true,
   "close_done": true
+ },
+ {
+  "ticker": "AVAH",
+  "base_close": 13.3,
+  "price": 14.0,
+  "gap_pct": 5.3,
+  "rise_pct": 5.3,
+  "sess_high": 14.3,
+  "cap_b": 2.9,
+  "volume": 431350,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T17:45-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 2,
+   "filed": []
+  },
+  "avg_volume": 2045686,
+  "volume_feed": "SIP",
+  "runup_pct": 0.8,
+  "recent_trades": 111,
+  "recent_dollars": 399809,
+  "recent_last": 13.8,
+  "thin": false,
+  "news_grade": "D"
  }
 ]
