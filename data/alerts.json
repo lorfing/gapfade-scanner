@@ -9021,5 +9021,69 @@
   "recent_last": 13.8,
   "thin": false,
   "news_grade": "D"
+ },
+ {
+  "ticker": "AGI",
+  "base_close": 27.48,
+  "price": 29.7,
+  "gap_pct": 8.1,
+  "rise_pct": 8.1,
+  "sess_high": 29.7,
+  "cap_b": 11.5,
+  "volume": 135302,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T18:00-05:00",
+  "headline": "",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 106,
+   "mentions": 2,
+   "before": 4
+  },
+  "avg_volume": 4076491,
+  "volume_feed": "SIP",
+  "runup_pct": -0.7,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "D"
+ },
+ {
+  "ticker": "GS",
+  "base_close": 817.37,
+  "price": 858.39,
+  "gap_pct": 5.0,
+  "rise_pct": 5.0,
+  "sess_high": 858.39,
+  "cap_b": 235.8,
+  "volume": 277764,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T18:00-05:00",
+  "headline": "The Goldman Sachs Group, Inc. Reduces Stake in TPG RE Finance Trust, Inc.",
+  "official": {
+   "shelf": false,
+   "sales1y": 2,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 156,
+   "mentions": 1,
+   "before": 0
+  },
+  "avg_volume": 2065694,
+  "volume_feed": "SIP",
+  "runup_pct": -0.7,
+  "recent_trades": 8,
+  "recent_dollars": 126729,
+  "recent_last": 817.6097,
+  "thin": true,
+  "news_grade": "C"
  }
 ]
