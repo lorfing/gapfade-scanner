@@ -9085,5 +9085,32 @@
   "recent_last": 817.6097,
   "thin": true,
   "news_grade": "C"
+ },
+ {
+  "ticker": "IONQ",
+  "base_close": 29.57,
+  "price": 31.3,
+  "gap_pct": 5.9,
+  "rise_pct": 6.0,
+  "sess_high": 31.44,
+  "cap_b": 13.7,
+  "volume": 2503064,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T18:15-05:00",
+  "headline": "Not IonQ. Not Rigetti. This Is the Quantum Stock I'd Buy for 2027 and Beyond.",
+  "official": {
+   "shelf": true,
+   "sales1y": 2,
+   "filed": []
+  },
+  "avg_volume": 31314237,
+  "volume_feed": "SIP",
+  "runup_pct": -19.5,
+  "recent_trades": 6236,
+  "recent_dollars": 19576055,
+  "recent_last": 30.42,
+  "thin": false,
+  "news_grade": "A"
  }
 ]

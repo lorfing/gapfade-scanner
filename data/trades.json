@@ -491,5 +491,24 @@
   "status": "unfilled",
   "last_seen": 817.5,
   "unfilled_reason": "gap faded before a fill (now $817.50, prior close $817.37)"
+ },
+ {
+  "ticker": "IONQ",
+  "qty": 160,
+  "entry_limit": 31.14,
+  "alert_price": 31.3,
+  "base_close": 29.57,
+  "gap_pct": 5.9,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "A",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-28T18:15-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "8f255ebe-b904-4cf5-8c51-f3eab2274d84",
+  "placed": "2026-12-28T18:15-05:00",
+  "status": "open",
+  "entry_price": 31.250188
  }
 ]
