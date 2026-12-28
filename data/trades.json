@@ -470,7 +470,8 @@
   "entry_order": "5baf0c87-cec0-4b8b-92e6-45be0c421933",
   "placed": "2026-12-28T18:00-05:00",
   "status": "pending",
-  "last_seen": 29.7046
+  "last_seen": 29.7046,
+  "unfilled_reason": "no buyer at $29.55 or better within 30 min (last price $29.70)"
  },
  {
   "ticker": "GS",
@@ -510,5 +511,24 @@
   "placed": "2026-12-28T18:15-05:00",
   "status": "open",
   "entry_price": 31.250188
+ },
+ {
+  "ticker": "ACM",
+  "qty": 57,
+  "entry_limit": 87.17,
+  "alert_price": 87.61,
+  "base_close": 80.49,
+  "gap_pct": 8.8,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "C",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-28T18:30-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "c0cd73bb-8dda-4498-b352-31027f9c5e52",
+  "placed": "2026-12-28T18:30-05:00",
+  "status": "pending",
+  "last_seen": 87.6131
  }
 ]

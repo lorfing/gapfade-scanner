@@ -9112,5 +9112,32 @@
   "recent_last": 30.42,
   "thin": false,
   "news_grade": "A"
+ },
+ {
+  "ticker": "ACM",
+  "base_close": 80.49,
+  "price": 87.61,
+  "gap_pct": 8.8,
+  "rise_pct": 8.9,
+  "sess_high": 87.61,
+  "cap_b": 10.4,
+  "volume": 163846,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T18:30-05:00",
+  "headline": "Can STRL Stock Rally 50% After A 64% Drop?",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "avg_volume": 1476359,
+  "volume_feed": "SIP",
+  "runup_pct": -2.4,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C"
  }
 ]
