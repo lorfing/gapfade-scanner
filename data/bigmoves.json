@@ -374,5 +374,25 @@
    "from_high": -4.05,
    "status": "ok"
   }
+ },
+ {
+  "ticker": "CRML",
+  "name": "Critical Metals Corp.",
+  "base": 2.94,
+  "price": 3.53,
+  "move": 20.1,
+  "cap": 571005760,
+  "session": "night",
+  "again": false,
+  "day": "2026-12-28",
+  "time": "2026-12-27T20:15-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "thin": true,
+  "sent": "2026-12-27T20:16:29-05:00"
  }
 ]
