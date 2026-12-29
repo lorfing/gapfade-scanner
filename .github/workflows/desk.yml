@@ -8,6 +8,7 @@ on:
     - cron: "10,40 20 * * 1-5"
     - cron: "50 23 * * *"       # backups for his trades in coins, which start at midnight UTC
     - cron: "10 0 * * *"
+    - cron: "40 21,22 * * 1-5"  # and for funds, at 18:00 New York
   workflow_dispatch:
     inputs:
       play:
@@ -101,7 +102,7 @@ jobs:
       - run: pip install -q -r requirements.txt -r desk/requirements.txt
       - env:
           PYTHONUNBUFFERED: "1"
-          MODE: ${{ inputs.hold || ((github.event.schedule == '50 23 * * *' || github.event.schedule == '10 0 * * *') && 'coins') || 'close' }}
+          MODE: ${{ inputs.hold || ((github.event.schedule == '50 23 * * *' || github.event.schedule == '10 0 * * *') && 'coins') || (github.event.schedule == '40 21,22 * * 1-5' && 'funds') || 'close' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
