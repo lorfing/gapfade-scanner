@@ -20,6 +20,7 @@ Plan agreed with yann (Dec 21 2026, see thread):
            Such shorts lost on average in both checks; if the filing list does not answer, he trades as before.
   the bell - buy-backs go out first, are followed until they fill, and a late or missing one is reported at
            once. A separate job (bell.yml) checks Alpaca at 9:31 and buys back if the loop did not.
+STOPPED (yann, Dec 29): no new shorts from Alfredo's alerts any more. Everything below only finishes what is still open.
 Trades are logged in data/trades.json.
 His second strategy, in at the open and out at the close (yann, Dec 25), runs apart from this file: see desk/play.py.
 """
@@ -34,7 +35,8 @@ SIZE = 5000
 TP = None                   # no take profit: hold to the open like Alfredo's recap (was 3%)
 SL = 0.08                   # safety stop; never triggered on Alfredo's 194 recapped alerts
 LIMIT_UNDER = 0.005         # entry limit 0.5% under the alert price, to get filled
-STOP_NEW_AFTER = None       # yann, Dec 23: keep going on paper (was: stop after Thu Dec 24 premarket). A time here stops new shorts
+STOPPED = "2026-12-29T17:43-05:00"   # yann, Dec 29: no new shorts on Alfredo's alerts, they lost money at real prices. Shorts still
+                            # open are followed and bought back as before. None = trade them again
 CROWDED = 20                # this many stocks jumping = crowded morning, no new shorts
 BITCOIN = set("MSTR HOOD COIN CRCL MARA RIOT CLSK IREN CIFR HUT WULF CORZ BITF BTBT BTDR BMNR SBET GLXY".split())
                             # they move with bitcoin, so two of them are nearly the same bet (yann, Dec 23): one at a time
@@ -165,9 +167,13 @@ def crowd(now):
     return c["n"] if (c["session"] == "pre" and at.date() == now.date()) or now - at < pd.Timedelta(minutes=20) else 0
 
 
+def stopped(at):
+    return bool(STOPPED) and pd.Timestamp(at) >= pd.Timestamp(STOPPED)
+
+
 def on_alerts(new, session, now):
     """Called by the scanner with the alerts it just sent."""
-    if not ENABLED:
+    if not ENABLED or stopped(now):
         return
     m = now.hour * 60 + now.minute
     trades = load()
@@ -195,9 +201,6 @@ def on_alerts(new, session, now):
             continue
         if session == "pre" and m >= LAST_ENTRY:
             skip(h, "alert after 15:20 Rome, too close to the open")
-            continue
-        if STOP_NEW_AFTER and now >= pd.Timestamp(STOP_NEW_AFTER):
-            skip(h, "paper test week is over (no new shorts)")
             continue
         if pd.Timestamp(NO_NEW[0]) <= now < pd.Timestamp(NO_NEW[1]):
             skip(h, "no new shorts before the long weekend")
@@ -349,7 +352,8 @@ def bellwatch():
         r = api("GET", "/v2/positions")
         if r is None:
             raise RuntimeError("positions not readable")
-        other = day_shorts(now())
+        r = [p for p in r if p["side"] == "short"]
+        other = (day_shorts(now()) | longer(r, now())) - {t["ticker"] for t in open_trades(load())} if r else set()
         return {p["symbol"]: abs(int(float(p["qty"]))) for p in r if p["side"] == "short" and p["symbol"] not in other}
 
     def tried(fn):
@@ -425,6 +429,11 @@ def manage(now):
                 t["status"] = "unfilled"
                 t.setdefault("unfilled_reason", "order " + o.get("status", "ended"))
                 msgs.append(f"⚪ {sym} NOT shorted: {t['unfilled_reason']}")
+                changed = True
+                continue
+            elif stopped(now):               # an order nobody took yet is a new short too
+                t["unfilled_reason"] = "these shorts are stopped"
+                cancel_wait(t["entry_order"])
                 changed = True
                 continue
             elif t["session"] != "post" and (many := crowd(now)):
@@ -612,6 +621,18 @@ def day_shorts(now):
     return {x["symbol"] for x in o if (x.get("client_order_id") or "").startswith("play-in-")}
 
 
+def longer(positions, now):
+    """Positions of the trades held for days (desk/hold.py). They have their own exit and are never touched at the bell."""
+    mine = {p["symbol"] for p in positions if p.get("asset_class") == "crypto"}       # nothing else here buys coins
+    for s in {p["symbol"] for p in positions} - mine:
+        o = api("GET", "/v2/orders", params=dict(status="all", symbols=s, limit=500, after=(now - pd.Timedelta(days=60)).tz_convert("UTC").isoformat()))
+        if o is None:
+            raise RuntimeError("orders not readable")          # better no answer than buying back the wrong position
+        if any((x.get("client_order_id") or "").startswith("hold-in-") for x in o):
+            mine.add(s)
+    return mine
+
+
 def reconcile(trades, now):
     """Make Gianno's log agree with Alpaca's real positions; warn about anything that doesn't."""
     r = requests.get(f"{TRADING}/v2/positions", headers=_hdr(), timeout=20)
@@ -635,9 +656,11 @@ def reconcile(trades, now):
             print(f"reconcile {t['ticker']}: log {t['qty']} @ {t['entry_price']} -> Alpaca {qty} @ {avg}")
             t.update(qty=qty, entry_price=avg)
             changed = True
-    other = day_shorts(now) if set(pos) - tracked else set()
+    rest = [p for s, p in pos.items() if s not in tracked]
+    held = longer(rest, now) if rest else set()
+    other = day_shorts(now) if any(p["symbol"] not in held for p in rest) else set()
     for sym, p in pos.items():
-        if sym in other and p["side"] == "short" and sym not in tracked:
+        if sym not in tracked and (sym in held or sym in other and p["side"] == "short"):
             continue
         if sym not in tracked:
             _flag_once(sym + "untracked", f"Alpaca holds {p['side']} {abs(float(p['qty'])):g} {sym}, "
