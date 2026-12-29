@@ -647,7 +647,7 @@
   "alpaca_price_at_alert": null,
   "entry_order": "387ebec7-ae37-40c5-af5f-efc33ddfe963",
   "placed": "2026-12-29T17:15-05:00",
-  "status": "pending",
+  "status": "unfilled",
   "last_seen": 110.2566,
   "unfilled_reason": "no buyer at $109.71 or better within 30 min (last price $110.26)"
  },
