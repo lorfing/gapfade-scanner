@@ -9052,7 +9052,25 @@
     13.99,
     143
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "traded",
+   "entry": 13.95,
+   "exit": 13.92,
+   "exit_reason": "open",
+   "pnl": 10.74,
+   "pnl_pct": 0.22
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 14,
+   "open_yahoo": 13.98,
+   "p1030": 13.4,
+   "high_before_open": 14.29,
+   "short_open_pct": 0.0,
+   "short_p1030_pct": 4.29
+  },
+  "open_done": true
  },
  {
   "ticker": "AGI",
@@ -9084,7 +9102,21 @@
   "recent_dollars": 0,
   "recent_last": null,
   "thin": true,
-  "news_grade": "D"
+  "news_grade": "D",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $29.55 or better within 30 min (last price $29.70)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 27.49,
+   "open_yahoo": 27.49,
+   "p1030": 27.33,
+   "high_before_open": 29.7,
+   "short_open_pct": 7.44,
+   "short_p1030_pct": 7.98
+  },
+  "open_done": true
  },
  {
   "ticker": "GS",
@@ -9116,7 +9148,21 @@
   "recent_dollars": 126729,
   "recent_last": 817.6097,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "not traded",
+   "reason": "gap faded before a fill (now $817.50, prior close $817.37)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 817.5,
+   "open_yahoo": 817.5,
+   "p1030": 817.05,
+   "high_before_open": 858.39,
+   "short_open_pct": 4.76,
+   "short_p1030_pct": 4.82
+  },
+  "open_done": true
  },
  {
   "ticker": "IONQ",
@@ -9310,7 +9356,25 @@
     31.54,
     181164
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "traded",
+   "entry": 31.250188,
+   "exit": 33.07,
+   "exit_reason": "open",
+   "pnl": -291.17,
+   "pnl_pct": -5.82
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 31.99,
+   "open_yahoo": 31.97,
+   "p1030": 33.72,
+   "high_before_open": 32.3,
+   "short_open_pct": -2.2,
+   "short_p1030_pct": -7.73
+  },
+  "open_done": true
  },
  {
   "ticker": "ACM",
@@ -9337,7 +9401,21 @@
   "recent_dollars": 0,
   "recent_last": null,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $87.17 or better within 30 min (last price $87.61)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 80.2,
+   "open_yahoo": 80.2,
+   "p1030": 80.58,
+   "high_before_open": 87.61,
+   "short_open_pct": 8.46,
+   "short_p1030_pct": 8.02
+  },
+  "open_done": true
  },
  {
   "ticker": "AGLT",
@@ -9409,7 +9487,21 @@
     16.99,
     10796
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "not shortable on Alpaca"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 16.3,
+   "open_yahoo": 16.33,
+   "p1030": 15.53,
+   "high_before_open": 17.31,
+   "short_open_pct": 2.28,
+   "short_p1030_pct": 6.89
+  },
+  "open_done": true
  },
  {
   "ticker": "MRSH",
@@ -9431,7 +9523,21 @@
   "recent_dollars": 0,
   "recent_last": null,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $223.88 or better within 30 min (last price $225.00)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 214.76,
+   "open_yahoo": 214.76,
+   "p1030": 214.82,
+   "high_before_open": 225.0,
+   "short_open_pct": 4.55,
+   "short_p1030_pct": 4.52
+  },
+  "open_done": true
  },
  {
   "ticker": "DNLI",
@@ -9458,7 +9564,21 @@
   "recent_dollars": 6841,
   "recent_last": 23.78,
   "thin": true,
-  "news_grade": "D"
+  "news_grade": "D",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $23.66 or better within 30 min (last price $23.78)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 22.39,
+   "open_yahoo": 22.39,
+   "p1030": 22.29,
+   "high_before_open": 23.78,
+   "short_open_pct": 5.85,
+   "short_p1030_pct": 6.27
+  },
+  "open_done": true
  },
  {
   "ticker": "YOU",
@@ -9490,6 +9610,24 @@
   "recent_dollars": 1346846,
   "recent_last": 60.6,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "traded",
+   "entry": 60.8,
+   "exit": 61.24,
+   "exit_reason": "open",
+   "pnl": -35.64,
+   "pnl_pct": -0.72
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 61.84,
+   "open_yahoo": 62.3,
+   "p1030": 60.21,
+   "high_before_open": 62.05,
+   "short_open_pct": 0.26,
+   "short_p1030_pct": 2.89
+  },
+  "open_done": true
  }
 ]
