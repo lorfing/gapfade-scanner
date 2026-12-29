@@ -56,6 +56,7 @@ def measure(brain, plan):
                     if b and close:
                         d[name] = side * (close[0]["c"] / b[0]["vw"] - 1) * 100
                 d["weekend"] = (on - eve).days > 1
+            D.time.sleep(1.2)          # Alfredo uses the same account limit
             rows.append({k: round(v, 3) if isinstance(v, float) else v for k, v in d.items()})
         out[x["id"]] = dict(trade=sym, rows=rows)
         log("measured one idea")
