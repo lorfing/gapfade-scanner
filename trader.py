@@ -21,6 +21,7 @@ Plan agreed with yann (Dec 21 2026, see thread):
   the bell - buy-backs go out first, are followed until they fill, and a late or missing one is reported at
            once. A separate job (bell.yml) checks Alpaca at 9:31 and buys back if the loop did not.
 Trades are logged in data/trades.json.
+His second strategy, in at the open and out at the close (yann, Dec 25), runs apart from this file: see desk/play.py.
 """
 import json, math, os
 from pathlib import Path
@@ -328,7 +329,7 @@ def bell(now):
             return
         if m >= LATE:
             _flag_once("bell" + ",".join(sorted(left)), f"Not bought back yet, {m - 570} minutes after the bell: {', '.join(left)}. "
-                       "I keep trying. You can also close it in Alpaca.", now)
+                       "I keep trying. Don't buy it yourself while my order is waiting at Alpaca.", now)
             return
         time.sleep(10)
 
@@ -348,7 +349,8 @@ def bellwatch():
         r = api("GET", "/v2/positions")
         if r is None:
             raise RuntimeError("positions not readable")
-        return {p["symbol"]: abs(int(float(p["qty"]))) for p in r if p["side"] == "short"}
+        other = day_shorts(now())
+        return {p["symbol"]: abs(int(float(p["qty"]))) for p in r if p["side"] == "short" and p["symbol"] not in other}
 
     def tried(fn):
         for k in range(4):
@@ -374,7 +376,12 @@ def bellwatch():
     if left is None:
         _notify("⚠️ Gianno check\nAlpaca did not answer after the bell, so I can't confirm the buy-backs. Please look at Alpaca.")
     elif left:
-        _notify("⚠️ Gianno check\nStill short 3 minutes after the bell: " + ", ".join(left) + ". You can close it in Alpaca.")
+        # a second buy by hand on top of a waiting order would leave us holding the stock, so say which is which
+        buying = {o["symbol"] for o in tried(lambda: api("GET", "/v2/orders", params=dict(status="open", limit=500))) or [] if o["side"] == "buy"}
+        wait_for, none = [x for x in left if x in buying], [x for x in left if x not in buying]
+        _notify("⚠️ Gianno check\nStill short 3 minutes after the bell."
+                + (f"\n{', '.join(wait_for)}: the buy-back is at Alpaca and waits to be filled. Don't buy it a second time." if wait_for else "")
+                + (f"\n{', '.join(none)}: no buy-back order found. You can close it in Alpaca." if none else ""))
     print("bell watch:", "all bought back" if left == {} else left)
 
 
@@ -599,6 +606,12 @@ def _flag_once(key, text, now):
     _notify("⚠️ Gianno check\n" + text)
 
 
+def day_shorts(now):
+    """Stocks shorted at today's open by the day trades (desk/play.py). They are bought back at the close, not at the bell."""
+    o = api("GET", "/v2/orders", params=dict(status="all", side="sell", limit=500, after=now.normalize().tz_convert("UTC").isoformat())) or []
+    return {x["symbol"] for x in o if (x.get("client_order_id") or "").startswith("play-in-")}
+
+
 def reconcile(trades, now):
     """Make Gianno's log agree with Alpaca's real positions; warn about anything that doesn't."""
     r = requests.get(f"{TRADING}/v2/positions", headers=_hdr(), timeout=20)
@@ -622,7 +635,10 @@ def reconcile(trades, now):
             print(f"reconcile {t['ticker']}: log {t['qty']} @ {t['entry_price']} -> Alpaca {qty} @ {avg}")
             t.update(qty=qty, entry_price=avg)
             changed = True
+    other = day_shorts(now) if set(pos) - tracked else set()
     for sym, p in pos.items():
+        if sym in other and p["side"] == "short" and sym not in tracked:
+            continue
         if sym not in tracked:
             _flag_once(sym + "untracked", f"Alpaca holds {p['side']} {abs(float(p['qty'])):g} {sym}, "
                        "which Gianno did not open. Close it in Alpaca if it is not yours.", now)

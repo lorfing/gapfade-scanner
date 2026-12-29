@@ -6,6 +6,9 @@ import pandas as pd
 import filings as F
 import intraday as I
 import lab as L
+import premarket as M
+import shorts
+import study
 import sweep
 from prices import FIELDS, FUNDS, Panel
 
@@ -88,6 +91,43 @@ def official():
     assert d.t.tolist() == [1001] and d.s.tolist() == [6], "filings reach the trade on the wrong day"
 
 
+def before_open():
+    """The gap at 9:25 decides, the official opening price is paid, and a thin or missing price means unknown."""
+    p = fake(seed=9)
+    p.raw[:] = p.c / 2                         # a split later on: people saw half these prices
+    p.o[1001, 1:5] = p.c[1000, 1:5] * 1.10
+    lab, day = L.Lab(p), str(p.dates[1001].date())
+    st = M.Store.__new__(M.Store)
+    was = p.raw[1001] / p.c[1001]
+    st.days = {day: {"X1": [float(p.c[1000, 1] * 1.08 * was[1]), 90_000], "X2": [float(p.c[1000, 2] * 1.04 * was[2]), 90_000],
+                     "X3": [float(p.c[1000, 3] * 1.08 * was[3]), 900], "GONE": [5, 90_000]}}
+    assert M.wanted(lab)[1001].nonzero()[0].tolist() == [1, 2, 3, 4], "the wrong mornings are downloaded"
+    M.attach(lab, st)
+    assert abs(lab.feat("pre_gap")[1001, 1] - 8) < 0.01 and np.isfinite(lab.feat("pre_gap")).sum() == 2, "the gap before the open is wrong"
+    d = lab.trades(dict(side="short", entry="open", exit=dict(at="close", days=0), when=[["pre_gap", ">", 7]]))
+    assert d.t.tolist() == [1001] and d.s.tolist() == [1], "the gap before the open reaches the wrong trade"
+    assert abs(d.net[0] + d.cost[0] + (p.c[1001, 1] / p.o[1001, 1] - 1) * 100) < 0.01, "the opening price was not the one paid"
+    x = study.trades(lab, dict(side="short", entry="open", exit=dict(at="close", days=0), when=[["pre_gap", ">", 7]]), ["pre_gap", "ret5", "spy.ret1", "dow"]).iloc[0]
+    assert x.day == day and x.ticker == "X1" and abs(x.pre_gap - 8) < 0.01 and abs(x.open - p.o[1001, 1] / 2) < 0.01, "the study writes down the wrong trade"
+    assert abs(x.ret5 - (p.c[1000, 1] / p.c[995, 1] - 1) * 100) < 0.01 and abs(x["spy.ret1"] - (p.c[1000, 0] / p.c[999, 0] - 1) * 100) < 0.01, "the study peeks ahead"
+    assert abs(x.next1 - (p.c[1002, 1] / p.c[1001, 1] - 1) * 100) < 0.01, "the study mixes up the days after"
+
+
+def shorted():
+    """Short interest only counts once it was public, and a split makes the change unknown."""
+    head = b'"symbolCode"|"currentShortPositionQuantity"|"previousShortPositionQuantity"|"stockSplitFlag"|"averageDailyVolumeQuantity"\n'
+    t = shorts.read(head + b'"X1"|"300"|"200"|""|"100"\nX2|50|40|S|0\nNA|5|0||5\nX3|9')
+    assert t == {"X1": [300, 100, 200], "X2": [50, 0, 0], "NA": [5, 5, 0]}, "a short interest file is read wrong"
+    lab, st = L.Lab(fake(seed=11)), shorts.Store.__new__(shorts.Store)
+    st.files = {"2020-06-15": t}
+    shorts.attach(lab, st)
+    f, d = lab.feat("short_days")[:, lab.p.ix["X1"]], lab.p.dates
+    first, last = d[np.isfinite(f)][[0, -1]]
+    assert str(first.date()) == "2020-06-26" and str(last.date()) == "2020-07-30" and np.nanmax(f) == 3, "short interest was known too early or for too long"
+    assert np.nanmax(lab.feat("short_change")[:, lab.p.ix["X1"]]) == 50 and not np.isfinite(lab.feat("short_days")[:, lab.p.ix["X2"]]).any(), "the change in short interest is wrong"
+    assert [str(x.date()) for x in shorts.counts("2024-02-01", "2024-03-20")] == ["2024-02-15", "2024-02-29", "2024-03-15"], "a count date is missing"
+
+
 def run():
     p = fake()
     j, t = 5, 1500
@@ -131,10 +171,24 @@ def run():
     buy, short, n = sweep.Cells(lab, None, 1).strength(sig)
     m = lab.test(dict(sweep.spec_of((None, 1, sig), "long"), max_per_day=200))[0]["study"]
     assert n == m["trades"] and buy > 10 and abs(buy - m["tstat"]) < 0.01 and short == 0, "the pattern machine disagrees with the bench"
+    plan = dict(name="t", groups=[dict(holds=[1], core=[[["gap", "<", -0.1]], [["ret1", "<", 0], ["ret5", "<", 0]]], extra=[["spy.gap", "<", 0], ["ret1", ">", -1]], most=2)])
+    items = sweep.focus(plan).grid()
+    assert sweep.spec_of((None, 7, items[0][2]), "long")["exit"]["days"] == 59 and sweep.Cells(lab, None, 7).n == 59, "the long holds are mixed up"
+    assert len(items) == 6, "the focus machine builds the wrong patterns"       # 2 + 2 with the market + 1 + 1 (never one signal twice)
+    items += sweep.focus(dict(name="t", groups=[dict(holds=[2], funds=["SPY"], core=[[["ret1", "<", 0]]], extra=[["spy.gap", "<", 0]], most=1)])).grid()
+    assert len(items) == 8 and items[-1][0] == "SPY", "the focus machine forgets the funds"
+    for it in items:
+        m = lab.test(dict(sweep.spec_of(it, "long"), max_per_day=200))[0]["study"]
+        buy, _, n = sweep.Cells(lab, it[0], it[1]).strength(it[2])
+        assert n == m["trades"] and abs(buy - max(m["tstat"], 0)) < 0.01, "the focus machine disagrees with the bench"
+    import sharpe
+    sharpe.selftest()
     within_day()
     official()
+    before_open()
+    shorted()
     assert FUNDS[0] == "SPY"
-    return "Bench gives the right answer on 14 hand-worked cases"
+    return "Bench gives the right answer on 19 hand-worked cases"
 
 
 if __name__ == "__main__":

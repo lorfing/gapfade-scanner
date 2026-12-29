@@ -24,7 +24,8 @@ MIN_DVOL = 20e6                            # dollars traded on a typical (median
 MIN_PRICE = 5.0                            # the real price that day, before later splits
 OPS = {"<": np.less, "<=": np.less_equal, ">": np.greater, ">=": np.greater_equal, "=": np.equal}
 FILED = {"filing", "results", "deal", "sale", "shelf", "sales1y", "since_results", "peer_gap", "star_gap"}    # filings.py fills these in
-NOW = {"gap"} | FILED                      # known this morning, before the open. Everything else is yesterday's
+NOW = {"gap", "pre_gap"} | FILED                      # known this morning, before the open. Everything else is yesterday's
+SHORT = {"short_days", "short_change"}                 # shorts.py fills these in, as public at the close
 WARM = 252                                 # days needed before the first signal
 
 
@@ -44,6 +45,13 @@ class NotReady(Exception):
 
 
 class Lab:
+    """The stock market. Cappucino's markets (world.py) change what is below and the few methods that differ."""
+    what, tide, tide_name = "stocks", "spy", "the S&P 500"        # what is traded, and the market everything moves with
+    calm = 1                                                      # % a day: below this that market is calm
+    leads = {f.lower() for f in FUNDS}                            # names a signal may look at: tlt.ret5
+    extra = frozenset()                                           # signals only this market has
+    dips = False                                                  # can an order wait below the market?
+
     def __init__(self, panel):
         self.p, self._f = panel, {}
         d = panel.dates
@@ -61,6 +69,10 @@ class Lab:
         if name not in self._f:
             if name in FILED:
                 raise NotReady("company filings are still being downloaded")
+            if name == "pre_gap":                    # premarket.py fills this in
+                raise NotReady("prices before the open are still being downloaded")
+            if name in SHORT:
+                raise NotReady("short interest is not here yet")
             with np.errstate(all="ignore"):
                 self._f[name] = self._calc(name).astype("float32")
         return self._f[name]
@@ -103,7 +115,7 @@ class Lab:
             return _roll(self.feat("ret1"), 5, "std") / self.feat("vol20")
         if name in ("rel5", "rel20"):                # move compared with the S&P 500
             r = self.feat("ret" + name[3:])
-            return r - r[:, [p.ix["SPY"]]]
+            return r - r[:, [p.ix[self.tide.upper()]]]
         if name == "max20":
             return _roll(self.feat("ret1"), 20, "max")
         if name in ("down_days", "up_days"):
@@ -136,8 +148,8 @@ class Lab:
     def _signal(self, spec):
         """days x stocks: enter that day? Entry at the open only sees yesterday's close (plus the gap itself)."""
         T, N = self.p.c.shape
-        lag = 1 if spec["entry"] == "open" else 0
-        lag += spec.get("delay", 0)
+        lag = 1 if spec["entry"] in ("open", "dip") else 0
+        lag += 0 if spec["entry"] == "dip" else spec.get("delay", 0)          # an order waiting for a fall: late means a late fill (world.py)
         uni = spec.get("universe") or {}
         if uni.get("symbols"):
             miss = [s for s in uni["symbols"] if s not in self.p.ix]
@@ -178,7 +190,7 @@ class Lab:
             return (np.where(np.isfinite(x), x, held) / a - 1) * 100
 
     def trades(self, spec, final=False):
-        validate(spec)
+        validate(spec, self)
         if spec.get("clock"):
             if self.day is None:
                 raise NotReady("prices within the day are still being downloaded")
@@ -211,12 +223,11 @@ class Lab:
         raw = mv[D, S].astype("float64")
         uni = "list" if (spec.get("universe") or {}).get("symbols") else "stocks"
         df = pd.DataFrame(dict(t=D, s=S, date=dates[D], gross=side * raw))
-        df["cost"] = FUND_COST
-        if uni == "stocks":
-            df["cost"] = self.cost(D, S) if len(D) else 0.0
+        df["fee"] = self.paid(spec, D, S)
+        df["cost"] = df.fee + self.interest(spec, D, S)
         df["net"] = df.gross - df.cost
         # share of the money in each trade: room is kept for a full day of positions, every day they overlap
-        df["w"] = 1.0 if uni == "list" else 1 / (cap * max(n, 1))
+        df["w"] = self.share(spec, cap, n)
         df["bench"] = side * self.bench(spec, mv, uni)[D] if len(D) else 0.0
         df["edge"] = df.net - df.bench
         return df
@@ -224,6 +235,17 @@ class Lab:
     def cost(self, days, stocks):
         a, b, top = STOCK_COST
         return np.minimum(a + b * np.nan_to_num(self.feat("vol20")[np.maximum(days - 1, 0), stocks], nan=8.0), top)
+
+    def paid(self, spec, days, stocks):
+        """Trading costs in % per round trip."""
+        return FUND_COST if (spec.get("universe") or {}).get("symbols") else self.cost(days, stocks)
+
+    def interest(self, spec, days, stocks):
+        """What the broker charges for holding overnight, in % of the trade. Not counted for stocks."""
+        return 0.0
+
+    def share(self, spec, cap, n):
+        return 1.0 if (spec.get("universe") or {}).get("symbols") else 1 / (cap * max(n, 1))
 
     def bench(self, spec, mv, uni):
         """What the same hours paid without the signal. Stocks: the average liquid stock that day.
@@ -315,13 +337,13 @@ def curve(df, hold, points=160):
     return [dict(d=str(d.date()), v=round(float(v), 2)) for d, v in c.items()]
 
 
-FEATURES = {"momentum", "gap", "intraday", "close_in_range", "vol20", "rvol", "dvol20", "from_high", "from_low",
+FEATURES = {"momentum", "gap", "pre_gap", "intraday", "close_in_range", "vol20", "rvol", "dvol20", "from_high", "from_low",
             "vs_ma50", "vs_ma200", "overnight20", "intraday20", "down_days", "up_days",
-            "shock", "range", "squeeze", "rel5", "rel20", "max20"} | {f"ret{n}" for n in (1, 2, 3, 5, 10, 20, 60, 120, 250)} | FILED
+            "shock", "range", "squeeze", "rel5", "rel20", "max20"} | {f"ret{n}" for n in (1, 2, 3, 5, 10, 20, 60, 120, 250)} | FILED | SHORT
 CALENDAR = {"dow", "month", "day_of_month", "days_to_month_end"}
 
 
-def validate(s):
+def validate(s, lab=Lab):
     """Specs also come from the AI rounds, so anything unknown is refused with a clear message."""
     assert s.get("side") in ("long", "short"), "side must be long or short"
     inside = set()
@@ -331,7 +353,9 @@ def validate(s):
         intraday.validate(s)
         inside = intraday.FEATURES
     else:
-        assert s.get("entry") in ("open", "close"), "entry must be open or close"
+        assert s.get("entry") in ("open", "close") or s.get("entry") == "dip" and lab.dips, "entry must be open or close"
+        assert (s["entry"] == "dip") == ("dip" in s), "entry dip needs dip, how deep the fall must be, and only that entry has it"
+        assert s["entry"] != "dip" or isinstance(s["dip"], (int, float)) and 0.5 <= s["dip"] <= 5 and s["side"] == "long", "a dip is bought, 0.5 to 5 normal days deep"
         e = s.get("exit") or {}
         assert e.get("at") in ("open", "close") and isinstance(e.get("days"), int) and 0 <= e["days"] <= 120, "bad exit"
         assert not (e["days"] == 0 and (s["entry"] == "close" or e["at"] == "open")), "exit must be after entry"
@@ -340,16 +364,16 @@ def validate(s):
         assert len(c) == 3, f"condition needs 3 parts: {c}"
         name, op, val = c
         fund, _, base = name.rpartition(".")
-        assert not fund or fund.upper() in FUNDS, f"unknown fund {fund}"
-        assert name in CALENDAR or name == "breadth" or base in FEATURES or base in inside, f"unknown feature {name}"
+        assert not fund or fund in lab.leads, f"unknown fund {fund}"
+        assert name in CALENDAR or name == "breadth" or base in FEATURES or base in inside or base in lab.extra, f"unknown feature {name}"
         assert op in ("<", "<=", ">", ">=", "=") or (op == "in" and name in CALENDAR and isinstance(val, list)), f"bad test {op}"
         assert op == "in" or isinstance(val, (int, float)), f"value must be a number: {c}"
     r = s.get("rank")
-    assert r is None or (r[0] in FEATURES and r[1] in ("high", "low")), "bad rank"
+    assert r is None or (r[0] in FEATURES | lab.extra and r[1] in ("high", "low")), "bad rank"
     assert isinstance(s.get("max_per_day", 20), int) and 1 <= s.get("max_per_day", 20) <= 200, "bad max_per_day"
 
 
 def spec_hash(s):
-    keep = {k: s[k] for k in ("side", "entry", "clock", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
+    keep = {k: s[k] for k in ("market", "side", "entry", "dip", "clock", "chart", "setting", "exit", "when", "universe", "rank", "max_per_day") if s.get(k)}
     keep["when"] = sorted(keep.get("when", []), key=str)
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]

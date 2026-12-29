@@ -1,6 +1,6 @@
 """Corto reads (papers, quant blogs, trading firms), looks for oddities in the prices themselves,
 and finds days and stocks that resemble each other. What he finds becomes ideas for Gianno."""
-import hashlib, html, re, time
+import hashlib, html, json, re, time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
@@ -50,6 +50,12 @@ DULL = {"crypto": -15, "bitcoin": -15, "option pricing": -15, "insurance": -20, 
         "webinar": -30, "course": -15, "discount": -25, "certificate": -15, "inflation": -6, "mortgage": -15, "podcast": -10}
 
 
+ELSEWHERE = re.compile(r"china|chinese|india|japan|tokyo|australia|korea|taiwan|malaysia|singapore|hong kong|philippine|indonesia|thai|vietnam|pakistan|saudi|"
+                       r"egypt|turk|poland|polish|europe|german|french|italian|spanish|brazil|africa|nigeria|emerging|frontier market|international market|"
+                       r"countries|depositor?ary receipt|corporate bond|currenc(y|ies) |carry trade|foreign exchange|forex|\bfx\b", re.I)
+RATING = 2          # a new number here rates everything still unread once more
+
+
 def _clean(s, n):
     s = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(s or "")))).strip()
     return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + "…"
@@ -66,7 +72,10 @@ def _when(s):
 
 
 def score(title, text):
+    """0-100: is there something in it for US stocks held a day to a few weeks?"""
     t, body = title.lower(), text.lower()
+    if ELSEWHERE.search(t + " "):           # a market we do not trade: only worth it when nothing else is left
+        return min(15, score(ELSEWHERE.sub(" ", t), text) // 2)
     s = sum(w * (2 if k in t else 1) for k, w in WORTH.items() if k in t or k in body)
     return int(max(0, min(100, s + sum(w * (2 if k in t else 1) for k, w in DULL.items() if k in t or k in body))))
 
@@ -101,38 +110,64 @@ def parse(name, kind, xml):
     return out
 
 
-def library(brain):
+def library(brain, shelves=LIBRARY, key="library", rate=None, prefix=""):
     """The back catalogue: decades of published papers (OpenAlex), one subject per shift."""
-    st = brain.state("library") or dict(next=0)
+    st = brain.state(key) or dict(next=0)
     k = st["next"]
-    subject, page = LIBRARY[k % len(LIBRARY)], k // len(LIBRARY) + 1
-    r = requests.get("https://api.openalex.org/works", timeout=40, params={
-        "filter": f"title_and_abstract.search:{subject},type:article|preprint,cited_by_count:>10", "sort": "cited_by_count:desc", "per-page": 25, "page": page})
-    r.raise_for_status()
+    subject, page = shelves[k % len(shelves)], k // len(shelves) + 1
+    words = subject.split()
+    while True:         # every word must be in the paper, so a long subject finds nothing: ask again with a word less
+        works = json.loads(fetch("https://api.openalex.org/works", {
+            "filter": f"title_and_abstract.search:{' '.join(words)},type:article|preprint,cited_by_count:>10", "sort": "cited_by_count:desc", "per-page": 25, "page": page}))
+        if works["results"] or len(words) <= 2:
+            break
+        words.pop()
+    subject = " ".join(words)
     rows = []
-    for w in r.json()["results"]:
+    for w in works["results"]:
         title, link = _clean(w.get("display_name"), 240), w.get("doi") or w.get("id")
         spots = sorted((i, word) for word, at in (w.get("abstract_inverted_index") or {}).items() for i in at)
         body = _clean(" ".join(word for _, word in spots), 900)
         if not title or not body:
             continue
-        pts = score(title, body)
+        pts = (rate or score)(title, body)
         where = ((w.get("primary_location") or {}).get("source") or {}).get("display_name") or "OpenAlex"
-        rows.append(dict(id="paper-" + hashlib.sha256(link.encode()).hexdigest()[:14], kind="paper", source=where[:80], title=title, url=link, summary=body,
+        rows.append(dict(id=prefix + "paper-" + hashlib.sha256(link.encode()).hexdigest()[:14], kind="paper", source=where[:80], title=title, url=link, summary=body,
                          score=pts, status="new" if pts >= 30 else "ignored", published_at=w.get("publication_date")))
-    brain.state("library", dict(next=k + 1, subject=subject, page=page, found=len(rows)))
+    brain.state(key, dict(next=k + 1, subject=subject, page=page, found=len(rows)))
     return rows, f"ok, {len(rows)} papers on {subject}"
 
 
-def fetch(url):
-    """arXiv turns busy callers away for a moment, so ask again before giving up."""
+def fetch(url, params=None):
+    """arXiv and OpenAlex turn busy callers away for a moment, so ask again before giving up."""
     for wait in (5, 20, 45, 0):
-        r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0 (compatible; feed reader)"})
+        try:
+            r = requests.get(url, params=params, timeout=40, headers={"User-Agent": "Mozilla/5.0 (compatible; feed reader)"})
+        except (requests.Timeout, requests.ConnectionError):
+            if not wait:
+                raise
+            time.sleep(wait)
+            continue
         if r.status_code not in (429, 503) or not wait:
             break
         time.sleep(wait)
     r.raise_for_status()
     return r.content
+
+
+def rerate(brain):
+    """The unread pile keeps the points it once got, so after a change to the rating it is rated again."""
+    if (brain.state("rating") or {}).get("n") == RATING:
+        return 0
+    import cappucino
+    rows = brain.select("desk_research", where=[["status", "eq", "new"]])
+    for x in rows:
+        if x["kind"] in ("paper", "article"):
+            x["score"] = (cappucino.rate if x["id"].startswith("cap-") else score)(x["title"], x["summary"] or "")
+            x["status"] = "new" if x["score"] >= 30 else "ignored"
+    brain.upsert("desk_research", rows)
+    brain.state("rating", dict(n=RATING, rated=len(rows), left=sum(x["status"] == "new" for x in rows)))
+    return len(rows)
 
 
 def read(brain):
@@ -146,11 +181,13 @@ def read(brain):
             rows.update({x["id"]: x for x in got if x["id"] not in known})
         except Exception as e:
             health[name] = f"failed: {type(e).__name__} {str(e)[:80]}"
-    try:
-        got, health["Library"] = library(brain)
-        rows.update({x["id"]: x for x in got if x["id"] not in known})
-    except Exception as e:
-        health["Library"] = f"failed: {type(e).__name__} {str(e)[:80]}"
+    shelves = (brain.state("focus") or {}).get("shelves")          # subjects the floor is digging into now
+    for name, args in [("Library", ())] + ([("Focus library", (shelves, "library_focus"))] if shelves else []):
+        try:
+            got, health[name] = library(brain, *args)
+            rows.update({x["id"]: x for x in got if x["id"] not in known})
+        except Exception as e:
+            health[name] = f"failed: {type(e).__name__} {str(e)[:80]}"
     brain.upsert("desk_research", list(rows.values()), ignore=True)
     return list(rows.values()), health
 

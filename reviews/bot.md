@@ -1,6 +1,6 @@
 # Gianno (paper bot)
 
-8 trades, 4 won (50%), total $-361 before costs. 8 alerts not traded (no fill or skipped).
+8 trades, 4 won (50%), total $-361 before costs. 15 alerts not traded (no fill or skipped).
 
 Bot vs Alfredo's recap: same outcome on 6 of 8 trades. ⚠️ marks a trade where they disagree (usually the safety stop, a missed fill, or the entry 0.5% under the alert price).
 
@@ -20,5 +20,12 @@ Bot vs Alfredo's recap: same outcome on 6 of 8 trades. ⚠️ marks a trade wher
 | 2026-12-22 | GEV | 3.1% | C | +3.6% | – | no fill: gap faded before a fill (now $802.65, prior close $799.67) | – | – |
 | 2026-12-23 | MP | 5.2% | C | +0.2% | +0.1% | at the open | 42.93 → 42.90 | +4 |
 | 2026-12-23 | WH | 5.9% | D | +4.9% | – | no fill: no buyer at $79.59 or better within 30 min (last price $79.99) | – | – |
-| 2026-12-23 | C | 6.0% | A | ? | – | no fill: no buyer at $113.83 or better within 30 min (last price $114.17) | – | – |
-| 2026-12-23 | AMTM | 7.1% | B | ? | – | no fill: no buyer at $26.50 or better within 30 min (last price $26.63) | – | – |
+| 2026-12-23 | C | 6.0% | A | +5.3% | – | no fill: no buyer at $113.83 or better within 30 min (last price $114.17) | – | – |
+| 2026-12-23 | AMTM | 7.1% | B | +6.9% | – | no fill: no buyer at $26.50 or better within 30 min (last price $26.63) | – | – |
+| 2026-12-23 | HSAI | 6.5% | C | +1.3% | – | skipped: not shortable on Alpaca | – | – |
+| 2026-12-24 | MP | 5.1% | C | +0.2% | – | skipped: no new shorts before the long weekend | – | – |
+| 2026-12-28 | HOG | 5.4% | D | +5.9% | – | no fill: no buyer at $30.67 or better within 30 min (last price $30.82) | – | – |
+| 2026-12-28 | TALO | 6.4% | D | +5.4% | – | no fill: gap faded before a fill (now $13.92, prior close $13.74) | – | – |
+| 2026-12-28 | AGI | 8.1% | D | ? | – | no fill: no buyer at $29.55 or better within 30 min (last price $29.70) | – | – |
+| 2026-12-28 | GS | 5.0% | C | ? | – | no fill: gap faded before a fill (now $817.50, prior close $817.37) | – | – |
+| 2026-12-28 | ACM | 8.8% | C | ? | – | no fill: no buyer at $87.17 or better within 30 min (last price $87.61) | – | – |

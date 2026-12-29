@@ -8539,8 +8539,1094 @@
    "open_yahoo": 17.78,
    "p1030": 18.01,
    "high_before_open": 17.97,
+   "close": 17.79,
+   "day_high": 18.27,
    "short_open_pct": 1.28,
-   "short_p1030_pct": -0.61
+   "short_p1030_pct": -0.61,
+   "short_close_pct": 0.61
+  },
+  "open_done": true,
+  "close_done": true
+ },
+ {
+  "ticker": "MP",
+  "base_close": 41.56,
+  "price": 42.92,
+  "gap_pct": 3.3,
+  "rise_pct": 0.7,
+  "sess_high": 43.0,
+  "cap_b": 7.4,
+  "volume": 13310,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-24T16:30-05:00",
+  "headline": "MP Materials (MP): Buy, Hold, or Sell After the Recent Rally in Rare Earth Stocks?",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 62,
+   "mentions": 5,
+   "before": 5
+  },
+  "avg_volume": 8313816,
+  "volume_feed": "SIP",
+  "runup_pct": 23.1,
+  "recent_trades": 826,
+  "recent_dollars": 4355672,
+  "recent_last": 42.72,
+  "thin": false,
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-24 20:00",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 20:15",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 20:30",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 20:45",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 21:00",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 21:15",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 21:30",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 21:32",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 21:45",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 22:00",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 22:15",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 22:30",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 22:45",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 23:00",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 23:15",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 23:30",
+    37.86,
+    62313
+   ],
+   [
+    "12-24 23:45",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 00:00",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 00:15",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 00:30",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 00:45",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 01:00",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 01:15",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 01:30",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 01:45",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 02:00",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 02:15",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 02:30",
+    37.86,
+    62313
+   ],
+   [
+    "12-25 02:45",
+    37.86,
+    62313
+   ],
+   [
+    "12-27 20:30",
+    43.22,
+    15689
+   ],
+   [
+    "12-27 20:45",
+    43.15,
+    22092
+   ],
+   [
+    "12-27 21:00",
+    43.26,
+    25551
+   ],
+   [
+    "12-27 21:15",
+    43.27,
+    35929
+   ],
+   [
+    "12-27 21:30",
+    43.8,
+    45781
+   ],
+   [
+    "12-27 21:45",
+    44.01,
+    59511
+   ],
+   [
+    "12-27 22:00",
+    43.97,
+    68260
+   ],
+   [
+    "12-27 22:15",
+    43.88,
+    72178
+   ],
+   [
+    "12-27 22:30",
+    43.84,
+    79400
+   ],
+   [
+    "12-27 22:45",
+    43.6,
+    80333
+   ],
+   [
+    "12-27 23:00",
+    43.97,
+    81493
+   ],
+   [
+    "12-27 23:15",
+    44.0,
+    87486
+   ],
+   [
+    "12-27 23:30",
+    44.0,
+    87519
+   ],
+   [
+    "12-27 23:45",
+    43.84,
+    87759
+   ],
+   [
+    "12-28 00:00",
+    43.84,
+    87941
+   ],
+   [
+    "12-28 00:10",
+    44.12,
+    88494
+   ],
+   [
+    "12-28 00:15",
+    44.12,
+    88719
+   ],
+   [
+    "12-28 00:30",
+    44.25,
+    90488
+   ],
+   [
+    "12-28 00:45",
+    44.25,
+    91840
+   ],
+   [
+    "12-28 01:00",
+    44.5,
+    97909
+   ],
+   [
+    "12-28 01:15",
+    44.12,
+    98885
+   ],
+   [
+    "12-28 01:30",
+    43.9,
+    99289
+   ],
+   [
+    "12-28 01:45",
+    43.9,
+    100204
+   ],
+   [
+    "12-28 02:00",
+    43.9,
+    100284
+   ],
+   [
+    "12-28 02:15",
+    43.9,
+    100485
+   ],
+   [
+    "12-28 02:30",
+    44.2,
+    101364
+   ],
+   [
+    "12-28 02:45",
+    43.75,
+    139311
+   ],
+   [
+    "12-28 03:00",
+    43.55,
+    142033
+   ],
+   [
+    "12-28 03:15",
+    43.86,
+    145112
+   ],
+   [
+    "12-28 03:30",
+    44.07,
+    145554
+   ],
+   [
+    "12-28 03:45",
+    44.23,
+    146058
+   ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "no new shorts before the long weekend"
+  },
+  "result": {
+   "trade_day": "2026-12-28",
+   "open": 42.85,
+   "open_yahoo": 43.0,
+   "p1030": 42.19,
+   "high_before_open": 44.15,
+   "close": 42.1,
+   "day_high": 43.73,
+   "short_open_pct": 0.16,
+   "short_p1030_pct": 1.7,
+   "short_close_pct": 1.91
+  },
+  "open_done": true,
+  "close_done": true
+ },
+ {
+  "ticker": "HOG",
+  "base_close": 29.24,
+  "price": 30.82,
+  "gap_pct": 5.4,
+  "rise_pct": 0.0,
+  "sess_high": 30.82,
+  "cap_b": 3.0,
+  "volume": 325,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-28T04:30-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 123,
+   "mentions": 1,
+   "before": 1
+  },
+  "avg_volume": 3059472,
+  "volume_feed": "SIP",
+  "runup_pct": 0.2,
+  "recent_trades": 2,
+  "recent_dollars": 10017,
+  "recent_last": 30.8241,
+  "thin": true,
+  "news_grade": "D",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $30.67 or better within 30 min (last price $30.82)"
+  },
+  "result": {
+   "trade_day": "2026-12-28",
+   "open": 29,
+   "open_yahoo": 29.0,
+   "p1030": 29.84,
+   "high_before_open": 30.82,
+   "close": 30.15,
+   "day_high": 30.33,
+   "short_open_pct": 5.91,
+   "short_p1030_pct": 3.18,
+   "short_close_pct": 2.17
+  },
+  "open_done": true,
+  "close_done": true
+ },
+ {
+  "ticker": "TALO",
+  "base_close": 13.74,
+  "price": 14.62,
+  "gap_pct": 6.4,
+  "rise_pct": 5.7,
+  "sess_high": 14.62,
+  "cap_b": 2.3,
+  "volume": 1720,
+  "session": "pre",
+  "weekend": true,
+  "alert_time": "2026-12-28T07:30-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "avg_volume": 2453191,
+  "volume_feed": "SIP",
+  "runup_pct": 2.7,
+  "recent_trades": 1,
+  "recent_dollars": 25142,
+  "recent_last": 14.6179,
+  "thin": true,
+  "news_grade": "D",
+  "gianno": {
+   "status": "not traded",
+   "reason": "gap faded before a fill (now $13.92, prior close $13.74)"
+  },
+  "result": {
+   "trade_day": "2026-12-28",
+   "open": 13.83,
+   "open_yahoo": 13.83,
+   "p1030": 13.85,
+   "high_before_open": 14.62,
+   "close": 13.9,
+   "day_high": 13.98,
+   "short_open_pct": 5.4,
+   "short_p1030_pct": 5.27,
+   "short_close_pct": 4.92
+  },
+  "open_done": true,
+  "close_done": true
+ },
+ {
+  "ticker": "AVAH",
+  "base_close": 13.3,
+  "price": 14.0,
+  "gap_pct": 5.3,
+  "rise_pct": 5.3,
+  "sess_high": 14.3,
+  "cap_b": 2.9,
+  "volume": 431350,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T17:45-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 2,
+   "filed": []
+  },
+  "avg_volume": 2045686,
+  "volume_feed": "SIP",
+  "runup_pct": 0.8,
+  "recent_trades": 111,
+  "recent_dollars": 399809,
+  "recent_last": 13.8,
+  "thin": false,
+  "news_grade": "D",
+  "night_path": [
+   [
+    "12-28 21:30",
+    13.99,
+    143
+   ],
+   [
+    "12-28 21:32",
+    13.99,
+    143
+   ],
+   [
+    "12-28 21:45",
+    13.99,
+    143
+   ],
+   [
+    "12-28 22:00",
+    13.99,
+    143
+   ],
+   [
+    "12-28 22:15",
+    13.99,
+    143
+   ],
+   [
+    "12-28 22:30",
+    13.99,
+    143
+   ]
+  ],
+  "gianno": {
+   "status": "traded",
+   "entry": 13.95,
+   "exit": 13.92,
+   "exit_reason": "open",
+   "pnl": 10.74,
+   "pnl_pct": 0.22
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 14,
+   "open_yahoo": 13.98,
+   "p1030": 13.4,
+   "high_before_open": 14.29,
+   "short_open_pct": 0.0,
+   "short_p1030_pct": 4.29
+  },
+  "open_done": true
+ },
+ {
+  "ticker": "AGI",
+  "base_close": 27.48,
+  "price": 29.7,
+  "gap_pct": 8.1,
+  "rise_pct": 8.1,
+  "sess_high": 29.7,
+  "cap_b": 11.5,
+  "volume": 135302,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T18:00-05:00",
+  "headline": "",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 106,
+   "mentions": 2,
+   "before": 4
+  },
+  "avg_volume": 4076491,
+  "volume_feed": "SIP",
+  "runup_pct": -0.7,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "D",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $29.55 or better within 30 min (last price $29.70)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 27.49,
+   "open_yahoo": 27.49,
+   "p1030": 27.33,
+   "high_before_open": 29.7,
+   "short_open_pct": 7.44,
+   "short_p1030_pct": 7.98
+  },
+  "open_done": true
+ },
+ {
+  "ticker": "GS",
+  "base_close": 817.37,
+  "price": 858.39,
+  "gap_pct": 5.0,
+  "rise_pct": 5.0,
+  "sess_high": 858.39,
+  "cap_b": 235.8,
+  "volume": 277764,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T18:00-05:00",
+  "headline": "The Goldman Sachs Group, Inc. Reduces Stake in TPG RE Finance Trust, Inc.",
+  "official": {
+   "shelf": false,
+   "sales1y": 2,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 156,
+   "mentions": 1,
+   "before": 0
+  },
+  "avg_volume": 2065694,
+  "volume_feed": "SIP",
+  "runup_pct": -0.7,
+  "recent_trades": 8,
+  "recent_dollars": 126729,
+  "recent_last": 817.6097,
+  "thin": true,
+  "news_grade": "C",
+  "gianno": {
+   "status": "not traded",
+   "reason": "gap faded before a fill (now $817.50, prior close $817.37)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 817.5,
+   "open_yahoo": 817.5,
+   "p1030": 817.05,
+   "high_before_open": 858.39,
+   "short_open_pct": 4.76,
+   "short_p1030_pct": 4.82
+  },
+  "open_done": true
+ },
+ {
+  "ticker": "IONQ",
+  "base_close": 29.57,
+  "price": 31.3,
+  "gap_pct": 5.9,
+  "rise_pct": 6.0,
+  "sess_high": 31.44,
+  "cap_b": 13.7,
+  "volume": 2503064,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T18:15-05:00",
+  "headline": "Not IonQ. Not Rigetti. This Is the Quantum Stock I'd Buy for 2027 and Beyond.",
+  "official": {
+   "shelf": true,
+   "sales1y": 2,
+   "filed": []
+  },
+  "avg_volume": 31314237,
+  "volume_feed": "SIP",
+  "runup_pct": -19.5,
+  "recent_trades": 6236,
+  "recent_dollars": 19576055,
+  "recent_last": 30.42,
+  "thin": false,
+  "news_grade": "A",
+  "night_path": [
+   [
+    "12-28 20:15",
+    31.31,
+    174300
+   ],
+   [
+    "12-28 20:30",
+    31.33,
+    37229
+   ],
+   [
+    "12-28 20:45",
+    31.29,
+    70370
+   ],
+   [
+    "12-28 21:00",
+    31.29,
+    93273
+   ],
+   [
+    "12-28 21:15",
+    31.29,
+    116762
+   ],
+   [
+    "12-28 21:30",
+    31.28,
+    135263
+   ],
+   [
+    "12-28 21:32",
+    31.27,
+    136555
+   ],
+   [
+    "12-28 21:45",
+    31.29,
+    141137
+   ],
+   [
+    "12-28 22:00",
+    31.22,
+    143340
+   ],
+   [
+    "12-28 22:15",
+    31.26,
+    145621
+   ],
+   [
+    "12-28 22:30",
+    31.35,
+    147426
+   ],
+   [
+    "12-28 22:45",
+    31.39,
+    151358
+   ],
+   [
+    "12-28 23:00",
+    31.39,
+    153318
+   ],
+   [
+    "12-28 23:15",
+    31.33,
+    154485
+   ],
+   [
+    "12-28 23:30",
+    31.28,
+    155677
+   ],
+   [
+    "12-28 23:45",
+    31.4,
+    157105
+   ],
+   [
+    "12-29 00:00",
+    31.31,
+    159578
+   ],
+   [
+    "12-29 00:15",
+    31.32,
+    160455
+   ],
+   [
+    "12-29 00:30",
+    31.36,
+    163409
+   ],
+   [
+    "12-29 00:45",
+    31.38,
+    164617
+   ],
+   [
+    "12-29 01:00",
+    31.43,
+    166568
+   ],
+   [
+    "12-29 01:15",
+    31.4,
+    167692
+   ],
+   [
+    "12-29 01:30",
+    31.47,
+    168706
+   ],
+   [
+    "12-29 01:45",
+    31.45,
+    169646
+   ],
+   [
+    "12-29 02:00",
+    31.39,
+    170540
+   ],
+   [
+    "12-29 02:15",
+    31.43,
+    171391
+   ],
+   [
+    "12-29 02:30",
+    31.51,
+    173646
+   ],
+   [
+    "12-29 02:45",
+    31.47,
+    175389
+   ],
+   [
+    "12-29 02:50",
+    31.47,
+    175662
+   ],
+   [
+    "12-29 03:00",
+    31.41,
+    176455
+   ],
+   [
+    "12-29 03:15",
+    31.43,
+    178935
+   ],
+   [
+    "12-29 03:30",
+    31.58,
+    180269
+   ],
+   [
+    "12-29 03:45",
+    31.54,
+    181164
+   ]
+  ],
+  "gianno": {
+   "status": "traded",
+   "entry": 31.250188,
+   "exit": 33.07,
+   "exit_reason": "open",
+   "pnl": -291.17,
+   "pnl_pct": -5.82
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 31.99,
+   "open_yahoo": 31.97,
+   "p1030": 33.72,
+   "high_before_open": 32.3,
+   "short_open_pct": -2.2,
+   "short_p1030_pct": -7.73
+  },
+  "open_done": true
+ },
+ {
+  "ticker": "ACM",
+  "base_close": 80.49,
+  "price": 87.61,
+  "gap_pct": 8.8,
+  "rise_pct": 8.9,
+  "sess_high": 87.61,
+  "cap_b": 10.4,
+  "volume": 163846,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-28T18:30-05:00",
+  "headline": "Can STRL Stock Rally 50% After A 64% Drop?",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "avg_volume": 1476359,
+  "volume_feed": "SIP",
+  "runup_pct": -2.4,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $87.17 or better within 30 min (last price $87.61)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 80.2,
+   "open_yahoo": 80.2,
+   "p1030": 80.58,
+   "high_before_open": 87.61,
+   "short_open_pct": 8.46,
+   "short_p1030_pct": 8.02
+  },
+  "open_done": true
+ },
+ {
+  "ticker": "AGLT",
+  "base_close": 15.86,
+  "price": 16.68,
+  "gap_pct": 5.2,
+  "rise_pct": 0.0,
+  "sess_high": 16.68,
+  "cap_b": 3.8,
+  "volume": 7345,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-29T01:45-05:00",
+  "headline": "Agility Robotics (AGLT) Just Fell Double Digits. Here\u2019s What Happened",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "runup_pct": 17.6,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-29 02:00",
+    16.68,
+    7466
+   ],
+   [
+    "12-29 02:15",
+    16.65,
+    8078
+   ],
+   [
+    "12-29 02:30",
+    16.75,
+    8515
+   ],
+   [
+    "12-29 02:45",
+    16.9,
+    8649
+   ],
+   [
+    "12-29 02:50",
+    16.9,
+    8651
+   ],
+   [
+    "12-29 03:00",
+    16.9,
+    8651
+   ],
+   [
+    "12-29 03:15",
+    17.0,
+    9046
+   ],
+   [
+    "12-29 03:30",
+    17.0,
+    9078
+   ],
+   [
+    "12-29 03:45",
+    16.99,
+    10796
+   ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "not shortable on Alpaca"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 16.3,
+   "open_yahoo": 16.33,
+   "p1030": 15.53,
+   "high_before_open": 17.31,
+   "short_open_pct": 2.28,
+   "short_p1030_pct": 6.89
+  },
+  "open_done": true
+ },
+ {
+  "ticker": "MRSH",
+  "base_close": 214.74,
+  "price": 225.0,
+  "gap_pct": 4.8,
+  "rise_pct": 0.0,
+  "sess_high": 225.0,
+  "cap_b": 102.1,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-29T07:15-05:00",
+  "headline": "Ricardo Brockmann Departs Marsh McLennan to Join Grupo ilao Mexico",
+  "avg_volume": 2302384,
+  "volume_feed": "SIP",
+  "runup_pct": 3.5,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $223.88 or better within 30 min (last price $225.00)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 214.76,
+   "open_yahoo": 214.76,
+   "p1030": 214.82,
+   "high_before_open": 225.0,
+   "short_open_pct": 4.55,
+   "short_p1030_pct": 4.52
+  },
+  "open_done": true
+ },
+ {
+  "ticker": "DNLI",
+  "base_close": 22.43,
+  "price": 23.78,
+  "gap_pct": 6.0,
+  "rise_pct": 6.0,
+  "sess_high": 23.78,
+  "cap_b": 3.6,
+  "volume": 1673,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-29T07:30-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "avg_volume": 1668539,
+  "volume_feed": "SIP",
+  "runup_pct": 0.2,
+  "recent_trades": 2,
+  "recent_dollars": 6841,
+  "recent_last": 23.78,
+  "thin": true,
+  "news_grade": "D",
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $23.66 or better within 30 min (last price $23.78)"
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 22.39,
+   "open_yahoo": 22.39,
+   "p1030": 22.29,
+   "high_before_open": 23.78,
+   "short_open_pct": 5.85,
+   "short_p1030_pct": 6.27
+  },
+  "open_done": true
+ },
+ {
+  "ticker": "YOU",
+  "base_close": 58.12,
+  "price": 62.0,
+  "gap_pct": 6.7,
+  "rise_pct": 4.2,
+  "sess_high": 62.0,
+  "cap_b": 8.8,
+  "volume": 30325,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-29T08:45-05:00",
+  "headline": "What Next For Clear Secure Stock After The Jump?",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 108,
+   "mentions": 2,
+   "before": 7
+  },
+  "avg_volume": 1980231,
+  "volume_feed": "SIP",
+  "runup_pct": 5.9,
+  "recent_trades": 323,
+  "recent_dollars": 1346846,
+  "recent_last": 60.6,
+  "thin": false,
+  "news_grade": "C",
+  "gianno": {
+   "status": "traded",
+   "entry": 60.8,
+   "exit": 61.24,
+   "exit_reason": "open",
+   "pnl": -35.64,
+   "pnl_pct": -0.72
+  },
+  "result": {
+   "trade_day": "2026-12-29",
+   "open": 61.84,
+   "open_yahoo": 62.3,
+   "p1030": 60.21,
+   "high_before_open": 62.05,
+   "short_open_pct": 0.26,
+   "short_p1030_pct": 2.89
   },
   "open_done": true
  }

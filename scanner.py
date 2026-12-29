@@ -217,6 +217,8 @@ def log_night(now, night, movers, log):
             if a.get("open_done") or a.get("invalid") or a["ticker"] not in night:
                 continue
             last, ts, vol = night[a["ticker"]]
+            if now - ts.tz_convert(NY) > pd.Timedelta(minutes=90):
+                continue      # nobody trades, for instance on a night before a holiday
             a.setdefault("night_path", []).append([now.strftime("%m-%d %H:%M"), round(last, 2), int(vol)])
             changed = True
         if changed:
@@ -280,6 +282,32 @@ def session_closes(tickers, now):
     return out
 
 
+NEAR = 0.015          # how far the closing auction can sit from the last trades before it
+
+
+def on_official_close(hits, now, caps):
+    """Measure each hit from the official close. Yahoo's last 5 minutes stop just before the closing auction:
+    Dec 24, MP closed at 41.56 in the auction, not at 40.85, so its "+5.1%" was really +3.3%."""
+    at = last_close(now)
+    day, px = str(at.date()), {}
+    if hits and now - at >= pd.Timedelta(minutes=20):       # all-exchange prices arrive 15 minutes late
+        for i in range(0, len(hits), 100):
+            r = alpaca_get("/v2/stocks/bars", symbols=",".join(h["ticker"].replace("-", ".") for h in hits[i:i + 100]),
+                           timeframe="1Day", feed="sip", adjustment="raw", limit=1000, start=day,
+                           end=now.tz_convert("UTC").isoformat())
+            for t, bs in (r.get("bars") or {}).items():
+                px.update({t: b["c"] for b in bs if b["t"][:10] == day})
+    out = []
+    for h in hits:
+        close = px.get(h["ticker"].replace("-", "."))
+        if close and abs(close / h["base_close"] - 1) < 0.1:      # further apart is a split, not an auction
+            h.update(base_close=round(close, 2), gap_pct=round((h["price"] / close - 1) * 100, 1))
+        need = MIN_GAP_MEGA if caps.get(h["ticker"], 0) >= MEGA_CAP else MIN_GAP
+        if h["price"] / h["base_close"] - 1 >= need:
+            out.append(h)
+    return out
+
+
 def scan(session, now):
     caps = universe()
     log = load_log()
@@ -328,12 +356,14 @@ def scan(session, now):
             start = float(sess["Open"].iloc[0])
             gap, rise = last / base - 1, last / start - 1
             need = MIN_GAP_MEGA if caps.get(t, 0) >= MEGA_CAP else MIN_GAP
-            if gap >= need and rise >= MIN_RISE_SINCE_START:
+            if gap >= need - NEAR and rise >= MIN_RISE_SINCE_START:
                 hits.append(dict(ticker=t, base_close=round(base, 2), price=round(last, 2),
                                  gap_pct=round(gap * 100, 1), rise_pct=round(rise * 100, 1),
                                  sess_high=round(float(sess["High"].max()), 2),
                                  cap_b=round(caps.get(t, 0) / 1e9, 1),
                                  volume=int(sess["Volume"].fillna(0).sum())))
+    if session != "night":       # the night scan already starts from the official close
+        hits = on_official_close(hits, now, caps)
     # weekend: Friday after-hours, Sunday-night overnight, Monday pre-market
     weekend = ((session == "post" and now.weekday() == 4) or (session == "pre" and now.weekday() == 0)
                or (session == "night" and (now.weekday() == 6 or (now.weekday() == 0 and now.hour < 4))))
@@ -995,15 +1025,15 @@ def commit_log():
         print("push:", run("push", "-q").returncode)
 
 
-def start_bellwatch():
-    """Ask GitHub for the separate job that checks the buy-backs at 9:31 (bell.yml)."""
+def start_job(name, **inputs):
+    """Ask GitHub to start a separate job: bell.yml checks the buy-backs at 9:31, desk.yml with play trades the day shorts."""
     try:
-        r = requests.post(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/bell.yml/dispatches",
-                          headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"}, json=dict(ref="main"), timeout=20)
-        print("bell watch asked:", r.status_code)
+        r = requests.post(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/{name}/dispatches",
+                          headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"}, json=dict(ref="main", inputs=inputs), timeout=20)
+        print(name, "asked:", r.status_code)
         return r.ok
     except Exception as e:
-        print("bell watch:", repr(e))
+        print(name, repr(e))
         return False
 
 
@@ -1011,7 +1041,7 @@ def loop(max_minutes=320):
     """Scan every 15 minutes (paper bot checks every 5) for up to ~5h20m, then hand over (GitHub's job limit is 6h).
     Runs weekends too: GitHub's timer once failed to restart it on a Sunday night, so Monday was never scanned."""
     start = pd.Timestamp.now(tz=NY)
-    last_cycle, watch = None, False
+    last_cycle, watch, day_in, day_out = None, False, False, False
     while True:
         now = pd.Timestamp.now(tz=NY)
         if (now - start).total_seconds() > max_minutes * 60:
@@ -1022,7 +1052,14 @@ def loop(max_minutes=320):
             except Exception as e:
                 print("bot error:", repr(e))
         if not watch and now.weekday() < 5 and 9 * 60 <= now.hour * 60 + now.minute < 9 * 60 + 28:
-            watch = start_bellwatch()
+            watch = start_job("bell.yml")
+        ends_at = session_close_time(now.date()) if now.weekday() < 5 else None
+        if ends_at:
+            to_close = int(ends_at[:2]) * 60 + int(ends_at[3:5]) - now.hour * 60 - now.minute
+            if not day_in and 9 * 60 <= now.hour * 60 + now.minute < 9 * 60 + 24:
+                day_in = start_job("desk.yml", play="true")
+            if not day_out and 5 < to_close <= 40:
+                day_out = start_job("desk.yml", play="true")
         if last_cycle is None or now.floor("15min") != last_cycle:
             last_cycle = now.floor("15min")
             try:

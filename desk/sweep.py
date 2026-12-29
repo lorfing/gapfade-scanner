@@ -20,6 +20,8 @@ SEND = 6                # at most this many a shift
 
 HOLDS = [("close", dict(at="open", days=1)), ("open", dict(at="close", days=0)), ("close", dict(at="close", days=1)),
          ("open", dict(at="close", days=4)), ("open", dict(at="close", days=19))]
+# only for a focus plan, numbered on from HOLDS (5, 6, 7, 8): trades held for weeks. The first grid must not change
+LONGER = [("open", dict(at="close", days=9)), ("open", dict(at="close", days=39)), ("open", dict(at="close", days=59)), ("close", dict(at="close", days=9))]
 STOCK = [(f, op, v) for f, op, vals in [
     ("ret1", "<", (-10, -5, -3)), ("ret1", ">", (3, 5, 10)), ("ret5", "<", (-20, -10, -5)), ("ret5", ">", (5, 10, 20)),
     ("ret20", "<", (-30, -15)), ("ret20", ">", (15, 30, 60)), ("ret60", "<", (-30,)), ("ret60", ">", (30, 75)),
@@ -64,9 +66,11 @@ def grid():
 class Cells:
     """The stock days a pattern can choose from, laid out flat so one pattern takes a few hundredths of a second."""
 
+    holds = HOLDS + LONGER
+
     def __init__(self, lab, fund, hold):
         self.lab, p = lab, lab.p
-        self.entry, self.exit = HOLDS[hold]
+        self.entry, self.exit = self.holds[hold]
         self.n = self.exit["days"]
         uni = dict(symbols=[fund]) if fund else {}
         spec = dict(side="long", entry=self.entry, exit=self.exit, universe=uni)
@@ -80,7 +84,7 @@ class Cells:
         ok[max(int(np.searchsorted(p.dates, L.CHECK_FROM)) - self.n, 0):] = False     # nothing may end in the check years
         self.t, self.s = np.nonzero(ok & np.isfinite(mv))
         self.move = mv[self.t, self.s].astype("float64")
-        self.cost = L.FUND_COST if fund else lab.cost(self.t, self.s)
+        self.cost = lab.paid(spec, self.t, self.s)
         self.bench = lab.bench(spec, mv, "list" if fund else "stocks")[self.t]
         self.block = self.t // max(5, self.n)
         self.masks = {}
@@ -92,12 +96,15 @@ class Cells:
             if name in lab.cal:
                 x = lab.cal[name][self.t]
             elif name == "breadth" or "." in name:
-                x = lab.market(name)[self.t - lag]
+                x = lab.market(name)[self.t - (0 if name.split(".")[-1] in L.NOW else lag)]
             else:
-                x = lab.feat(name)[self.t - (0 if name == "gap" else lag), self.s]
+                x = lab.feat(name)[self.t - (0 if name in L.NOW else lag), self.s]
             with np.errstate(invalid="ignore"):
                 self.masks[c] = L.OPS[op](x, val)
         return self.masks[c]
+
+    def interest(self, side, i):
+        return 0.0                                  # stocks: overnight fees are not counted
 
     def strength(self, signals):
         """(strength as a buy, as a short, number of trades). Strength is the lab's t-value: the weaker of
@@ -117,7 +124,7 @@ class Cells:
         cost = self.cost[i] if isinstance(self.cost, np.ndarray) else self.cost
         out = []
         for side in (1, -1):
-            net = side * self.move[i] - cost
+            net = side * self.move[i] - cost - self.interest(side, i)
             ts = []
             for v in (net, net - side * self.bench[i]):
                 ts += [L.clustered(v, b), L.clustered(np.bincount(t, v)[days] / per_day[days], day_block)]
@@ -181,7 +188,7 @@ def day_spec_of(item, side):
 
 def spec_of(item, side):
     fund, h, signals = item
-    entry, ex = HOLDS[h]
+    entry, ex = Cells.holds[h]
     s = dict(side=side, entry=entry, exit=dict(ex), when=[list(c) for c in signals])
     if fund:
         s["universe"] = dict(symbols=[fund])
@@ -201,14 +208,35 @@ DAILY = Machine("grid-2", grid, Cells, spec_of, "")
 WITHIN_DAY = Machine("day-1", day_grid, DayCells, day_spec_of, " within the day")
 
 
+def focus(plan):
+    """The machine for the desk's current focus. The plan is private and lives in the brain (desk_state "focus"):
+    groups of {holds, core, extra, most, funds}. A pattern takes one signal from every list in core, plus up to `most` extras.
+    With `funds` it is tried on each of those funds instead of on all stocks."""
+    def grid():
+        out = []
+        for g in plan["groups"]:
+            extra = [tuple(c) for c in g.get("extra", [])]
+            more = [()] + [x for n in range(1, g.get("most", 2) + 1) for x in itertools.combinations(extra, n)]
+            for core in itertools.product(*[[tuple(c) for c in row] for row in g["core"]]):
+                for x in more:
+                    names = [c[0] for c in core + x]
+                    if len(set(names)) == len(names):
+                        out += [(f, h, core + x) for f in g.get("funds") or [None] for h in g["holds"]]
+        return [out[i] for i in np.random.default_rng(13).permutation(len(out))]
+    return Machine(plan["name"], grid, Cells, spec_of, " on the current focus")
+
+
 def name_of(spec):
-    out = f"{'Buy' if spec['side'] == 'long' else 'Short'} {(spec.get('universe') or {}).get('symbols', ['stocks'])[0]}: "
+    if spec.get("chart"):
+        import charts
+        return charts.name_of(spec)
+    out = f"{'Buy' if spec['side'] == 'long' else 'Short'} {(spec.get('universe') or {}).get('symbols', [spec.get('market') or 'stocks'])[0]}: "
     out += f"at {spec['clock']}, " if spec.get("clock") else ""
     return (out + " and ".join(words.cond(c) for c in spec["when"]))[:110]
 
 
 def family(spec):
-    return (spec["side"], spec["entry"], spec.get("clock"), str(spec["exit"]), str((spec.get("universe") or {}).get("symbols")), frozenset(c[0] for c in spec["when"]))
+    return (spec["side"], spec["entry"], spec.get("clock"), str(spec.get("chart")), str(spec["exit"]), str((spec.get("universe") or {}).get("symbols")), frozenset(c[0] for c in spec["when"]))
 
 
 def batch(lab, start, minutes, save=lambda done, tries, found: None, machine=DAILY):
