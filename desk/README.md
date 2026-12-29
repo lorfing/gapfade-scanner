@@ -22,9 +22,15 @@ Paper trading and research only. Nothing here can place an order, and "shortlist
 
 ## Gianno's day trades
 `play.py` trades one strategy yann picked from the desk on the paper account: in at the open, out just before the close, counted apart from his
-overnight shorts (`desk_trades` ids start with `play|`). The rule is in the brain (`desk_state` key `play`), never here. The `play` job of `desk.yml` runs it twice
+old overnight shorts (`desk_trades` ids start with `play|`). The rule is in the brain (`desk_state` key `play`), never here. The `play` job of `desk.yml` runs it twice
 a day, started by Alfredo's loop. Each signal also keeps the official opening and closing price, so real fills can be compared with the test.
 Set `on` to false to stop new trades; what is open is still bought back.
+
+## Gianno's trades that last days
+`hold.py` paper trades ideas that tested well and are held for days, each one counted apart (`desk_trades` ids start with `hold|`). Which ideas, with their
+rules copied and fixed, is in the brain (`desk_state` key `hold`), never here. `"on": false` there stops new trades, open ones still end on their day.
+The `hold` job of `desk.yml` runs at midnight UTC (`coins`), at 18:00 New York (`funds`) and before the close (`close`). By hand, without trading:
+`measure` works out past trades at Alpaca's own prices, `rehearse` compares today's signal code with the test bench and has one far-away order withdrawn.
 
 ## The pattern machine
 `sweep.py` tries about 86,000 simple patterns (one signal in a certain market, two signals together, one signal on one

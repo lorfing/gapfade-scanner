@@ -6,6 +6,8 @@ on:
     - cron: "5 13,14 * * 1-5"
     - cron: "10,40 19 * * 1-5"
     - cron: "10,40 20 * * 1-5"
+    - cron: "50 23 * * *"       # backups for his trades in coins, which start at midnight UTC
+    - cron: "10 0 * * *"
   workflow_dispatch:
     inputs:
       play:
@@ -86,7 +88,8 @@ jobs:
           path: worlddata
           key: world-prices-${{ github.run_id }}
   hold:                           # Gianno's trades that last days, on the paper account
-    if: ${{ inputs.hold }}
+    if: ${{ inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *') }}
+    concurrency: hold-orders      # never two at once
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -98,7 +101,7 @@ jobs:
       - run: pip install -q -r requirements.txt -r desk/requirements.txt
       - env:
           PYTHONUNBUFFERED: "1"
-          MODE: ${{ inputs.hold }}
+          MODE: ${{ inputs.hold || ((github.event.schedule == '50 23 * * *' || github.event.schedule == '10 0 * * *') && 'coins') || 'close' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
