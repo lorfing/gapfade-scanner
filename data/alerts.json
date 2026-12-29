@@ -9259,6 +9259,11 @@
     "12-29 01:30",
     31.47,
     168706
+   ],
+   [
+    "12-29 01:45",
+    31.45,
+    169646
    ]
   ]
  },
@@ -9283,6 +9288,31 @@
   "avg_volume": 1476359,
   "volume_feed": "SIP",
   "runup_pct": -2.4,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C"
+ },
+ {
+  "ticker": "AGLT",
+  "base_close": 15.86,
+  "price": 16.68,
+  "gap_pct": 5.2,
+  "rise_pct": 0.0,
+  "sess_high": 16.68,
+  "cap_b": 3.8,
+  "volume": 7345,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-29T01:45-05:00",
+  "headline": "Agility Robotics (AGLT) Just Fell Double Digits. Here\u2019s What Happened",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "runup_pct": 17.6,
   "recent_trades": 0,
   "recent_dollars": 0,
   "recent_last": null,

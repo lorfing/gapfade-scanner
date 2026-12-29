@@ -531,5 +531,14 @@
   "status": "unfilled",
   "last_seen": 87.6131,
   "unfilled_reason": "no buyer at $87.17 or better within 30 min (last price $87.61)"
+ },
+ {
+  "ticker": "AGLT",
+  "alert_time": "2026-12-29T01:45-05:00",
+  "gap_pct": 5.2,
+  "session": "night",
+  "news_grade": "C",
+  "status": "skipped",
+  "reason": "not shortable on Alpaca"
  }
 ]
