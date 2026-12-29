@@ -382,7 +382,7 @@ def scan(session, now):
             # follow-up: same setup, still running higher (Moderna Dec 17: alerted +7%, ran to +40%)
             h.update(followup=True, prev_price=prev["price"], prev_time=prev["alert_time"])
             new.append(h)
-    if session != "post":     # Gianno opens no shorts while 20+ stocks are jumping
+    if session != "post" and not trader.stopped(now):     # Gianno opens no shorts while 20+ stocks are jumping
         try:
             trader.set_crowd(jumping(hits, session, now), session, now)
         except Exception as e:
@@ -734,8 +734,11 @@ def gianno_trade(a):
 
 def gianno_result(a):
     """What Gianno did with this alert, stored on the alert so recaps, scoreboard and the
-    sheet agree. 'wait' = his short is still open/pending, so hold the recap."""
+    sheet agree. 'wait' = his short is still open/pending, so hold the recap.
+    'watched' = he no longer shorts these alerts (Dec 29): the recap only tells what the stock did."""
     t = gianno_trade(a)
+    if not t and trader.stopped(a["alert_time"]):
+        return dict(status="watched", reason="Alert only, these shorts stopped on Dec 29")
     if t and t["status"] in ("pending", "open"):
         return "wait"
     if t and t["status"] == "closed":
@@ -780,6 +783,18 @@ def fmt_result(a):
             s += f"Close: {o['close']:.2f}  ({pct(o['close']):+.1f}% vs prev close)\n"
         return s + ("The stock was lower at the cover than where Gianno shorted, so the short worked." if ok else
                     "The stock was higher at the cover than where Gianno shorted, so the short did not work.")
+    if g["status"] == "watched":
+        end = o.get("close", o["open"])
+        how = "The jump was gone by the open" if o["open"] <= c else "Part of the jump was gone by the open" if o["open"] < p else "It opened even higher"
+        s = (f"{'↘️' if o['open'] < p else '↗️'} {a['ticker']} · {o['open'] / p * 100 - 100:+.1f}% from the alert to the open\n"
+             f"Previous close: {c:.2f}  · alert {p:.2f} (gap +{gap:.1f}%)\n"
+             f"Open: {o['open']:.2f}  ({pct(o['open']):+.1f}% vs prev close)\n")
+        if "close" in o:
+            s += f"Close: {o['close']:.2f}  ({pct(o['close']):+.1f}% vs prev close)\n"
+        s += how
+        if "close" in o:
+            s += ", and it fell during the day" if end < o["open"] else ", and it climbed during the day" if end > o["open"] else ""
+        return s + "."
     s = (f"⚪ {a['ticker']} · not traded by Gianno\n"
          f"Why: {g['reason']}\n"
          f"Previous close: {c:.2f}  · alert {p:.2f} (gap +{gap:.1f}%)\n"
@@ -906,7 +921,7 @@ def write_review(now):
             return "–"
         if g["status"] == "traded":
             return f"{g['entry']:.2f}→{g['exit']:.2f} {g['pnl_pct']:+.1f}% (${g['pnl']:+,.0f})"
-        return "not traded: " + g["reason"][:50].replace("|", "/")
+        return "alert only" if g["status"] == "watched" else "not traded: " + g["reason"][:50].replace("|", "/")
     head = ("| Ticker | Type | News | Prev close | Alert price | Gap | Open | Short to open | Short to close | Worked (alert price) | Gianno real fills | Headline |\n"
             "|---|---|---|---|---|---|---|---|---|---|---|---|")
     days = sorted({a["result"]["trade_day"] for a in log})
@@ -939,12 +954,12 @@ def write_review(now):
 
 def gianno_board(log):
     """Gianno's real-fill score: only alerts he actually traded count."""
-    g = [a["gianno"] for a in log if a.get("gianno")]
+    g = [a["gianno"] for a in log if a.get("gianno") and a["gianno"]["status"] != "watched"]
     tr = [x for x in g if x["status"] == "traded"]
     if not g:
         return ""
     won = sum(x["pnl"] > 0 for x in tr)
-    return (f"\n\n## Gianno, real fills (alerts from {GIANNO_START[:10]})\n\n"
+    return (f"\n\n## Gianno, real fills (alerts from {GIANNO_START[:10]} to Dec 29, when these shorts stopped)\n\n"
             f"{len(g)} alerts: {len(tr)} traded, {len(g) - len(tr)} not traded (not counted). "
             + (f"Traded: {won}/{len(tr)} won ({100 * won / len(tr):.0f}%), total ${sum(x['pnl'] for x in tr):+,.0f}, "
                f"avg {sum(x['pnl_pct'] for x in tr) / len(tr):+.2f}%." if tr else ""))

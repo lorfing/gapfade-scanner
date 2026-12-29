@@ -2,7 +2,7 @@
 
 Alerts on US stocks trading 5%+ above their last close (3%+ for caps over $50B) outside market hours: after-hours,
 overnight and pre-market, every 15 minutes, from Sunday night to Friday evening. After the next open and close it sends a
-short result report. `trader.py` (Gianno) shorts the alerts on an Alpaca paper account. Not financial advice.
+short result report. `trader.py` (Gianno) shorted the alerts on an Alpaca paper account until Dec 29 2026. Not financial advice.
 
 - **Prices:** Yahoo Finance (`yfinance`) for scans, Alpaca's free plan for overnight prices, real trades and fills.
 - **Logs:** alerts in `data/alerts.json`, paper trades in `data/trades.json`, daily reviews and the scoreboard in `reviews/`.
