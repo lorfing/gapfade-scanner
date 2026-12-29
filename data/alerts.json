@@ -9459,5 +9459,37 @@
   "recent_last": 23.78,
   "thin": true,
   "news_grade": "D"
+ },
+ {
+  "ticker": "YOU",
+  "base_close": 58.12,
+  "price": 62.0,
+  "gap_pct": 6.7,
+  "rise_pct": 4.2,
+  "sess_high": 62.0,
+  "cap_b": 8.8,
+  "volume": 30325,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-29T08:45-05:00",
+  "headline": "What Next For Clear Secure Stock After The Jump?",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 108,
+   "mentions": 2,
+   "before": 7
+  },
+  "avg_volume": 1980231,
+  "volume_feed": "SIP",
+  "runup_pct": 5.9,
+  "recent_trades": 323,
+  "recent_dollars": 1346846,
+  "recent_last": 60.6,
+  "thin": false,
+  "news_grade": "C"
  }
 ]
