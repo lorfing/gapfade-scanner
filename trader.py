@@ -329,7 +329,7 @@ def bell(now):
             return
         if m >= LATE:
             _flag_once("bell" + ",".join(sorted(left)), f"Not bought back yet, {m - 570} minutes after the bell: {', '.join(left)}. "
-                       "I keep trying. You can also close it in Alpaca.", now)
+                       "I keep trying. Don't buy it yourself while my order is waiting at Alpaca.", now)
             return
         time.sleep(10)
 
@@ -376,7 +376,12 @@ def bellwatch():
     if left is None:
         _notify("⚠️ Gianno check\nAlpaca did not answer after the bell, so I can't confirm the buy-backs. Please look at Alpaca.")
     elif left:
-        _notify("⚠️ Gianno check\nStill short 3 minutes after the bell: " + ", ".join(left) + ". You can close it in Alpaca.")
+        # a second buy by hand on top of a waiting order would leave us holding the stock, so say which is which
+        buying = {o["symbol"] for o in tried(lambda: api("GET", "/v2/orders", params=dict(status="open", limit=500))) or [] if o["side"] == "buy"}
+        wait_for, none = [x for x in left if x in buying], [x for x in left if x not in buying]
+        _notify("⚠️ Gianno check\nStill short 3 minutes after the bell."
+                + (f"\n{', '.join(wait_for)}: the buy-back is at Alpaca and waits to be filled. Don't buy it a second time." if wait_for else "")
+                + (f"\n{', '.join(none)}: no buy-back order found. You can close it in Alpaca." if none else ""))
     print("bell watch:", "all bought back" if left == {} else left)
 
 
