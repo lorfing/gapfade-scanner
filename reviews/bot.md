@@ -1,8 +1,8 @@
 # Gianno (paper bot)
 
-8 trades, 4 won (50%), total $-361 before costs. 15 alerts not traded (no fill or skipped).
+11 trades, 5 won (45%), total $-677 before costs. 18 alerts not traded (no fill or skipped).
 
-Bot vs Alfredo's recap: same outcome on 6 of 8 trades. ⚠️ marks a trade where they disagree (usually the safety stop, a missed fill, or the entry 0.5% under the alert price).
+Bot vs Alfredo's recap: same outcome on 7 of 11 trades. ⚠️ marks a trade where they disagree (usually the safety stop, a missed fill, or the entry 0.5% under the alert price).
 
 | Day | Stock | Gap | News | Recap short to open | Bot result | Bot exit | Short → cover | P&L $ |
 |---|---|---|---|---|---|---|---|---|
@@ -26,6 +26,12 @@ Bot vs Alfredo's recap: same outcome on 6 of 8 trades. ⚠️ marks a trade wher
 | 2026-12-24 | MP | 5.1% | C | +0.2% | – | skipped: no new shorts before the long weekend | – | – |
 | 2026-12-28 | HOG | 5.4% | D | +5.9% | – | no fill: no buyer at $30.67 or better within 30 min (last price $30.82) | – | – |
 | 2026-12-28 | TALO | 6.4% | D | +5.4% | – | no fill: gap faded before a fill (now $13.92, prior close $13.74) | – | – |
-| 2026-12-28 | AGI | 8.1% | D | ? | – | no fill: no buyer at $29.55 or better within 30 min (last price $29.70) | – | – |
-| 2026-12-28 | GS | 5.0% | C | ? | – | no fill: gap faded before a fill (now $817.50, prior close $817.37) | – | – |
-| 2026-12-28 | ACM | 8.8% | C | ? | – | no fill: no buyer at $87.17 or better within 30 min (last price $87.61) | – | – |
+| 2026-12-29 | AVAH | 5.3% | D | +0.0% | +0.2% | at the open | 13.95 → 13.92 | +11 ⚠️ |
+| 2026-12-28 | AGI | 8.1% | D | +7.4% | – | no fill: no buyer at $29.55 or better within 30 min (last price $29.70) | – | – |
+| 2026-12-28 | GS | 5.0% | C | +4.8% | – | no fill: gap faded before a fill (now $817.50, prior close $817.37) | – | – |
+| 2026-12-29 | IONQ | 5.9% | A | -2.2% | -5.8% | at the open | 31.25 → 33.07 | -291 |
+| 2026-12-28 | ACM | 8.8% | C | +8.5% | – | no fill: no buyer at $87.17 or better within 30 min (last price $87.61) | – | – |
+| 2026-12-29 | AGLT | 5.2% | C | +2.3% | – | skipped: not shortable on Alpaca | – | – |
+| 2026-12-29 | MRSH | 4.8% | C | +4.5% | – | no fill: no buyer at $223.88 or better within 30 min (last price $225.00) | – | – |
+| 2026-12-29 | DNLI | 6.0% | D | +5.8% | – | no fill: no buyer at $23.66 or better within 30 min (last price $23.78) | – | – |
+| 2026-12-29 | YOU | 6.7% | C | +0.3% | -0.7% | at the open | 60.80 → 61.24 | -36 ⚠️ |
