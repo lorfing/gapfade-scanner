@@ -221,6 +221,7 @@ def main():
         if new:
             brain.event("corto", f"Read {len(new)} new papers and articles", f"{len(good)} look useful for us" if good else "Nothing useful for us this time")
     step(brain, "reading", reading, problems)
+    step(brain, "rating", lambda: corto.rerate(brain), problems)
 
     p = step(brain, "prices", lambda: prices.panel(progress), problems) if keys_ok else None
     done, tries = 0, brain.state("tries") or dict(n=0)

@@ -38,7 +38,7 @@ DULL = {"blockchain technology": -20, "smart contract": -15, "mining pool": -20,
 def rate(title, text):
     """0-100: is it about his markets, and is there a trade in it?"""
     t, body = title.lower(), text.lower()
-    if not SUBJECT.search(t + " " + body):
+    if not SUBJECT.search(t + " " + body) or corto.ELSEWHERE.search(t + " ") and not SUBJECT.search(t):
         return 0
     s = 20 if SUBJECT.search(t) else 5
     return int(max(0, min(100, s + sum(w * (2 if k in t else 1) for d in (TRADE, DULL) for k, w in d.items() if k in t or k in body))))

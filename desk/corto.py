@@ -50,6 +50,12 @@ DULL = {"crypto": -15, "bitcoin": -15, "option pricing": -15, "insurance": -20, 
         "webinar": -30, "course": -15, "discount": -25, "certificate": -15, "inflation": -6, "mortgage": -15, "podcast": -10}
 
 
+ELSEWHERE = re.compile(r"china|chinese|india|japan|tokyo|australia|korea|taiwan|malaysia|singapore|hong kong|philippine|indonesia|thai|vietnam|pakistan|saudi|"
+                       r"egypt|turk|poland|polish|europe|german|french|italian|spanish|brazil|africa|nigeria|emerging|frontier market|international market|"
+                       r"countries|depositor?ary receipt|corporate bond|currenc(y|ies) |carry trade|foreign exchange|forex|\bfx\b", re.I)
+RATING = 2          # a new number here rates everything still unread once more
+
+
 def _clean(s, n):
     s = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(s or "")))).strip()
     return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + "…"
@@ -66,7 +72,10 @@ def _when(s):
 
 
 def score(title, text):
+    """0-100: is there something in it for US stocks held a day to a few weeks?"""
     t, body = title.lower(), text.lower()
+    if ELSEWHERE.search(t + " "):           # a market we do not trade: only worth it when nothing else is left
+        return min(15, score(ELSEWHERE.sub(" ", t), text) // 2)
     s = sum(w * (2 if k in t else 1) for k, w in WORTH.items() if k in t or k in body)
     return int(max(0, min(100, s + sum(w * (2 if k in t else 1) for k, w in DULL.items() if k in t or k in body))))
 
@@ -144,6 +153,21 @@ def fetch(url, params=None):
         time.sleep(wait)
     r.raise_for_status()
     return r.content
+
+
+def rerate(brain):
+    """The unread pile keeps the points it once got, so after a change to the rating it is rated again."""
+    if (brain.state("rating") or {}).get("n") == RATING:
+        return 0
+    import cappucino
+    rows = brain.select("desk_research", where=[["status", "eq", "new"]])
+    for x in rows:
+        if x["kind"] in ("paper", "article"):
+            x["score"] = (cappucino.rate if x["id"].startswith("cap-") else score)(x["title"], x["summary"] or "")
+            x["status"] = "new" if x["score"] >= 30 else "ignored"
+    brain.upsert("desk_research", rows)
+    brain.state("rating", dict(n=RATING, rated=len(rows), left=sum(x["status"] == "new" for x in rows)))
+    return len(rows)
 
 
 def read(brain):
