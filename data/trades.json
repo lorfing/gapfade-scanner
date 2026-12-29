@@ -449,9 +449,19 @@
   "alpaca_price_at_alert": null,
   "entry_order": "9523fe63-e753-4bc2-9111-540eb2ea3539",
   "placed": "2026-12-28T17:45-05:00",
-  "status": "open",
+  "status": "closed",
   "last_seen": 14.0,
-  "entry_price": 13.95
+  "entry_price": 13.95,
+  "cover_order": "fbf823d0-801f-4af1-98b6-47da147286db",
+  "cover_reason": "open",
+  "cover_orders": [
+   "fbf823d0-801f-4af1-98b6-47da147286db"
+  ],
+  "exit_price": 13.92,
+  "exit_reason": "open",
+  "closed": "2026-12-29T09:32-05:00",
+  "pnl": 10.74,
+  "pnl_pct": 0.22
  },
  {
   "ticker": "AGI",
@@ -509,8 +519,18 @@
   "alpaca_price_at_alert": null,
   "entry_order": "8f255ebe-b904-4cf5-8c51-f3eab2274d84",
   "placed": "2026-12-28T18:15-05:00",
-  "status": "open",
-  "entry_price": 31.250188
+  "status": "closed",
+  "entry_price": 31.250188,
+  "cover_order": "527d8b0b-d07f-4dd2-87d7-ea4eb4b5bda9",
+  "cover_reason": "open",
+  "cover_orders": [
+   "527d8b0b-d07f-4dd2-87d7-ea4eb4b5bda9"
+  ],
+  "exit_price": 33.07,
+  "exit_reason": "open",
+  "closed": "2026-12-29T09:32-05:00",
+  "pnl": -291.17,
+  "pnl_pct": -5.82
  },
  {
   "ticker": "ACM",
@@ -599,6 +619,11 @@
   "placed": "2026-12-29T08:45-05:00",
   "status": "open",
   "last_seen": 60.9,
-  "entry_price": 60.8
+  "entry_price": 60.8,
+  "cover_order": "dc783bd5-50ba-492b-8b02-5ab5d72b9b51",
+  "cover_reason": "open",
+  "cover_orders": [
+   "dc783bd5-50ba-492b-8b02-5ab5d72b9b51"
+  ]
  }
 ]
