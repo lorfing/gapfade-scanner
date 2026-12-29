@@ -9665,5 +9665,37 @@
   },
   "open_done": true,
   "close_done": true
+ },
+ {
+  "ticker": "NEM",
+  "base_close": 106.37,
+  "price": 110.26,
+  "gap_pct": 3.7,
+  "rise_pct": 3.6,
+  "sess_high": 110.26,
+  "cap_b": 110.5,
+  "volume": 713618,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-29T17:15-05:00",
+  "headline": "Can Seabee Fuel SSR Mining's Production Upside in the Quarters Ahead?",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 191,
+   "mentions": 1,
+   "before": 0
+  },
+  "avg_volume": 6067818,
+  "volume_feed": "SIP",
+  "runup_pct": -0.3,
+  "recent_trades": 82,
+  "recent_dollars": 75907560,
+  "recent_last": 106.37,
+  "thin": false,
+  "news_grade": "C"
  }
 ]

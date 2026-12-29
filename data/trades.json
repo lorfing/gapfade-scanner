@@ -630,5 +630,24 @@
   "closed": "2026-12-29T09:33-05:00",
   "pnl": -35.64,
   "pnl_pct": -0.72
+ },
+ {
+  "ticker": "NEM",
+  "qty": 45,
+  "entry_limit": 109.71,
+  "alert_price": 110.26,
+  "base_close": 106.37,
+  "gap_pct": 3.7,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "C",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-29T17:15-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "387ebec7-ae37-40c5-af5f-efc33ddfe963",
+  "placed": "2026-12-29T17:15-05:00",
+  "status": "pending",
+  "last_seen": 110.2566
  }
 ]
