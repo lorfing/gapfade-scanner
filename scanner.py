@@ -1078,8 +1078,10 @@ def loop(max_minutes=320):
         utc = now.tz_convert("UTC")
         for what, on in (("coins", 23 * 60 + 46 <= utc.hour * 60 + utc.minute or utc.hour * 60 + utc.minute < 20),      # Gianno's trades that last days
                          ("funds", bool(ends_at) and 17 * 60 + 40 <= now.hour * 60 + now.minute < 18 * 60 + 15),
+                         ("funds ", bool(ends_at) and 3 * 60 + 40 <= now.hour * 60 + now.minute < 4 * 60 + 15
+                          and ((now - pd.Timedelta(days=1)).weekday() > 4 or session_close_time((now - pd.Timedelta(days=1)).date()) is None)),
                          ("close", bool(ends_at) and 5 < to_close <= 40)):
-            if on and what not in asked and start_job("desk.yml", hold=what):
+            if on and what not in asked and start_job("desk.yml", hold=what.strip()):
                 asked.add(what)
         if last_cycle is None or now.floor("15min") != last_cycle:
             last_cycle = now.floor("15min")

@@ -5,7 +5,7 @@ What to trade is kept in the brain (desk_state key "hold"), because this repo an
    "shorts": {"on", "id", "key", "size", "before", "min_dvol", "list": [{"ticker", "release"}]}}     shorts tied to a date that is known ahead
 Trades go to desk_trades, ids "hold|idea|day|symbol". Started by Alfredo's loop, with GitHub's timer as a backup:
   coins   midnight UTC: sell what is due, then buy at the new day's first price
-  funds   18:00 New York, when the futures the idea was tested on open again: buy or short in the evening session
+  funds   18:00 New York, when the futures the idea was tested on open again (4:05 after a weekend): in the evening or morning session
   close   2 minutes before the close: get out of what is due, and enter the shorts whose day it is
 Every order has a fixed name and Alpaca refuses a name twice, so a second run can never trade twice. What is written in the brain decides
 when a trade ends, so a missed run is made up for by the next one. A start that comes too late is skipped, never chased.
@@ -324,25 +324,33 @@ def sessions(a, b):
 
 
 def funds(brain, plan):
-    """18:00 in New York after a trading day. After a Friday or before a holiday the futures only open later, see `weekend`."""
+    """18:00 in New York after a trading day, when the futures open again. Before a weekend or holiday they stay shut until the evening before
+    the next trading day, when the fund does not trade yet: then it is bought at 4:05 that morning, the closest there is."""
     now = D.now()
-    day, at = now.date(), now.normalize() + pd.Timedelta(hours=18)
+    day = now.date()
     leads = [x for x in plan["leads"] if "/" not in x["trade"]]
-    if not leads or not plan.get("on") or not D.session(day) or not at - pd.Timedelta(minutes=40) <= now < at + pd.Timedelta(minutes=30):
+    near = lambda at: at - pd.Timedelta(minutes=40) <= now < at + pd.Timedelta(minutes=30)
+    eve, dawn = now.normalize() + pd.Timedelta(hours=18), now.normalize() + pd.Timedelta(hours=4, minutes=5)
+    if not leads or not plan.get("on") or not D.session(day) or not (near(eve) or near(dawn)):
         return log("nothing to do for funds")
+    at, near_by = (eve, sessions(day, day + pd.Timedelta(days=20))) if near(eve) else (dawn, sessions(day - pd.Timedelta(days=10), day + pd.Timedelta(days=20)))
+    k = near_by.index(str(day)) + (at == eve)                  # the day the test would start in
+    first, last = near_by[k], near_by[k - 1]                   # that day, and the last finished one
+    if (pd.Timestamp(first) - pd.Timestamp(last)).days == 1 and at == dawn or (pd.Timestamp(first) - pd.Timestamp(last)).days > 1 and at == eve:
+        return log("the other hour is for this day")
     D.wait_until(at - pd.Timedelta(minutes=8))
     for _ in range(5):
         lab = W.futures(log)
-        if lab.p.dates[-1].date() == day:
+        if str(lab.p.dates[-1].date()) == last:
             break
         D.time.sleep(60)
     else:
-        raise RuntimeError("today's fund prices are not there")
+        raise RuntimeError("the last day's fund prices are not there")
     D.wait_until(at + pd.Timedelta(seconds=5))
-    ahead, done = sessions(day, day + pd.Timedelta(days=20)), []
+    done = []
     for x in leads:
-        if str(day) >= x["from"] and due(lab, x["spec"])[-1] and free(brain, x, ahead[1]):
-            done.append(enter(brain, x, "fund", ahead[1], x["trade"], x["spec"]["side"], ahead[1 + x["spec"]["exit"]["days"]], True))
+        if last >= x["from"] and due(lab, x["spec"])[-1] and free(brain, x, first):
+            done.append(enter(brain, x, "fund", first, x["trade"], x["spec"]["side"], near_by[k + x["spec"]["exit"]["days"]], True))
     log("funds done")
     report(brain, done)
 
