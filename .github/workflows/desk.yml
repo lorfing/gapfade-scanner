@@ -16,15 +16,19 @@ on:
         description: "With play: a past day (YYYY-MM-DD), find its signals without trading"
         type: string
         default: ""
+      hold:
+        description: "Only Gianno's trades that last days: trade, or a check without trading (measure, rehearse)"
+        type: string
+        default: ""
 permissions:
   contents: read
   id-token: write               # lets the desk prove to the brain that it is this workflow; no database key needed
 concurrency:
-  group: ${{ (inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) && 'day-shorts' || 'trading-desk' }}     # a long shift must never hold up a trade
+  group: ${{ (inputs.play || inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *')) && (inputs.hold && 'holds' || 'day-shorts') || 'trading-desk' }}     # a long shift must never hold up a trade
   cancel-in-progress: false
 jobs:
   shift:
-    if: ${{ !(inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
+    if: ${{ !(inputs.play || inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -55,7 +59,7 @@ jobs:
           path: deskdata
           key: desk-prices-${{ github.run_id }}
   cappucino:                      # three coins, gold, silver, oil, Nasdaq 100: his own prices, never Alpaca
-    if: ${{ !(inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
+    if: ${{ !(inputs.play || inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -81,8 +85,27 @@ jobs:
         with:
           path: worlddata
           key: world-prices-${{ github.run_id }}
+  hold:                           # Gianno's trades that last days, on the paper account
+    if: ${{ inputs.hold }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt -r desk/requirements.txt
+      - env:
+          PYTHONUNBUFFERED: "1"
+          MODE: ${{ inputs.hold }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python desk/hold.py "$MODE"
   play:                           # Gianno's day trades on the paper account
-    if: ${{ (inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
+    if: ${{ !inputs.hold && (inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
