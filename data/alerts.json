@@ -9410,5 +9410,27 @@
     10796
    ]
   ]
+ },
+ {
+  "ticker": "MRSH",
+  "base_close": 214.74,
+  "price": 225.0,
+  "gap_pct": 4.8,
+  "rise_pct": 0.0,
+  "sess_high": 225.0,
+  "cap_b": 102.1,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-29T07:15-05:00",
+  "headline": "Ricardo Brockmann Departs Marsh McLennan to Join Grupo ilao Mexico",
+  "avg_volume": 2302384,
+  "volume_feed": "SIP",
+  "runup_pct": 3.5,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C"
  }
 ]
