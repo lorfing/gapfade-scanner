@@ -648,6 +648,26 @@
   "entry_order": "387ebec7-ae37-40c5-af5f-efc33ddfe963",
   "placed": "2026-12-29T17:15-05:00",
   "status": "pending",
-  "last_seen": 110.2566
+  "last_seen": 110.2566,
+  "unfilled_reason": "no buyer at $109.71 or better within 30 min (last price $110.26)"
+ },
+ {
+  "ticker": "DEO",
+  "qty": 49,
+  "entry_limit": 101.5,
+  "alert_price": 102.01,
+  "base_close": 97.57,
+  "gap_pct": 4.6,
+  "session": "post",
+  "weekend": false,
+  "news_grade": "C",
+  "stop_pct": 0.08,
+  "tp_pct": null,
+  "alert_time": "2026-12-29T17:45-05:00",
+  "alpaca_price_at_alert": null,
+  "entry_order": "a1b72bdc-c822-4f7e-9994-049ba5acfb2d",
+  "placed": "2026-12-29T17:45-05:00",
+  "status": "pending",
+  "last_seen": 102.0053
  }
 ]

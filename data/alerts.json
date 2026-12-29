@@ -9697,5 +9697,32 @@
   "recent_last": 106.37,
   "thin": false,
   "news_grade": "C"
+ },
+ {
+  "ticker": "DEO",
+  "base_close": 97.57,
+  "price": 102.01,
+  "gap_pct": 4.6,
+  "rise_pct": 4.6,
+  "sess_high": 102.01,
+  "cap_b": 54.3,
+  "volume": 45606,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-29T17:45-05:00",
+  "headline": "Should CFO Change Require Action From WPP (LSE:WPP) Investors?",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "avg_volume": 873047,
+  "volume_feed": "SIP",
+  "runup_pct": 0.9,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C"
  }
 ]
