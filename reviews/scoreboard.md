@@ -1,6 +1,6 @@
 # Scoreboard since 2026-12-09
 
-Updated 2026-12-29 18:45 NY. Short from the alert price, before costs. Many of these prices could not really be traded: Gianno's real fills at the bottom are the true score.
+Updated 2026-12-29 18:51 NY. Short from the alert price, before costs. Many of these prices could not really be traded: Gianno's real fills at the bottom are the true score.
 
 | Group | Trades | Worked at open | Avg short to open | Avg short to close |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ Updated 2026-12-29 18:45 NY. Short from the alert price, before costs. Many of t
 | Gap 10-20% | 7 | 43% | +0.30% | -3.71% |
 | Gap 20%+ | 2 | 50% | +5.83% | +7.40% |
 
-## Gianno, real fills (alerts from 2026-12-21)
+## Gianno, real fills (alerts from 2026-12-21 to Dec 29, when these shorts stopped)
 
 29 alerts: 11 traded, 18 not traded (not counted). Traded: 5/11 won (45%), total $-677, avg -1.22%.
 
