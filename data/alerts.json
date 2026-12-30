@@ -9730,6 +9730,13 @@
   "recent_dollars": 0,
   "recent_last": null,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-30 03:15",
+    97.22,
+    168
+   ]
+  ]
  }
 ]
