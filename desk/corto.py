@@ -75,7 +75,7 @@ def score(title, text):
     """0-100: is there something in it for US stocks held a day to a few weeks?"""
     t, body = title.lower(), text.lower()
     if ELSEWHERE.search(t + " "):           # a market we do not trade: only worth it when nothing else is left
-        return min(15, score(ELSEWHERE.sub(" ", t), text) // 2)
+        return min(15, score(ELSEWHERE.sub(" ", t + " ").strip(), text) // 2)     # the space again, or a title ending in "currency" goes round forever
     s = sum(w * (2 if k in t else 1) for k, w in WORTH.items() if k in t or k in body)
     return int(max(0, min(100, s + sum(w * (2 if k in t else 1) for k, w in DULL.items() if k in t or k in body))))
 
