@@ -9696,7 +9696,14 @@
   "recent_dollars": 75907560,
   "recent_last": 106.37,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-30 00:45",
+    106.78,
+    2651
+   ]
+  ]
  },
  {
   "ticker": "DEO",
