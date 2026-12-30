@@ -9871,5 +9871,37 @@
   "recent_last": 18.7,
   "thin": true,
   "news_grade": "D"
+ },
+ {
+  "ticker": "NET",
+  "base_close": 397.54,
+  "price": 409.77,
+  "gap_pct": 3.1,
+  "rise_pct": 1.2,
+  "sess_high": 409.98,
+  "cap_b": 142.5,
+  "volume": 6573,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-30T04:45-05:00",
+  "headline": "Cloudflare, Inc. (NET) is Attracting Investor Attention: Here is What You Should Know",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 88,
+   "mentions": 3,
+   "before": 2
+  },
+  "avg_volume": 5858334,
+  "volume_feed": "SIP",
+  "runup_pct": -0.1,
+  "recent_trades": 484,
+  "recent_dollars": 3727164,
+  "recent_last": 409,
+  "thin": false,
+  "news_grade": "C"
  }
 ]
