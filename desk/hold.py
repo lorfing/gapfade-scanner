@@ -482,6 +482,9 @@ def main():
     plan = brain.state("hold")
     if not plan or not (plan.get("leads") or plan.get("shorts") or mode == "measure"):
         return log("nothing to trade")
+    if mode == "check" and plan["check"].get("slip"):
+        import slip
+        return slip.measure(brain)
     if mode == "check":                                        # new candidates, chosen in the brain: {"near": [ids], "dips": [ids]}
         import dips
         import near
