@@ -243,6 +243,9 @@ def run(brain, H, minutes=325):
     """Hour after hour until shortly before GitHub's limit. The next run takes the resting orders over."""
     start, memory, bad = D.now(), Memory(), 0
     now = hour_of(start)
+    if (brain.state("hold_hourly") or {}).get("hour") == stamp(now).isoformat():
+        now += 1                                               # the run before did this hour, and its orders stay: Alpaca takes a name only once
+        D.wait_until(stamp(now).tz_convert("America/New_York") + pd.Timedelta(seconds=4))
     while True:
         plan = brain.state("hold")                             # read again every hour, so it can be switched off at any time
         for x in H.group(plan, "dips"):
