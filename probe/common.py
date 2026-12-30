@@ -22,4 +22,4 @@ def bars(syms, tf, day_a, hm_a, day_b, hm_b):
 def clock(ts):
     x = pd.DatetimeIndex(pd.to_datetime(ts, utc=True)).tz_convert("America/New_York")
     return x.strftime("%Y-%m-%d").to_numpy(), (x.hour * 60 + x.minute).to_numpy()
-# full run
+# full run 2
