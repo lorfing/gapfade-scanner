@@ -424,6 +424,14 @@ def main():
     plan = brain.state("hold")
     if not plan or not (plan.get("leads") or plan.get("shorts") or mode == "measure"):
         return log("nothing to trade")
+    if mode == "check":                                        # new candidates, chosen in the brain: {"near": [ids], "dips": [ids]}
+        import dips
+        import near
+        spec = {r["id"]: r["spec"] for r in brain.select("desk_strategies", "id,spec")}
+        for what, mod in (("near", near), ("dips", dips)):
+            if ids := plan["check"].get(what):
+                brain.state("hold_check_" + what, mod.measure({i: spec[i] for i in ids}))
+        return
     if mode in ("measure", "rehearse"):
         return dict(measure=measure, rehearse=rehearse)[mode](brain, plan)
     try:
