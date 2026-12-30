@@ -377,7 +377,7 @@ def run(sc, now, all_past=False):
 def replay(sc, now, start):
     """Rebuild the alerts of past days: Yahoo finds candidates, Alpaca's real trades decide."""
     first = pd.Timestamp(start)
-    names = [t for t in bigmove.quotes() if "." not in t and "-" not in t]
+    names = [t for t in bigmove.quotes(sc) if "." not in t and "-" not in t]
     print(f"replay from {start}: {len(names)} stocks")
     cand = set()                      # (ticker, trading day it leads into)
     for i in range(0, len(names), 200):
