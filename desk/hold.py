@@ -464,6 +464,7 @@ def rehearse(brain, plan):
     if group(plan, "dips"):
         import dips
         out["leads"] |= dips.rehearse(brain, group(plan, "dips"))
+        out["resting"] = [(D.order(r["name"]) or {}).get("status") for r in (brain.state("hold_resting") or {}).get("orders", {}).values()]
     n = f"hold-test-{D.now():%Y%m%d%H%M%S}"
     px = coin_price("BTC/USD")
     o = put(n, "BTC/USD", "buy", qty="0.001", type="limit", time_in_force="gtc", limit_price=str(round(px * 0.5)))

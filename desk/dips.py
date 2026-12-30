@@ -160,7 +160,7 @@ def stamp(hour):
 def turn(brain, H, plan, memory, now):
     """One full hour: book what the resting orders bought, sell what has been held 24 hours, put in the new orders."""
     G = H.G
-    leads, done = H.group(plan, "dips"), []
+    leads, done, took = H.group(plan, "dips"), [], 0
     rest, bars = (brain.state("hold_resting") or {}).get("orders", {}), None
     for key, r in list(rest.items()):                          # last hour's orders are over
         o = D.order(r["name"])
@@ -207,8 +207,12 @@ def turn(brain, H, plan, memory, now):
                 n = f"hold-in-{day}-{key}"
                 rest[f"{x['id']}|{pair}"] = dict(name=n, id=x["id"], key=key, trade=pair, day=day, hour=now, limit=lim, fee=x["fee"])
                 brain.state("hold_resting", dict(orders=rest))  # written down first: whatever happens next, it is found again
-                H.put(n, pair, "buy", qty=f"{x['size'] / lim:.6f}", type="limit", time_in_force="gtc", limit_price=str(lim))
-    brain.state("hold_hourly", dict(hour=stamp(now).isoformat(), at=D.iso(D.now()), resting=len(rest)))
+                o = H.put(n, pair, "buy", qty=f"{x['size'] / lim:.6f}", type="limit", time_in_force="gtc", limit_price=str(lim))
+                took += bool(o and o["status"] not in ("rejected", "canceled", "expired"))
+        if took < len(rest):
+            brain.mistake(id="hold-hourly-refused", agent="gianno", title="Alpaca refused an hourly coin order", status="open",
+                          what_happened=f"{len(rest) - took} of {len(rest)}", rule="Every hour counts the orders Alpaca really took.")
+    brain.state("hold_hourly", dict(hour=stamp(now).isoformat(), at=D.iso(D.now()), resting=len(rest), taken=took))
     H.report(brain, [t for t in done if t])
 
 
