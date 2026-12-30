@@ -9748,5 +9748,101 @@
     168
    ]
   ]
+ },
+ {
+  "ticker": "CRWD",
+  "base_close": 263.13,
+  "price": 273.26,
+  "gap_pct": 3.8,
+  "rise_pct": 0.9,
+  "sess_high": 273.26,
+  "cap_b": 271.2,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-30T04:15-05:00",
+  "headline": "Bill Ackman Flags \u2018Massive Global Cyber Security Problem\u2019 As Palantir Security Chief Posts Tips After Google Gemini AI Hack \u2014 CRWD, PANW, OKTA Inch Higher",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 52,
+   "mentions": 7,
+   "before": 1
+  },
+  "avg_volume": 10455814,
+  "volume_feed": "SIP",
+  "runup_pct": 2.7,
+  "recent_trades": 594,
+  "recent_dollars": 4560579,
+  "recent_last": 270.88,
+  "thin": false,
+  "news_grade": "C"
+ },
+ {
+  "ticker": "FTNT",
+  "base_close": 208.01,
+  "price": 215.92,
+  "gap_pct": 3.8,
+  "rise_pct": 0.8,
+  "sess_high": 216.0,
+  "cap_b": 152.8,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-30T04:15-05:00",
+  "headline": "Dow, S&P 500, Nasdaq Futures Recover Overnight Ahead Of Fed December Minutes \u2014 PANW, RBLX, AAPL, FTNT In Focus",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 173,
+   "mentions": 1,
+   "before": 0
+  },
+  "avg_volume": 6432476,
+  "volume_feed": "SIP",
+  "runup_pct": 6.6,
+  "recent_trades": 170,
+  "recent_dollars": 1146247,
+  "recent_last": 214.56,
+  "thin": false,
+  "news_grade": "C"
+ },
+ {
+  "ticker": "PANW",
+  "base_close": 507.71,
+  "price": 525.65,
+  "gap_pct": 3.5,
+  "rise_pct": 0.5,
+  "sess_high": 527.0,
+  "cap_b": 416.8,
+  "volume": 0,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-30T04:15-05:00",
+  "headline": "Bill Ackman Flags \u2018Massive Global Cyber Security Problem\u2019 As Palantir Security Chief Posts Tips After Google Gemini AI Hack \u2014 CRWD, PANW, OKTA Inch Higher",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 27,
+   "mentions": 11,
+   "before": 1
+  },
+  "avg_volume": 7787431,
+  "volume_feed": "SIP",
+  "runup_pct": 2.9,
+  "recent_trades": 1216,
+  "recent_dollars": 7506924,
+  "recent_last": 522.87,
+  "thin": false,
+  "news_grade": "C"
  }
 ]
