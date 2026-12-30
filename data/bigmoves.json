@@ -827,6 +827,18 @@
     "2026-12-30T04:17:45.780068948+00:00",
     3193
    ]
-  ]
+  ],
+  "later": {
+   "status": "ok",
+   "day": "2026-12-30",
+   "first_close": 3.88,
+   "open": 3.73,
+   "close": 3.7,
+   "first_close_change": -17.55,
+   "open_change": -20.74,
+   "change": -21.38,
+   "high": 5.285,
+   "against": 12.3
+  }
  }
 ]
