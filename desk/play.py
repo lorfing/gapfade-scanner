@@ -208,7 +208,7 @@ def enter(brain, rule, day, opens):
             continue
         raw = dict(play=True, pre_gap=round(gap, 2), ret20=round(r, 2), seen=px)
         qty = int(rule["size"] // px)
-        why = ("already short since the night" if s in held else "cannot be shorted on Alpaca" if not shortable[s]
+        why = ("already held by another trade" if s in held else "cannot be shorted on Alpaca" if not shortable[s]
                else "one share costs too much" if qty < 1 else "no capital left" if room < 1 else "")
         room -= not why
         rows.append(row(rule, day, s, "skipped" if why else "pending", qty=None if why else qty, reason=why, placed_at=iso(now()), raw=raw))

@@ -186,7 +186,7 @@ def turn(brain, H, plan, memory, now):
     out = H.finish(brain, stamp(now).isoformat(), ("dip",))
     for t in out:
         if t["raw"].get("flash") and t["status"] == "closed":  # sold at once and left out of every count
-            H.note(brain, t, status="flash", reason="only Alpaca's own price dipped")
+            H.note(brain, t, status="skipped", reason="only Alpaca's own price dipped, sold again at once")
     done = [t for t in done if t and not t["raw"].get("flash")] + [t for t in out if not t["raw"].get("flash")]
     if plan.get("on") and D.now() < stamp(now) + pd.Timedelta(minutes=15):
         bars = bars or memory.upto(now)
