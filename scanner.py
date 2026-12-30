@@ -107,7 +107,45 @@ def again(fn, *args, **kw):
             time.sleep(5 * (attempt + 1))
 
 
+def yahoo_login():
+    """Start over with Yahoo: a new session, without the saved cookie. yfinance keeps a cookie Yahoo no longer accepts (error 401),
+    in memory and on disk, and then fails for hours (Dec 29: no big move check for a whole evening)."""
+    from yfinance import cache, data
+    data.SingletonMeta._instances.pop(data.YfData, None)
+    try:
+        cache.get_cookie_cache().store("curlCffi", None)
+    except Exception as e:
+        print("yahoo cookie:", repr(e))
+
+
+def screen(q, offset):
+    """One page of Yahoo's stock list. Every new attempt logs in again."""
+    for attempt in range(4):
+        try:
+            return yf.screen(q, offset=offset, size=250, sortField="intradaymarketcap", sortAsc=False).get("quotes", [])
+        except Exception as e:
+            print(f"yahoo list: attempt {attempt + 1} failed:", repr(e)[:200])
+            if attempt == 3:
+                raise
+            time.sleep(4 * attempt)
+            yahoo_login()
+
+
 def universe():
+    """The stocks to watch: {ticker: market cap}. The list hardly changes in a day, so without Yahoo the last one is used for up to a day."""
+    try:
+        LAST_LIST.update(at=time.time(), caps=_universe())
+    except Exception:
+        if time.time() - LAST_LIST.get("at", 0) > 86400:
+            raise
+        print("yahoo list: using the last one")
+    return dict(LAST_LIST["caps"])
+
+
+LAST_LIST = {}
+
+
+def _universe():
     q = EquityQuery("and", [
         EquityQuery("eq", ["region", "us"]),
         EquityQuery("gt", ["intradaymarketcap", MIN_MARKET_CAP]),
@@ -116,8 +154,7 @@ def universe():
     ])
     out, off = {}, 0
     while len(out) < MAX_TICKERS:
-        r = again(yf.screen, q, offset=off, size=250, sortField="intradaymarketcap", sortAsc=False)
-        quotes = r.get("quotes", [])
+        quotes = screen(q, off)
         if not quotes:
             break
         for x in quotes:
@@ -1094,6 +1131,7 @@ def loop(max_minutes=320):
                 bigmove.run(sys.modules[__name__], now)
             except Exception as e:
                 print("big move error:", repr(e))
+                FAILED.append(dict(at=now.isoformat(timespec="minutes"), error="big moves " + type(e).__name__))
             try:
                 bigtrack.run(sys.modules[__name__], pd.Timestamp.now(tz=NY))
             except Exception as e:

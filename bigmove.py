@@ -57,7 +57,7 @@ def setup_day(now):
     return f"{d:%Y-%m-%d}"
 
 
-def quotes():
+def quotes(sc):
     q = EquityQuery("and", [
         EquityQuery("eq", ["region", "us"]),
         EquityQuery("gt", ["intradaymarketcap", MIN_CAP]),
@@ -66,7 +66,7 @@ def quotes():
     ])
     out, off = {}, 0
     while off < 6000:
-        page = yf.screen(q, offset=off, size=250, sortField="intradaymarketcap", sortAsc=False).get("quotes", [])
+        page = sc.screen(q, off)
         if not page:
             break
         out.update({x["symbol"]: x for x in page if x.get("exchange") in EXCHANGES})
@@ -137,7 +137,7 @@ def run(sc, now, dry=False):
     if not session:
         print("big move: market session closed")
         return
-    qs = quotes()
+    qs = quotes(sc)
     night = sc.alpaca_overnight([t for t in qs if "-" not in t and "." not in t]) if session == "night" else {}
     log = json.loads(LOG.read_text()) if LOG.exists() else []
     if not dry and bigtrack.record_path(log, night, now):
