@@ -35,5 +35,5 @@ Bot vs Alfredo's recap: same outcome on 7 of 11 trades. ⚠️ marks a trade whe
 | 2026-12-29 | MRSH | 4.8% | C | +4.5% | – | no fill: no buyer at $223.88 or better within 30 min (last price $225.00) | – | – |
 | 2026-12-29 | DNLI | 6.0% | D | +5.8% | – | no fill: no buyer at $23.66 or better within 30 min (last price $23.78) | – | – |
 | 2026-12-29 | YOU | 6.7% | C | +0.3% | -0.7% | at the open | 60.80 → 61.24 | -36 ⚠️ |
-| 2026-12-29 | NEM | 3.7% | C | ? | – | no fill: no buyer at $109.71 or better within 30 min (last price $110.26) | – | – |
-| 2026-12-29 | DEO | 4.6% | C | ? | – | no fill: no buyer at $101.50 or better within 30 min (last price $102.01) | – | – |
+| 2026-12-29 | NEM | 3.7% | C | +3.4% | – | no fill: no buyer at $109.71 or better within 30 min (last price $110.26) | – | – |
+| 2026-12-29 | DEO | 4.6% | C | +4.6% | – | no fill: no buyer at $101.50 or better within 30 min (last price $102.01) | – | – |

@@ -9714,10 +9714,14 @@
    "open_yahoo": 106.5,
    "p1030": 106.11,
    "high_before_open": 110.26,
+   "close": 104.74,
+   "day_high": 107.08,
    "short_open_pct": 3.41,
-   "short_p1030_pct": 3.76
+   "short_p1030_pct": 3.76,
+   "short_close_pct": 5.01
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "DEO",
@@ -9772,10 +9776,14 @@
    "open_yahoo": 97.36,
    "p1030": 97.08,
    "high_before_open": 102.01,
+   "close": 96.36,
+   "day_high": 97.42,
    "short_open_pct": 4.63,
-   "short_p1030_pct": 4.83
+   "short_p1030_pct": 4.83,
+   "short_close_pct": 5.54
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "CRWD",
@@ -9818,10 +9826,14 @@
    "open_yahoo": 272.0,
    "p1030": 278.77,
    "high_before_open": 274.0,
+   "close": 272.03,
+   "day_high": 280.66,
    "short_open_pct": 0.65,
-   "short_p1030_pct": -2.02
+   "short_p1030_pct": -2.02,
+   "short_close_pct": 0.45
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "FTNT",
@@ -9864,10 +9876,14 @@
    "open_yahoo": 212.0,
    "p1030": 217.4,
    "high_before_open": 217.5,
+   "close": 214.79,
+   "day_high": 219.0,
    "short_open_pct": 1.82,
-   "short_p1030_pct": -0.69
+   "short_p1030_pct": -0.69,
+   "short_close_pct": 0.52
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "PANW",
@@ -9910,10 +9926,14 @@
    "open_yahoo": 516.85,
    "p1030": 533.64,
    "high_before_open": 528.99,
+   "close": 522.9,
+   "day_high": 535.85,
    "short_open_pct": 1.82,
-   "short_p1030_pct": -1.52
+   "short_p1030_pct": -1.52,
+   "short_close_pct": 0.52
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "DYN",
@@ -9951,10 +9971,14 @@
    "open_yahoo": 17.74,
    "p1030": 17.41,
    "high_before_open": 18.7,
+   "close": 17.2,
+   "day_high": 17.9,
    "short_open_pct": 5.13,
-   "short_p1030_pct": 6.9
+   "short_p1030_pct": 6.9,
+   "short_close_pct": 8.02
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "NET",
@@ -9997,10 +10021,14 @@
    "open_yahoo": 407.76,
    "p1030": 425.17,
    "high_before_open": 411.0,
+   "close": 417.02,
+   "day_high": 428.15,
    "short_open_pct": 0.47,
-   "short_p1030_pct": -3.76
+   "short_p1030_pct": -3.76,
+   "short_close_pct": -1.77
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "RDY",
@@ -10038,10 +10066,14 @@
    "open_yahoo": 14.48,
    "p1030": 14.48,
    "high_before_open": 15.49,
+   "close": 14.48,
+   "day_high": 14.6,
    "short_open_pct": 6.52,
-   "short_p1030_pct": 6.52
+   "short_p1030_pct": 6.52,
+   "short_close_pct": 6.52
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "BBIO",
@@ -10079,10 +10111,14 @@
    "open_yahoo": 87.46,
    "p1030": 86.18,
    "high_before_open": 94.06,
+   "close": 85.67,
+   "day_high": 88.31,
    "short_open_pct": 7.02,
-   "short_p1030_pct": 8.38
+   "short_p1030_pct": 8.38,
+   "short_close_pct": 8.92
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "DD",
@@ -10120,10 +10156,14 @@
    "open_yahoo": 152.96,
    "p1030": 152.16,
    "high_before_open": 167.61,
+   "close": 151.76,
+   "day_high": 153.35,
    "short_open_pct": 8.74,
-   "short_p1030_pct": 9.22
+   "short_p1030_pct": 9.22,
+   "short_close_pct": 9.46
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "KRC",
@@ -10161,10 +10201,14 @@
    "open_yahoo": 34.25,
    "p1030": 33.54,
    "high_before_open": 36.41,
+   "close": 32.99,
+   "day_high": 34.25,
    "short_open_pct": 6.45,
-   "short_p1030_pct": 7.88
+   "short_p1030_pct": 7.88,
+   "short_close_pct": 9.39
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "BB",
@@ -10202,9 +10246,13 @@
    "open_yahoo": 13.67,
    "p1030": 14.46,
    "high_before_open": 13.86,
+   "close": 14.47,
+   "day_high": 14.67,
    "short_open_pct": -0.29,
-   "short_p1030_pct": -6.32
+   "short_p1030_pct": -6.32,
+   "short_close_pct": -6.4
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  }
 ]
