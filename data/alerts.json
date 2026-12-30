@@ -9844,5 +9844,32 @@
   "recent_last": 522.87,
   "thin": false,
   "news_grade": "C"
+ },
+ {
+  "ticker": "DYN",
+  "base_close": 17.75,
+  "price": 18.7,
+  "gap_pct": 5.4,
+  "rise_pct": 0.0,
+  "sess_high": 18.7,
+  "cap_b": 3.3,
+  "volume": 365,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-30T04:30-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 2,
+   "filed": []
+  },
+  "avg_volume": 2577877,
+  "volume_feed": "SIP",
+  "runup_pct": -4.5,
+  "recent_trades": 6,
+  "recent_dollars": 6699,
+  "recent_last": 18.7,
+  "thin": true,
+  "news_grade": "D"
  }
 ]
