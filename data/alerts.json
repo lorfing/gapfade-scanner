@@ -9703,7 +9703,21 @@
     106.78,
     2651
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $109.71 or better within 30 min (last price $110.26)"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 106.5,
+   "open_yahoo": 106.5,
+   "p1030": 106.11,
+   "high_before_open": 110.26,
+   "short_open_pct": 3.41,
+   "short_p1030_pct": 3.76
+  },
+  "open_done": true
  },
  {
   "ticker": "DEO",
@@ -9747,7 +9761,21 @@
     97.22,
     168
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "not traded",
+   "reason": "no buyer at $101.50 or better within 30 min (last price $102.01)"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 97.29,
+   "open_yahoo": 97.36,
+   "p1030": 97.08,
+   "high_before_open": 102.01,
+   "short_open_pct": 4.63,
+   "short_p1030_pct": 4.83
+  },
+  "open_done": true
  },
  {
   "ticker": "CRWD",
@@ -9779,7 +9807,21 @@
   "recent_dollars": 4560579,
   "recent_last": 270.88,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 271.49,
+   "open_yahoo": 272.0,
+   "p1030": 278.77,
+   "high_before_open": 274.0,
+   "short_open_pct": 0.65,
+   "short_p1030_pct": -2.02
+  },
+  "open_done": true
  },
  {
   "ticker": "FTNT",
@@ -9811,7 +9853,21 @@
   "recent_dollars": 1146247,
   "recent_last": 214.56,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 212,
+   "open_yahoo": 212.0,
+   "p1030": 217.4,
+   "high_before_open": 217.5,
+   "short_open_pct": 1.82,
+   "short_p1030_pct": -0.69
+  },
+  "open_done": true
  },
  {
   "ticker": "PANW",
@@ -9843,7 +9899,21 @@
   "recent_dollars": 7506924,
   "recent_last": 522.87,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 516.09,
+   "open_yahoo": 516.85,
+   "p1030": 533.64,
+   "high_before_open": 528.99,
+   "short_open_pct": 1.82,
+   "short_p1030_pct": -1.52
+  },
+  "open_done": true
  },
  {
   "ticker": "DYN",
@@ -9870,7 +9940,21 @@
   "recent_dollars": 6699,
   "recent_last": 18.7,
   "thin": true,
-  "news_grade": "D"
+  "news_grade": "D",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 17.74,
+   "open_yahoo": 17.74,
+   "p1030": 17.41,
+   "high_before_open": 18.7,
+   "short_open_pct": 5.13,
+   "short_p1030_pct": 6.9
+  },
+  "open_done": true
  },
  {
   "ticker": "NET",
@@ -9902,7 +9986,21 @@
   "recent_dollars": 3727164,
   "recent_last": 409,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 407.85,
+   "open_yahoo": 407.76,
+   "p1030": 425.17,
+   "high_before_open": 411.0,
+   "short_open_pct": 0.47,
+   "short_p1030_pct": -3.76
+  },
+  "open_done": true
  },
  {
   "ticker": "RDY",
@@ -9929,7 +10027,21 @@
   "recent_dollars": 798136,
   "recent_last": 15.49,
   "thin": false,
-  "news_grade": "D"
+  "news_grade": "D",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 14.48,
+   "open_yahoo": 14.48,
+   "p1030": 14.48,
+   "high_before_open": 15.49,
+   "short_open_pct": 6.52,
+   "short_p1030_pct": 6.52
+  },
+  "open_done": true
  },
  {
   "ticker": "BBIO",
@@ -9956,7 +10068,21 @@
   "recent_dollars": 13920,
   "recent_last": 94.0567,
   "thin": true,
-  "news_grade": "D"
+  "news_grade": "D",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 87.46,
+   "open_yahoo": 87.46,
+   "p1030": 86.18,
+   "high_before_open": 94.06,
+   "short_open_pct": 7.02,
+   "short_p1030_pct": 8.38
+  },
+  "open_done": true
  },
  {
   "ticker": "DD",
@@ -9983,7 +10109,21 @@
   "recent_dollars": 18604,
   "recent_last": 167.61,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 152.96,
+   "open_yahoo": 152.96,
+   "p1030": 152.16,
+   "high_before_open": 167.61,
+   "short_open_pct": 8.74,
+   "short_p1030_pct": 9.22
+  },
+  "open_done": true
  },
  {
   "ticker": "KRC",
@@ -10010,7 +10150,21 @@
   "recent_dollars": 64661,
   "recent_last": 36.41,
   "thin": false,
-  "news_grade": "D"
+  "news_grade": "D",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 34.06,
+   "open_yahoo": 34.25,
+   "p1030": 33.54,
+   "high_before_open": 36.41,
+   "short_open_pct": 6.45,
+   "short_p1030_pct": 7.88
+  },
+  "open_done": true
  },
  {
   "ticker": "BB",
@@ -10037,6 +10191,20 @@
   "recent_dollars": 2749755,
   "recent_last": 13.5199,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-30",
+   "open": 13.64,
+   "open_yahoo": 13.67,
+   "p1030": 14.46,
+   "high_before_open": 13.86,
+   "short_open_pct": -0.29,
+   "short_p1030_pct": -6.32
+  },
+  "open_done": true
  }
 ]
