@@ -10011,5 +10011,32 @@
   "recent_last": 36.41,
   "thin": false,
   "news_grade": "D"
+ },
+ {
+  "ticker": "BB",
+  "base_close": 12.95,
+  "price": 13.6,
+  "gap_pct": 5.0,
+  "rise_pct": 4.0,
+  "sess_high": 13.63,
+  "cap_b": 7.6,
+  "volume": 311835,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-30T07:45-05:00",
+  "headline": "BlackBerry Eyes Canada\u2019s Stock Market Crown After 2026 Wall Street Rally \u2014 Retail Bets On Nvidia-Powered AI At CES",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "avg_volume": 18062143,
+  "volume_feed": "SIP",
+  "runup_pct": -3.3,
+  "recent_trades": 1102,
+  "recent_dollars": 2749755,
+  "recent_last": 13.5199,
+  "thin": false,
+  "news_grade": "C"
  }
 ]
