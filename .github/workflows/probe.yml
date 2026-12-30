@@ -1,0 +1,137 @@
+name: probe
+on:
+  push:
+    branches: [claude/project-thread-fx193q]
+    paths: ["probe/**"]
+permissions:
+  contents: read
+env:
+  TEST: "1"
+jobs:
+  daily0:
+    continue-on-error: true   # no "run failed" email for a throwaway run
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install -q numpy pandas requests
+      - uses: actions/cache/restore@v6
+        with:
+          path: deskdata
+          key: none
+          restore-keys: desk-prices-
+      - env:
+          PYTHONUNBUFFERED: "1"
+          DESK_DATA: ${{ github.workspace }}/deskdata
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: |
+          python -u probe/daily.py 0
+          openssl cms -encrypt -aes256 -binary -in out.npz -outform DER -out out.enc probe/cert.pem
+          ls -l out.enc
+          base64 -w 8000 out.enc | sed 's/^/ENC:/'
+  daily1:
+    continue-on-error: true   # no "run failed" email for a throwaway run
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install -q numpy pandas requests
+      - uses: actions/cache/restore@v6
+        with:
+          path: deskdata
+          key: none
+          restore-keys: desk-prices-
+      - env:
+          PYTHONUNBUFFERED: "1"
+          DESK_DATA: ${{ github.workspace }}/deskdata
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: |
+          python -u probe/daily.py 1
+          openssl cms -encrypt -aes256 -binary -in out.npz -outform DER -out out.enc probe/cert.pem
+          ls -l out.enc
+          base64 -w 8000 out.enc | sed 's/^/ENC:/'
+  morning1:
+    continue-on-error: true   # no "run failed" email for a throwaway run
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install -q numpy pandas requests
+      - uses: actions/cache/restore@v6
+        with:
+          path: deskdata
+          key: none
+          restore-keys: desk-prices-
+      - env:
+          PYTHONUNBUFFERED: "1"
+          DESK_DATA: ${{ github.workspace }}/deskdata
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: |
+          python -u probe/morning.py 2016-01-01 2021-01-01
+          openssl cms -encrypt -aes256 -binary -in out.npz -outform DER -out out.enc probe/cert.pem
+          ls -l out.enc
+          base64 -w 8000 out.enc | sed 's/^/ENC:/'
+  morning2:
+    continue-on-error: true   # no "run failed" email for a throwaway run
+    needs: morning1
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install -q numpy pandas requests
+      - uses: actions/cache/restore@v6
+        with:
+          path: deskdata
+          key: none
+          restore-keys: desk-prices-
+      - env:
+          PYTHONUNBUFFERED: "1"
+          DESK_DATA: ${{ github.workspace }}/deskdata
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: |
+          python -u probe/morning.py 2021-01-01 2026-07-01
+          openssl cms -encrypt -aes256 -binary -in out.npz -outform DER -out out.enc probe/cert.pem
+          ls -l out.enc
+          base64 -w 8000 out.enc | sed 's/^/ENC:/'
+  halfhours:
+    continue-on-error: true   # no "run failed" email for a throwaway run
+    needs: morning2
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install -q numpy pandas requests
+      - uses: actions/cache/restore@v6
+        with:
+          path: deskdata
+          key: none
+          restore-keys: desk-prices-
+      - env:
+          PYTHONUNBUFFERED: "1"
+          DESK_DATA: ${{ github.workspace }}/deskdata
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: |
+          python -u probe/halfhours.py
+          openssl cms -encrypt -aes256 -binary -in out.npz -outform DER -out out.enc probe/cert.pem
+          ls -l out.enc
+          base64 -w 8000 out.enc | sed 's/^/ENC:/'
