@@ -1,4 +1,5 @@
 name: trading-desk
+run-name: ${{ inputs.hold == 'dips' && 'hourly' || 'trading-desk' }}      # Alfredo's loop looks for this name
 on:
   schedule:
     - cron: "25 */3 * * *"      # GitHub may skip some; Alfredo's loop also starts a shift each time it relaunches
@@ -20,14 +21,14 @@ on:
         type: string
         default: ""
       hold:
-        description: "Only Gianno's trades that last days: trade, or a check without trading (measure, rehearse)"
+        description: "Only Gianno's trades that last days: trade, or a check without trading (measure, check, rehearse)"
         type: string
         default: ""
 permissions:
   contents: read
   id-token: write               # lets the desk prove to the brain that it is this workflow; no database key needed
 concurrency:
-  group: ${{ (inputs.play || inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *')) && (inputs.hold && 'holds' || 'day-shorts') || 'trading-desk' }}     # a long shift must never hold up a trade
+  group: ${{ (inputs.play || inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *')) && (inputs.hold == 'dips' && 'hourly' || inputs.hold && 'holds' || 'day-shorts') || 'trading-desk' }}     # a long shift must never hold up a trade
   cancel-in-progress: false
 jobs:
   shift:
@@ -90,9 +91,13 @@ jobs:
           key: world-prices-${{ github.run_id }}
   hold:                           # Gianno's trades that last days, on the paper account
     if: ${{ inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *') }}
-    concurrency: hold-orders      # never two at once
+    concurrency: ${{ inputs.hold == 'dips' && 'hold-hourly' || 'hold-orders' }}      # never two at once
+    permissions:
+      contents: read
+      id-token: write
+      actions: write              # only to start its own successor
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ inputs.hold == 'dips' && 355 || 90 }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -108,6 +113,10 @@ jobs:
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: python desk/hold.py "$MODE"
+      - if: ${{ inputs.hold == 'dips' && !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ${{ job.status == 'success' && 'gh workflow run desk.yml --repo "$GITHUB_REPOSITORY" --ref main -f hold=dips' || 'echo "Alfredo starts the next one"' }}
   play:                           # Gianno's day trades on the paper account
     if: ${{ !inputs.hold && (inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *')) }}
     runs-on: ubuntu-latest

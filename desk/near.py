@@ -29,6 +29,32 @@ def asks(spec, h, l, c):
     return all(bool(OPS[op](feature(f, h, l, c), v)) for f, op, v in spec["when"])
 
 
+def so_far(sym):
+    """(high, low, price now) of today's session. Yahoo is not delayed. None when its prices are old or incomplete."""
+    import scanner
+    d = scanner.bars([sym], period="1d").get(sym)
+    if d is None or not len(d):
+        return None
+    m = d.index.hour * 60 + d.index.minute
+    d = d[(d.index.date == D.now().date()) & (m >= 570) & (m < 960)]
+    if len(d) < 20 or D.now() - d.index[-1] > pd.Timedelta(minutes=11) or d.index[0].hour * 60 + d.index[0].minute > 575:
+        return None
+    return float(d["High"].max()), float(d["Low"].min()), float(d["Close"].iloc[-1])
+
+
+def past(sym, day):
+    """Highs, lows and closes of the finished days before this one."""
+    end = pd.Timestamp(day).tz_localize(NY)
+    r = [q for q in D.bars([sym], "1Day", end - pd.Timedelta(days=400), end - pd.Timedelta(minutes=1), "all").get(sym, [])
+         if str(pd.Timestamp(q["t"]).tz_convert(NY).date()) < str(day)]
+    return [q["h"] for q in r], [q["l"] for q in r], [q["c"] for q in r], str(pd.Timestamp(r[-1]["t"]).tz_convert(NY).date())
+
+
+def now_asks(spec, before, today):
+    (h, l, c, _), (hi, lo, px) = before, today
+    return asks(spec, h + [hi], l + [lo], c + [px])
+
+
 def measure(specs):
     """Every day since 2016: what the day looked like 5 minutes before the close, what was paid then, and what the test assumed. Seen months only."""
     a, b = pd.Timestamp("2016-01-04", tz=NY), pd.Timestamp("2026-07-01", tz=NY)

@@ -6,7 +6,9 @@ What to trade is kept in the brain (desk_state key "hold"), because this repo an
 Trades go to desk_trades, ids "hold|idea|day|symbol". Started by Alfredo's loop, with GitHub's timer as a backup:
   coins   midnight UTC: sell what is due, then buy at the new day's first price
   funds   18:00 New York, when the futures the idea was tested on open again (4:05 after a weekend): in the evening or morning session
-  close   2 minutes before the close: get out of what is due, and enter the shorts whose day it is
+  close   5 minutes before the close: buy the funds whose day so far asks for it (near.py). 2 minutes before: get out of what is due,
+          and enter the shorts whose day it is. After the bell: hand in the sales meant for the next open
+  dips    all day and night, right after every full hour: coin ideas on hourly prices (dips.py). It runs for hours, then the next one takes over
 Every order has a fixed name and Alpaca refuses a name twice, so a second run can never trade twice. What is written in the brain decides
 when a trade ends, so a missed run is made up for by the next one. A start that comes too late is skipped, never chased.
 """
@@ -18,6 +20,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import play as D            # noqa: E402  (orders with fixed names, prices, messages)
+import near                 # noqa: E402
 import paper                # noqa: E402
 import trader as G          # noqa: E402
 import world as W           # noqa: E402
@@ -88,6 +91,14 @@ def due(lab, spec):
         with np.errstate(invalid="ignore"):
             hit &= np.asarray(OPS[op](x, val), bool)
     return hit
+
+
+def group(plan, which):
+    """The ideas of one job: coins (days), funds (evening), near (at the close), dips (hourly)."""
+    def job(x):
+        e = x["spec"]["entry"]
+        return "dips" if e == "chart" else "near" if e == "close" else "coins" if "/" in x["trade"] else "funds"
+    return [x for x in plan.get("leads", []) if job(x) == which]
 
 
 def mine(brain, **where):
@@ -195,17 +206,18 @@ def enter(brain, lead, kind, day, sym, side, exits, evening=False, **raw):
         return None                                            # done by an earlier run
     t = dict(id=key, strategy_id=lead["id"], ticker=sym, side=side, status="pending", reason="", placed_at=D.iso(D.now()),
              raw=dict(hold=True, key=lead["key"], kind=kind, day=str(day), exit=str(exits), **raw))
-    px = coin_price(sym) if kind == "coin" else quote(sym)
+    coin = "/" in sym
+    px = coin_price(sym) if coin else quote(sym)
     acc = G.api("GET", "/v2/account") or {}
     pos = position(sym)
     want = 1 if side == "long" else -1
     asset = G.api("GET", "/v2/assets/" + sym.replace("/", "%2F")) or {}
-    room = float(acc.get("non_marginable_buying_power" if kind == "coin" else "buying_power") or 0)
+    room = float(acc.get("non_marginable_buying_power" if coin else "buying_power") or 0)
     why = ("no price" if not px else "not tradable on Alpaca" if not asset.get("tradable")
            else "cannot be shorted on Alpaca" if want < 0 and not (asset.get("shortable") and asset.get("easy_to_borrow"))
            else "another trade holds the opposite position" if pos and pos[0] * want < 0
            else "another trade is short this stock" if pos and kind == "short" else "no capital left" if room < lead["size"] else "")
-    qty = 0 if why else round(lead["size"] / px, 6) if kind == "coin" else int(lead["size"] // px)
+    qty = 0 if why else round(lead["size"] / px, 6) if coin else int(lead["size"] // px)
     if not why and not qty:
         why = "one share costs too much"
     if why:
@@ -225,6 +237,9 @@ def leave(brain, t, evening=False):
     want = 1 if t["side"] == "long" else -1
     asked, n = float(t["qty"]), name("out", t) + f"-{D.now():%m%d}" + ("e" if evening else "")
     outs = t["raw"].get("outs", [])
+    for x in outs:                                             # a sale handed in for the open that did not go through
+        if (o := D.order(x)) and o["status"] not in DONE:
+            G.cancel_wait(o["id"])
     if n not in outs:                                          # every day tries under a new name, and all of them count
         note(brain, t, raw=t["raw"] | dict(outs=(outs := outs + [n])))
 
@@ -239,8 +254,8 @@ def leave(brain, t, evening=False):
                 return note(brain, t, status="gone", closed_at=D.iso(D.now()), reason="no position at Alpaca any more")
         else:
             alone = sum(x["ticker"] == t["ticker"] for x in mine(brain, status="open")) <= 1
-            coin = t["raw"]["kind"] == "coin"                 # the fee is taken in coins, so a little less is left than was bought
-            size = abs(pos[0]) if coin and alone else min(abs(pos[0]), asked - q)
+            net = 1 - t["raw"].get("fee", 0) / 100 if "/" in t["ticker"] and not alone else 1      # the fee is taken in coins, so a little less
+            size = min(abs(pos[0]), asked * net - q)                                               # is left than was bought
             work(n, t["ticker"], "sell" if want > 0 else "buy", size, evening)
             q, usd, at = total()
     if q < asked * 0.99:
@@ -255,6 +270,8 @@ def finish(brain, moment, kinds, evening=False):
     """Book what an interrupted run left behind, then close every trade whose time has come."""
     out = []
     for t in mine(brain, status="pending"):
+        if t["raw"]["kind"] not in kinds:                      # another job may be at work on it right now
+            continue
         q, usd, at = filled(name("in", t))
         live = [o for k in range(1, TRIES + 1) if (o := D.order(name("in", t) + ("" if k == 1 else f"-{k}"))) and o["status"] not in DONE]
         for o in live:
@@ -292,7 +309,7 @@ def free(brain, lead, until):
 
 
 def coins(brain, plan):
-    leads = [x for x in plan["leads"] if "/" in x["trade"]]
+    leads = group(plan, "coins")
     lab, start = W.coins(log), pd.Timestamp.now(tz=UTC)
     if start.hour == 23:                                       # come early, load the past, wait for the day to end
         D.wait_until((start.normalize() + pd.Timedelta(days=1, seconds=5)).tz_convert(NY))
@@ -328,7 +345,7 @@ def funds(brain, plan):
     the next trading day, when the fund does not trade yet: then it is bought at 4:05 that morning, the closest there is."""
     now = D.now()
     day = now.date()
-    leads = [x for x in plan["leads"] if "/" not in x["trade"]]
+    leads = group(plan, "funds")
     near = lambda at: at - pd.Timedelta(minutes=40) <= now < at + pd.Timedelta(minutes=30)
     eve, dawn = now.normalize() + pd.Timedelta(hours=18), now.normalize() + pd.Timedelta(hours=4, minutes=5)
     if not leads or not plan.get("on") or not D.session(day) or not (near(eve) or near(dawn)):
@@ -361,6 +378,29 @@ def dates(release, before, cal):
     return cal[k - before], cal[k + 1]
 
 
+def near_close(brain, plan, day, bell):
+    """Buy funds while the day is nearly over. The rule is read from the day so far, exactly as in the check on past days."""
+    leads, new, seen = [x for x in group(plan, "near") if plan.get("on") and day >= x["from"]], [], {}
+    if not leads or D.now() > bell - pd.Timedelta(minutes=3):
+        return new
+    after = sessions(day, D.now().date() + pd.Timedelta(days=20))
+    known = sessions(D.now().date() - pd.Timedelta(days=10), day)
+    before = {x["trade"]: near.past(x["trade"], day) for x in leads}
+    D.wait_until(bell - pd.Timedelta(minutes=5))
+    for x in leads:
+        sym = x["trade"]
+        now = seen[sym] = seen.get(sym) or near.so_far(sym) or near.so_far(sym)
+        ok = now and before[sym][3] == known[-2]
+        hit = bool(ok and near.now_asks(x["spec"], before[sym], now))
+        brain.state("hold_near_" + x["key"], dict(day=day, at=D.iso(D.now()), prices=bool(ok), hit=hit))
+        if not ok:
+            brain.mistake(id="hold-near-no-price", agent="gianno", title="A fund idea could not be read before the close", status="open",
+                          what_happened=f"No fresh price on {day}", rule="No price, no trade: it is never guessed.")
+        elif hit and free(brain, x, day):
+            new.append(enter(brain, x, "near", day, sym, "long", after[x["spec"]["exit"]["days"]], at=x["spec"]["exit"]["at"]))
+    return new
+
+
 def close(brain, plan):
     now = D.now()
     s = D.session(now.date())
@@ -378,17 +418,25 @@ def close(brain, plan):
             usd = float(np.median([v["v"] * v["vw"] for v in bs])) if len(bs) >= 15 else 0
             if usd >= shorts["min_dvol"] and bs[-1]["c"] >= 5:
                 todo.append((x, b, usd))
+    new = near_close(brain, plan, day, s[1])
     D.wait_until(s[1] - pd.Timedelta(minutes=2))
     evening = D.now() >= s[1]
-    done = finish(brain, day, ("fund", "short"), evening)
+    done = new + finish(brain, day, ("fund", "short", "near"), evening)
     if not evening:
         done += [enter(brain, shorts, "short", day, x["ticker"], "short", b, release=x["release"], dvol=round(usd)) for x, b, usd in todo]
-    late = [t for t in mine(brain, status="open") if t["raw"]["kind"] != "coin" and t["raw"]["exit"] <= day]
+    late = [t for t in mine(brain, status="open") if "/" not in t["ticker"] and t["raw"]["exit"] <= day]
     if late:                                                   # the bell came first: try once more in the evening session
         done = [t for t in done if t and t["id"] not in {x["id"] for x in late}] + [leave(brain, t, True) for t in late]
+    if any(x["spec"]["exit"]["at"] == "open" for x in group(plan, "near")):
+        D.wait_until(s[1] + pd.Timedelta(seconds=90))
+        for t in mine(brain, status="open"):                   # a market order handed in after the bell is carried out at the next open
+            if t["raw"].get("at") == "open" and t["raw"]["exit"] > day and not t["raw"].get("outs"):
+                n = name("out", t) + f"-{t['raw']['exit'][5:7]}{t['raw']['exit'][8:10]}o"
+                note(brain, t, raw=t["raw"] | dict(outs=[n]))
+                put(n, t["ticker"], "sell", qty=str(int(float(t["qty"]))), type="market", time_in_force="day")
     log("close done")
     report(brain, done)
-    stuck = [t for t in mine(brain, status="open") if t["raw"]["kind"] != "coin" and t["raw"]["exit"] <= day]
+    stuck = [t for t in mine(brain, status="open") if "/" not in t["ticker"] and t["raw"]["exit"] <= day]
     if stuck:
         brain.mistake(id="hold-not-closed", agent="gianno", title="A longer trade was not closed on its day", status="open",
                       what_happened=f"{len(stuck)} on {day}", rule="The next run closes whatever is past its day.")
@@ -399,7 +447,7 @@ def rehearse(brain, plan):
     """No trades: is the live signal the same as the test's on every past day, and does Alpaca take the orders? One order far away, withdrawn."""
     out = dict(at=D.iso(D.now()), leads={})
     labs = {}
-    for x in plan["leads"]:
+    for x in group(plan, "coins") + group(plan, "funds"):
         m = x["spec"]["market"]
         lab = labs[m] = labs.get(m) or (W.coins if m == "coins" else W.futures)(log)
         k, warm = lab.p.ix[x["spec"]["universe"]["symbols"][0]], W.L.WARM
@@ -407,11 +455,20 @@ def rehearse(brain, plan):
         frozen = brain.select("desk_strategies", "spec", [["id", "eq", x["id"]]])[0]["spec"] == x["spec"]
         out["leads"][x["id"]] = dict(same=bool((live[warm:-1] == test[warm + 1:]).all()), days=len(live), signals=int(test.sum()), frozen=frozen,
                                      prices_to=str(lab.p.dates[-1].date()), now=bool(live[-1]), last=[str(d.date()) for d in lab.p.dates[1:][live[:-1]][-5:]])
+    if new := group(plan, "near"):
+        day = str(D.now().date())
+        for x in new:
+            before, now = near.past(x["trade"], day), near.so_far(x["trade"])
+            out["leads"][x["id"]] = dict(days=len(before[0]), prices_to=before[3], seen_today=bool(now), now=bool(now and near.now_asks(x["spec"], before, now)),
+                                         frozen=brain.select("desk_strategies", "spec", [["id", "eq", x["id"]]])[0]["spec"] == x["spec"])
+    if group(plan, "dips"):
+        import dips
+        out["leads"] |= dips.rehearse(brain, group(plan, "dips"))
     n = f"hold-test-{D.now():%Y%m%d%H%M%S}"
     px = coin_price("BTC/USD")
     o = put(n, "BTC/USD", "buy", qty="0.001", type="limit", time_in_force="gtc", limit_price=str(round(px * 0.5)))
     out["order"] = [o and o.get("status"), G.cancel_wait(o["id"]).get("status") if o else None, (D.order(n) or {}).get("filled_qty")]
-    out["evening_quote"] = {x["trade"]: quote(x["trade"]) for x in plan["leads"] if "/" not in x["trade"]}
+    out["evening_quote"] = {x["trade"]: quote(x["trade"]) for x in plan["leads"] if "/" not in x.get("trade", "/")}
     if (plan.get("shorts") or {}).get("list"):
         cal = sessions(D.now().date() - pd.Timedelta(days=60), D.now().date() + pd.Timedelta(days=200))
         out["shorts"] = [dict(x, days=dates(x["release"], plan["shorts"]["before"], cal)) for x in plan["shorts"]["list"]]
@@ -435,6 +492,9 @@ def main():
     if mode in ("measure", "rehearse"):
         return dict(measure=measure, rehearse=rehearse)[mode](brain, plan)
     try:
+        if mode == "dips":
+            import dips
+            return dips.run(brain, sys.modules[__name__])
         dict(coins=coins, funds=funds, close=close)[mode](brain, plan)
     except Exception as e:
         brain.mistake(id="crash-hold", agent="gianno", title="The job for longer trades crashed", what_happened=f"{mode}: {type(e).__name__}: {str(e)[:300]}",

@@ -1089,6 +1089,18 @@ def start_job(name, **inputs):
         return False
 
 
+def hourly_alive():
+    """Is the job for the hourly coin orders there? It starts its own successor; this is for when that chain breaks."""
+    try:
+        r = requests.get(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/desk.yml/runs", params=dict(per_page=40),
+                         headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"}, timeout=20)
+        r.raise_for_status()
+        return any(x["display_title"] == "hourly" and x["status"] != "completed" for x in r.json()["workflow_runs"])
+    except Exception as e:
+        print("hourly:", repr(e))
+        return True      # no answer: do not start a second one blindly
+
+
 def loop(max_minutes=320):
     """Scan every 15 minutes (paper bot checks every 5) for up to ~5h20m, then hand over (GitHub's job limit is 6h).
     Runs weekends too: GitHub's timer once failed to restart it on a Sunday night, so Monday was never scanned."""
@@ -1122,6 +1134,8 @@ def loop(max_minutes=320):
                 asked.add(what)
         if last_cycle is None or now.floor("15min") != last_cycle:
             last_cycle = now.floor("15min")
+            if not hourly_alive():
+                start_job("desk.yml", hold="dips")
             try:
                 cycle(now)
             except Exception as e:
