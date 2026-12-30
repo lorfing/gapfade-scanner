@@ -25,6 +25,7 @@ for n, t in enumerate(T):
         bad.append(t); print("skipped", type(e).__name__, str(e)[:80].split("?")[0], flush=True)
     if n % 100 == 0: print(n, len(T), len(S), len(X), round(time.time() - t0), "s", flush=True)
 X = np.array(X); q = X[..., :4]
-np.savez_compressed("out.npz", days=np.array(days[:end]), t=np.array(dy, "int32"), sym=np.array(sy), prev=np.array(R)[:, 0].astype("float32"), open=np.array(R)[:, 1].astype("float32"), bad=np.array(bad), seen=near,
+jj = np.array([p.ix[s] for s in sy]); tt = np.array(dy)
+np.savez_compressed("out.npz", vol=vol[tt - 1, jj], r20=p.c[tt - 1, jj] / p.c[tt - 21, jj] - 1, ppx=p.raw[tt - 1, jj], days=np.array(days[:end]), t=np.array(dy, "int32"), sym=np.array(sy), prev=np.array(R)[:, 0].astype("float32"), open=np.array(R)[:, 1].astype("float32"), bad=np.array(bad), seen=near,
     P=np.where(np.isfinite(q), np.clip((q - 1) * 10000, -9999, 32000), -32768).round().astype("int16"), usd=np.nan_to_num(X[..., 4]).astype("float16"))
 print("rows", len(X), "skipped", len(bad))
