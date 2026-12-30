@@ -112,7 +112,7 @@ def note(brain, t, **x):
 
 
 def name(kind, t):
-    return f"hold-{kind}-{t['raw']['day']}-{t['raw']['key']}" + ("-" + t["ticker"] if t["raw"]["kind"] == "short" else "")
+    return f"hold-{kind}-{t['raw']['day']}-{t['raw']['key']}" + ("-" + t["ticker"] if t["raw"]["kind"] in ("short", "morning") else "")
 
 
 def position(sym):
@@ -421,7 +421,7 @@ def close(brain, plan):
     new = near_close(brain, plan, day, s[1])
     D.wait_until(s[1] - pd.Timedelta(minutes=2))
     evening = D.now() >= s[1]
-    done = new + finish(brain, day, ("fund", "short", "near"), evening)
+    done = new + finish(brain, day, ("fund", "short", "near", "morning"), evening)
     if not evening:
         done += [enter(brain, shorts, "short", day, x["ticker"], "short", b, release=x["release"], dvol=round(usd)) for x, b, usd in todo]
     late = [t for t in mine(brain, status="open") if "/" not in t["ticker"] and t["raw"]["exit"] <= day]
@@ -482,6 +482,15 @@ def main():
     plan = brain.state("hold")
     if not plan or not (plan.get("leads") or plan.get("shorts") or mode == "measure"):
         return log("nothing to trade")
+    if mode == "slip":
+        import slip
+        try:
+            return slip.main(brain, sys.modules[__name__])
+        except Exception as e:
+            brain.mistake(id="crash-slip", agent="gianno", title="The morning shorts job crashed", what_happened=f"{type(e).__name__}: {str(e)[:300]}",
+                          rule="Orders have fixed names, so the job can be started again; what is open is bought back at 11:30 or before the close.", status="open")
+            D.tell("⚠️ Gianno check\nThe morning shorts job stopped with an error. Claude looks into it.")
+            raise
     if mode == "check" and plan["check"].get("slip"):
         import slip
         return slip.measure(brain)

@@ -1129,6 +1129,8 @@ def loop(max_minutes=320):
                          ("funds", bool(ends_at) and 17 * 60 + 40 <= now.hour * 60 + now.minute < 18 * 60 + 15),
                          ("funds ", bool(ends_at) and 3 * 60 + 40 <= now.hour * 60 + now.minute < 4 * 60 + 15
                           and ((now - pd.Timedelta(days=1)).weekday() > 4 or session_close_time((now - pd.Timedelta(days=1)).date()) is None)),
+                         ("slip", bool(ends_at) and 8 * 60 + 30 <= now.hour * 60 + now.minute < 8 * 60 + 55),       # his morning shorts: in at 9:00 ...
+                         ("slip ", bool(ends_at) and 11 * 60 + 10 <= now.hour * 60 + now.minute < 11 * 60 + 45),      # ... out at 11:30
                          ("close", bool(ends_at) and 5 < to_close <= 40)):
             if on and what not in asked and start_job("desk.yml", hold=what.strip()):
                 asked.add(what)
