@@ -9903,5 +9903,32 @@
   "recent_last": 409,
   "thin": false,
   "news_grade": "C"
+ },
+ {
+  "ticker": "RDY",
+  "base_close": 14.6,
+  "price": 15.49,
+  "gap_pct": 6.1,
+  "rise_pct": 6.9,
+  "sess_high": 15.49,
+  "cap_b": 12.2,
+  "volume": 51586,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-30T05:15-05:00",
+  "headline": "",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "avg_volume": 2866288,
+  "volume_feed": "SIP",
+  "runup_pct": -0.1,
+  "recent_trades": 62,
+  "recent_dollars": 798136,
+  "recent_last": 15.49,
+  "thin": false,
+  "news_grade": "D"
  }
 ]
