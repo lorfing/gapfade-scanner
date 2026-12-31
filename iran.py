@@ -11,7 +11,6 @@ import re
 
 import pandas as pd
 import requests
-import yfinance as yf
 
 HOURS = 3
 OUTLETS = {"strike": 6, "iran": 8, "threat": 8, "ease": 8, "hormuz": 6}
@@ -78,13 +77,6 @@ def turns(by, state, now):
     return new
 
 
-def yahoo_day(symbol, now):
-    d = yf.Ticker(symbol).history(period="5d", interval="5m")["Close"].dropna()
-    if now - d.index[-1] > pd.Timedelta(minutes=40):
-        return None                                    # that market is closed
-    return float(d.iloc[-1] / d[d.index <= now - pd.Timedelta(hours=24)].iloc[-1] - 1) * 100
-
-
 def hyperliquid_day(coin, now):
     """Oil and Nasdaq trade there day and night, also at weekends."""
     ms = int(now.timestamp() * 1000)
@@ -97,16 +89,11 @@ def hyperliquid_day(coin, now):
 
 def markets(now):
     out = []
-    for name, symbol, coin in (("Oil", "CL=F", "xyz:CL"), ("Nasdaq", "NQ=F", "xyz:XYZ100")):
-        for source in (lambda: yahoo_day(symbol, now), lambda: hyperliquid_day(coin, now)):
-            try:
-                v = source()
-            except Exception as e:
-                print("market:", name, repr(e)[:150])
-                continue
-            if v is not None:
-                out.append(f"{name} {v:+.1f}%")
-                break
+    for name, coin in (("Oil", "xyz:CL"), ("Nasdaq", "xyz:XYZ100")):
+        try:
+            out.append(f"{name} {hyperliquid_day(coin, now):+.1f}%")
+        except Exception as e:
+            print("market:", name, repr(e)[:150])
     return "📊 " + ", ".join(out) + " in 24 hours" if out else ""
 
 
