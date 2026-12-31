@@ -97,7 +97,7 @@ SUFFIX = re.compile(r"[,.]?\s+(inc|incorporated|corp|corporat\w*|co|company|hold
 def names(ticker, yahoo_name):
     if ticker in ALIAS:
         return ALIAS[ticker].split("|")
-    n = (yahoo_name or ticker).strip()
+    n = (yahoo_name or ticker).strip().removeprefix("The ")
     for _ in range(6):
         n = SUFFIX.sub("", n).strip()
     return [n]
@@ -284,18 +284,18 @@ def list_or_kept(session, now):
 
 # ---- what is coming ----
 def results_ahead(start, end):
-    """[(time in New York, or None when Yahoo has no hour, ticker, text)] for the giants and yann's names."""
+    """[(time in New York, ticker, name, 'results' and when)] for the giants and yann's names."""
     out = []
     for off in range(0, 1000, 100):
         d = yf.Calendars(start=start.date(), end=end.date()).get_earnings_calendar(market_cap=10e9, filter_most_active=False, limit=100, offset=off, force=True)
         for t, r in d.iterrows():
-            if (r.get("Marketcap") or 0) < RESULTS_CAP and t not in ALSO or t == "GOOG" or "." in t:
+            if (r.get("Marketcap") or 0) < RESULTS_CAP and t not in ALSO or t == "GOOG" or "." in t or re.fullmatch(r"\w{4}[FY]", t):      # last: foreign shares outside the exchanges
                 continue
             at = pd.Timestamp(r["Event Start Date"])
             at = (at.tz_localize("UTC") if at.tzinfo is None else at).tz_convert(NY)
             when = {"BMO": "before the open", "AMC": "after the close"}.get(str(r.get("Timing")), "")
             if start <= at < end:
-                out.append((at, t, f"{names(t, r.get('Company'))[0]} ({t}): results" + (f", {when}" if when else ""), when))
+                out.append((at, t, f"{names(t, r.get('Company'))[0]} ({t})", "results " + when))
         if len(d) < 100:
             break
     return out
@@ -325,12 +325,15 @@ def agenda(now):
         print("results dates:", repr(e)[:200])
     if not rows:
         return None
-    lines, day = [], None
-    for at, _, text, when in sorted(rows, key=lambda r: r[0]):
-        if week and at.date() != day:
-            day = at.date()
-            lines.append(f"\n{at:%a %b %-d}")
-        lines.append("• " + text + ("" if when else f", {at.tz_convert(ROME):%a %H:%M} Rome"))
+    lines = []
+    for day in sorted({r[0].date() for r in rows}):
+        today = sorted((r for r in rows if r[0].date() == day), key=lambda r: r[0])
+        if week:
+            lines.append(f"\n{day:%a %b %-d}")
+        lines += ["• " + text + ("" if when else f", {at.tz_convert(ROME):%a %H:%M} Rome") for at, _, text, when in today if not (when or "").startswith("results")]
+        for part in ("results before the open", "results after the close", "results "):
+            if who := [text for _, _, text, when in today if when == part]:
+                lines.append(f"• {part.strip().capitalize()}: " + ", ".join(who))
     return ("📅 BIG DATES " + ("THIS WEEK" if week else f"TOMORROW ({first:%a %b %-d})") + "\n" + "\n".join(lines))
 
 
@@ -410,7 +413,7 @@ def dry():
         print(agenda(now + pd.Timedelta(days=d)) or f"no dates on day {d}")
     try:      # Yahoo's dates for results, a month ahead
         for at, _, text, when in sorted(results_ahead(now, now + pd.Timedelta(days=35)), key=lambda r: r[0]):
-            print(f"{at:%b %d %H:%M}", text)
+            print(f"{at:%b %d %H:%M}", text, when)
     except Exception as e:
         print("results dates:", repr(e))
     for t, alias in (("NVDA", ["Nvidia"]), ("ANT", ["Anthropic"])):      # does the news search answer from here?
