@@ -26,6 +26,7 @@ The five agents (Alfredo, Gianno, Francesca, Carlo, Corto) and their shared brai
 ## Huge news
 `bignews.py` (own loop, `bignews.yml`): big companies ($50B+) whose price really reacts to a type A announcement, up or down, any session,
 and a heads-up before known dates (`data/events.json`, results of the giants). Alerts only, Gianno does not trade them.
+`iran.py`, in the same loop: one alert when the Trump / Iran story really turns (many outlets at once), nights and weekends too.
 
 ## Setup
 Settings -> Secrets and variables -> Actions: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY`.
