@@ -10335,5 +10335,37 @@
   "recent_last": null,
   "thin": true,
   "news_grade": "C"
+ },
+ {
+  "ticker": "MSTR",
+  "base_close": 62.42,
+  "price": 66.0,
+  "gap_pct": 5.7,
+  "rise_pct": 5.7,
+  "sess_high": 66.35,
+  "cap_b": 27.5,
+  "volume": 4283704,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-30T19:30-05:00",
+  "headline": "Circle Internet vs. Strategy: Which Cryptoccurrency Business Has the Better Revenue Trend?",
+  "official": {
+   "shelf": true,
+   "sales1y": 8,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 97,
+   "mentions": 3,
+   "before": 5
+  },
+  "avg_volume": 37469174,
+  "volume_feed": "SIP",
+  "runup_pct": 1.5,
+  "recent_trades": 3054,
+  "recent_dollars": 21994125,
+  "recent_last": 64.65,
+  "thin": false,
+  "news_grade": "C"
  }
 ]
