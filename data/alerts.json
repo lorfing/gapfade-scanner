@@ -10561,6 +10561,11 @@
     "12-31 01:30",
     67.45,
     561096
+   ],
+   [
+    "12-31 01:45",
+    67.3,
+    564224
    ]
   ]
  },
@@ -10688,6 +10693,11 @@
     "12-31 01:30",
     13.31,
     263390
+   ],
+   [
+    "12-31 01:45",
+    13.34,
+    265579
    ]
   ]
  },
@@ -10924,6 +10934,11 @@
     "12-31 01:30",
     80.0,
     1787
+   ],
+   [
+    "12-31 01:45",
+    80.0,
+    1787
    ]
   ]
  },
@@ -11011,6 +11026,11 @@
     "12-31 01:30",
     57.0,
     31114
+   ],
+   [
+    "12-31 01:45",
+    57.14,
+    31944
    ]
   ]
  },
@@ -11154,5 +11174,35 @@
     2348
    ]
   ]
+ },
+ {
+  "ticker": "RBRK",
+  "base_close": 164.62,
+  "price": 173.02,
+  "gap_pct": 5.1,
+  "rise_pct": 0.0,
+  "sess_high": 173.02,
+  "cap_b": 34.4,
+  "volume": 17522,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-31T01:45-05:00",
+  "headline": "Why Are Investors Rushing Into Rubrik (RBRK) Ahead of 2027?",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 106,
+   "mentions": 3,
+   "before": 3
+  },
+  "runup_pct": 17.3,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C"
  }
 ]
