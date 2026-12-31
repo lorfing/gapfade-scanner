@@ -10280,7 +10280,14 @@
   "recent_dollars": 7439,
   "recent_last": 74.3917,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-30 22:15",
+    76.88,
+    3182
+   ]
+  ]
  },
  {
   "ticker": "BSX",
@@ -10334,7 +10341,14 @@
   "recent_dollars": 0,
   "recent_last": null,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-30 22:15",
+    17.64,
+    1011
+   ]
+  ]
  },
  {
   "ticker": "MSTR",
@@ -10407,6 +10421,11 @@
     "12-30 22:00",
     67.1,
     309901
+   ],
+   [
+    "12-30 22:15",
+    66.53,
+    344811
    ]
   ]
  },
@@ -10464,6 +10483,11 @@
     "12-30 22:00",
     13.32,
     209240
+   ],
+   [
+    "12-30 22:15",
+    13.29,
+    211814
    ]
   ]
  },
@@ -10506,7 +10530,62 @@
     "12-30 22:00",
     17.98,
     21236
+   ],
+   [
+    "12-30 22:15",
+    17.98,
+    21236
    ]
   ]
+ },
+ {
+  "ticker": "SCCO",
+  "base_close": 139.6,
+  "price": 144.95,
+  "gap_pct": 3.8,
+  "rise_pct": 0.0,
+  "sess_high": 144.95,
+  "cap_b": 119.1,
+  "volume": 704,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-30T22:15-05:00",
+  "headline": "Southern Copper (SCCO) Registers a Bigger Fall Than the Market: Important Facts to Note",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "runup_pct": -2.0,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C"
+ },
+ {
+  "ticker": "RIO",
+  "base_close": 76.35,
+  "price": 79.02,
+  "gap_pct": 3.5,
+  "rise_pct": 0.0,
+  "sess_high": 79.02,
+  "cap_b": 124.2,
+  "volume": 350,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-30T22:15-05:00",
+  "headline": "What Is Rio Tinto Group (LSE:RIO) Gaining From This India Aluminium Venture?",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "runup_pct": -1.6,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C"
  }
 ]
