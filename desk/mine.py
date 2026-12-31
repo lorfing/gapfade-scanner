@@ -219,22 +219,42 @@ def replay(brain, day):
 
 
 def drill(brain, H):
-    """Two shares through every step on the paper account: short, stop, half back, stop at the entry, out. Left out of every count."""
-    plan = brain.state("mine")
-    s, day = plan["drill"], f"{D.now():%Y-%m-%dT%H%M}"
-    px = price(H, s)
-    look_ = lambda t: {k: (D.order(t["raw"]["resting"]) or {}).get(k) for k in ("status", "type", "stop_price", "qty")}
-    t = enter(brain, H, plan | dict(key="drill", size=px * 2.05, version=0), day, s, (px * 1.03, px, px * 1.04, px * 0.9, px * 0.8))
-    out = dict(at=D.iso(D.now()), entry=[t["status"], t["reason"], t.get("qty"), t.get("entry_price")])
-    if t["status"] == "open":
-        out["stop"], first = look_(t), t["raw"]["resting"]
-        t = halve(brain, H, t)
-        out |= dict(half=H.filled(t["raw"]["half"]), stop2=look_(t), first_stop=D.order(first)["status"])
-        t = H.leave(brain, t)
-        out |= dict(stop2_after=look_(t)["status"], exit=[t["status"], t.get("exit_price"), t.get("pnl")], left=H.position(s))
-        if t["status"] == "closed":
-            H.note(brain, t, status="skipped", reason="a drill with two shares, not a trade")
-    brain.state("mine_drill", out)
+    """Two shares through every kind of exit on the paper account, with the same code as run(). Left out of every count, no messages."""
+    plan, out = brain.state("mine"), {}
+    s = plan["drill"]
+    mine = lambda: [t for t in H.mine(brain, status="open") if t["raw"]["kind"] == KIND]
+    if mine() or H.position(s):
+        return brain.state("mine_drill", dict(at=D.iso(D.now()), error="something is open, no drill now"))
+    # name: (stop, first target, second target) as a share of the price. Targets above the price count as reached at once
+    for name, (stop, one, two) in dict(stop=(1.0004, 0.9, 0.8), targets=(1.03, 1.01, 0.8), day_end=(1.03, 0.9, 0.8)).items():
+        px = price(H, s)
+        t = enter(brain, H, plan | dict(key="drill", size=px * 2.05, version=0), f"{D.now():%Y-%m-%dT%H%M}{name[0]}", s, (px, px, px * stop, px * one, px * two))
+        if t["status"] != "open":
+            out[name] = [t["status"], t["reason"]]
+            continue
+        steps, key, end = [f"in {t['entry_price']}"], t["id"], D.now() + pd.Timedelta(seconds=150)
+        again = lambda: next((x for x in H.mine(brain, id=key)), None)
+        try:
+            steps.append(f"stop {(D.order(t['raw']['resting']) or {}).get('status')}")
+            if name == "targets":                              # as if it had been sold higher, so the stop at the entry can rest
+                H.note(brain, t, entry_price=round(float(t["entry_price"]) * 1.02, 2))
+            while D.now() < end and (t := again())["status"] == "open":
+                for what, x in manage(brain, H, name == "day_end"):
+                    o = D.order(x["raw"]["resting"]) or {}
+                    steps.append(f"{what}: {x['status']} {x['reason']}, stop order {o.get('status')} {o.get('qty')} @ {o.get('stop_price')}")
+                    if what == "half":
+                        H.note(brain, x, raw=x["raw"] | dict(target2=round(px * 1.01, 2)))
+                D.time.sleep(5)
+        finally:                                               # whatever happened: nothing stays open
+            if (t := again())["status"] == "open":
+                t = H.leave(brain, t)
+                steps.append("closed by hand")
+            H.note(brain, t, status="skipped" if t["status"] == "closed" else t["status"], reason="a drill with two shares, not a trade")
+            out[name] = steps + [f"out {t.get('exit_price')}"]
+            brain.state("mine_drill", dict(at=D.iso(D.now()), steps=out))
+    D.time.sleep(3)
+    left = [o["client_order_id"] for o in G.api("GET", "/v2/orders", params=dict(status="open", limit=500)) or [] if o["symbol"] == s]
+    brain.state("mine_drill", dict(at=D.iso(D.now()), steps=out, position_left=H.position(s), orders_left=left))
     D.log("drill done")
 
 

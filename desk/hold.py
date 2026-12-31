@@ -498,6 +498,9 @@ def main():
         try:
             return M.main(brain, sys.modules[__name__], mode)
         except Exception as e:
+            if mode != "mine":                                 # a test never sends a message: its error is only written down
+                log("the test failed")
+                return brain.state("mine_test_error", dict(at=D.iso(D.now()), mode=mode, error=f"{type(e).__name__}: {str(e)[:500]}"))
             brain.mistake(id="crash-mine", agent="gianno", title="The job for Lorf's short crashed", what_happened=f"{mode}: {type(e).__name__}: {str(e)[:300]}",
                           rule="The stop rests at Alpaca and the job before the close buys back what is left.", status="open")
             D.tell("⚠️ Gianno check\nThe job for Lorf's short stopped with an error. Open shorts keep their stop and are bought back before the close. Claude looks into it.")
