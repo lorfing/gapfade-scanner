@@ -1144,6 +1144,8 @@ def loop(max_minutes=320):
                           and ((now - pd.Timedelta(days=1)).weekday() > 4 or session_close_time((now - pd.Timedelta(days=1)).date()) is None)),
                          ("slip", bool(ends_at) and 8 * 60 + 30 <= now.hour * 60 + now.minute < 8 * 60 + 55),       # his morning shorts: in at 9:00 ...
                          ("slip ", bool(ends_at) and 11 * 60 + 10 <= now.hour * 60 + now.minute < 11 * 60 + 45),      # ... out at 11:30
+                         ("mine", bool(ends_at) and 9 * 60 + 35 <= now.hour * 60 + now.minute < 10 * 60 + 5),         # Lorf's short, all day ...
+                         ("mine ", bool(ends_at) and 13 * 60 <= now.hour * 60 + now.minute < 13 * 60 + 30),           # ... and the job that waits to take over
                          ("close", bool(ends_at) and 5 < to_close <= 40)):
             if on and what not in asked and start_job("desk.yml", hold=what.strip()):
                 asked.add(what)
