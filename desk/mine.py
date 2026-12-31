@@ -226,13 +226,17 @@ def drill(brain, H):
     if mine() or H.position(s):
         return brain.state("mine_drill", dict(at=D.iso(D.now()), error="something is open, no drill now"))
     # name: (stop, first target, second target) as a share of the price. Targets above the price count as reached at once
-    for name, (stop, one, two) in dict(stop=(1.0004, 0.9, 0.8), targets=(1.03, 1.01, 0.8), day_end=(1.03, 0.9, 0.8)).items():
+    cases = [(f"stop{k}", 1.0002, 0.9, 0.8) for k in range(1, 9)] + [("targets", 1.03, 1.01, 0.8), ("day_end", 1.03, 0.9, 0.8)]
+    hit = False
+    for name, stop, one, two in cases:                         # the price must rise a hair for the stop: several short tries
+        if name.startswith("stop") and hit:
+            continue
         px = price(H, s)
-        t = enter(brain, H, plan | dict(key="drill", size=px * 2.05, version=0), f"{D.now():%Y-%m-%dT%H%M}{name[0]}", s, (px, px, px * stop, px * one, px * two))
+        t = enter(brain, H, plan | dict(key="drill", size=px * 2.05, version=0), f"{D.now():%Y-%m-%dT%H%M}{name}", s, (px, px, px * stop, px * one, px * two))
         if t["status"] != "open":
             out[name] = [t["status"], t["reason"]]
             continue
-        steps, key, end = [f"in {t['entry_price']}"], t["id"], D.now() + pd.Timedelta(seconds=150)
+        steps, key, end = [f"in {t['entry_price']}"], t["id"], D.now() + pd.Timedelta(seconds=40)
         again = lambda: next((x for x in H.mine(brain, id=key)), None)
         try:
             steps.append(f"stop {(D.order(t['raw']['resting']) or {}).get('status')}")
@@ -250,6 +254,7 @@ def drill(brain, H):
                 t = H.leave(brain, t)
                 steps.append("closed by hand")
             H.note(brain, t, status="skipped" if t["status"] == "closed" else t["status"], reason="a drill with two shares, not a trade")
+            hit |= any("closed stop," in x for x in steps)
             out[name] = steps + [f"out {t.get('exit_price')}"]
             brain.state("mine_drill", dict(at=D.iso(D.now()), steps=out))
     D.time.sleep(3)
