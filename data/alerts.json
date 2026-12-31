@@ -11657,5 +11657,32 @@
   "recent_last": 280.01,
   "thin": false,
   "news_grade": "B"
+ },
+ {
+  "ticker": "INVH",
+  "base_close": 27.28,
+  "price": 28.7,
+  "gap_pct": 5.2,
+  "rise_pct": 0.0,
+  "sess_high": 28.7,
+  "cap_b": 15.8,
+  "volume": 460,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-31T05:00-05:00",
+  "headline": "3 REITs That Could Be Ready to Give You a Pay Raise in January",
+  "official": {
+   "shelf": true,
+   "sales1y": 2,
+   "filed": []
+  },
+  "avg_volume": 5870650,
+  "volume_feed": "SIP",
+  "runup_pct": 0.5,
+  "recent_trades": 1,
+  "recent_dollars": 13200,
+  "recent_last": 28.6961,
+  "thin": true,
+  "news_grade": "C"
  }
 ]
