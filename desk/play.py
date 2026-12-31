@@ -145,6 +145,17 @@ def yahoo(syms, day):
     return out
 
 
+def read(syms, day, traded):
+    """Yahoo's prices, asked again with a new login when it leaves out stocks that did trade: (prices, share of those it knows)."""
+    import scanner
+    px = yahoo(sorted(syms), day)
+    known = lambda: len(traded & set(px)) / len(traded) if traded else 1.0
+    if known() < 0.9:
+        scanner.yahoo_login("csrf")
+        px |= yahoo(sorted(traded - set(px)), day)
+    return px, known()
+
+
 def pick(rule, base, price, usd):
     """Today's signals, biggest gap first: rows of (symbol, price, gap, 20-day move)."""
     rows = []
@@ -185,12 +196,21 @@ def enter(brain, rule, day, opens):
     base, last = daily(sorted(shortable), day, rule["when"])
     log(f"{len(shortable)} stocks, {len(base)} on the first list, prices to {last}")
     wait_until(opens - pd.Timedelta(minutes=15))
-    first = yahoo(sorted(base), day)
+    traded = {s for s, (_, d) in premarket(sorted(base), day).items() if d >= DOLLARS} if base else set()
+    first, share = read(base, day, traded)
+    seen = dict(day=str(day), at=iso(now()), prices_to=last, listed=len(base), traded=len(traded), read=len(first), covered=round(share, 3))
+    brain.state("play_last", seen)
+    if share < 0.8:                           # a blind morning must not look like a quiet one
+        raise RuntimeError(f"no price for {(1 - share) * 100:.0f}% of the stocks that traded before the open")
     base = {s: v for s, v in base.items() if s in first and abs(first[s] / v[0] - 1) * 100 >= NEAR}
     usd = {s: d for s, (_, d) in premarket(sorted(base), day).items()} if base else {}
     log(f"{len(base)} on the short list")
     wait_until(opens - pd.Timedelta(minutes=5, seconds=40))
-    signals = pick(rule, base, yahoo(sorted(base), day) if base else {}, usd)
+    price, share = read(base, day, set(base)) if base else ({}, 1.0)
+    signals = pick(rule, base, price, usd)
+    brain.state("play_last", seen | dict(near=len(base), covered_late=round(share, 3), signals=len(signals)))
+    if share < 0.8:
+        raise RuntimeError(f"no price for {(1 - share) * 100:.0f}% of the short list right before the open")
     if now() > opens - pd.Timedelta(minutes=2):
         log("too late for the open")
         brain.event("gianno", "Missed the open for the day shorts", "The price check took too long, so no order was sent.", "bad")
@@ -249,6 +269,12 @@ def book_entries(brain, rule, day):
 
 
 def leave(brain, rule, day, closes):
+    seen = brain.state("play_last") or {}
+    if rule.get("on") and seen.get("day") != str(day) and seen.get("missed") != str(day):
+        tell("⚠️ Gianno check\nThe day shorts job never read the prices this morning, so it opened no short. Claude looks into it.")
+        brain.state("play_last", seen | dict(missed=str(day)))
+        brain.mistake(id="play-no-morning", agent="gianno", title="No day shorts reading", what_happened=f"{day}: the job before the open never read the prices.",
+                      rule="The job before the close checks that the morning was read.", status="open")
     if not any(t["status"] in ("pending", "open") for t in todays(brain, day)):
         if now() > closes + pd.Timedelta(minutes=17):
             official(brain, day)
@@ -355,11 +381,17 @@ def main():
         else:
             log("not near the open or the close")
     except Exception as e:
+        tell("⚠️ Gianno check\nThe day shorts job stopped with an error. Claude looks into it. Open shorts are visible in Alpaca.")
+        e.told = True                         # said before anything else: the brain may be what is broken
         brain.mistake(id="crash-play", agent="gianno", title="The day shorts job crashed", what_happened=f"{type(e).__name__}: {str(e)[:300]}",
                       rule="Orders have fixed names, so the job can be started again at any time.", status="open")
-        tell("⚠️ Gianno check\nThe day shorts job stopped with an error. Claude looks into it. Open shorts are visible in Alpaca.")
         raise
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        if not getattr(e, "told", False):
+            tell("⚠️ Gianno check\nThe day shorts job could not start. Claude looks into it.")
+        raise

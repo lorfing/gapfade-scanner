@@ -501,10 +501,14 @@ def main():
             if mode != "mine":                                 # a test never sends a message: its error is only written down
                 log("the test failed")
                 return brain.state("mine_test_error", dict(at=D.iso(D.now()), mode=mode, error=f"{type(e).__name__}: {str(e)[:500]}"))
+            D.tell("⚠️ Gianno check\nThe job for Lorf's short stopped with an error. Open shorts keep their stop and are bought back before the close. Claude looks into it.")
+            e.told = True
             brain.mistake(id="crash-mine", agent="gianno", title="The job for Lorf's short crashed", what_happened=f"{mode}: {type(e).__name__}: {str(e)[:300]}",
                           rule="The stop rests at Alpaca and the job before the close buys back what is left.", status="open")
-            D.tell("⚠️ Gianno check\nThe job for Lorf's short stopped with an error. Open shorts keep their stop and are bought back before the close. Claude looks into it.")
             raise
+    if mode == "drill":
+        import drill
+        return drill.main(brain, sys.modules[__name__], plan["drill"])
     if mode == "check" and plan["check"].get("replay"):
         import slip
         return slip.replay(brain, plan["check"]["replay"])
@@ -527,9 +531,10 @@ def main():
             return dips.run(brain, sys.modules[__name__])
         dict(coins=coins, funds=funds, close=close)[mode](brain, plan)
     except Exception as e:
+        D.tell(f"⚠️ Gianno check\nThe job for his longer trades ({mode}) stopped with an error. Claude looks into it.")
+        e.told = True
         brain.mistake(id="crash-hold", agent="gianno", title="The job for longer trades crashed", what_happened=f"{mode}: {type(e).__name__}: {str(e)[:300]}",
                       rule="Orders have fixed names, so the job can be started again at any time.", status="open")
-        D.tell("⚠️ Gianno check\nThe job for his longer trades stopped with an error. Claude looks into it.")
         raise
 
 
@@ -537,6 +542,7 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:
-        if sys.argv[1] == "slip" and not getattr(e, "told", False):
-            D.tell("⚠️ Gianno check\nThe morning shorts job could not start. No short was opened by it. Claude looks into it.")
+        what = dict(slip="morning shorts", mine="Lorf's short", dips="hourly coin orders", coins="coin trades", funds="fund trades", close="trades due at the close").get(sys.argv[1])
+        if what and not getattr(e, "told", False):
+            D.tell(f"⚠️ Gianno check\nThe job for the {what} could not start. Claude looks into it.")
         raise
