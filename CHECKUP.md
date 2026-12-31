@@ -7,7 +7,7 @@ The desk's own round (`desk/AI_ROUND.md`, just before it) looks after ideas, res
 ## Every day
 Is everything that should run, running? Look for silence as well as for errors.
 
-1. **Jobs** (`gh api repos/lorfing/gapfade-scanner/actions/workflows/<file>/runs`): `scan.yml` and `watch.yml` each have a run in
+1. **Jobs** (`gh api repos/lorfing/gapfade-scanner/actions/workflows/<file>/runs`): `scan.yml`, `watch.yml` and `bignews.yml` each have a run in
    progress that started under 6 hours ago; `desk.yml` finished one in the last 8 hours; `bell.yml` ran on the last trading day.
    Explain every failed or cancelled run since the last check.
 2. **Signs of life:** `data/heartbeat.json` on main under 45 minutes old with `failed` empty; every row in `desk_checks` passes and
@@ -34,7 +34,10 @@ The daily check first, then:
 4. **Something new.** Search for one new data source, tool or method that could give yann an edge or save work: free first, with a real
    link, and checked against what `desk_strategies` and `desk_research` already hold. Bring the best one as a suggestion, or say
    there was none. Small improvements that change no trading can be built straight away.
-5. **Report** in under 80 words: what was fixed, what was removed, the one new idea.
+5. **Big dates.** Refresh `data/events.json` for the next four weeks (keynotes, share unlocks, court and drug decision dates of companies worth
+   $50B+; results dates come by themselves): only dates with a source, `"sure": false` when not confirmed, past ones removed.
+   Read the alerts of the week in `data/bignews.json`: were they really huge news?
+6. **Report** in under 80 words: what was fixed, what was removed, the one new idea.
 
 ## Rules
 - Trading rules (Alfredo's thresholds, Gianno's entries, exits and sizes) and any strategy are chosen by yann. Suggest, never change.
