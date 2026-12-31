@@ -1,4 +1,22 @@
 {
- "sent": [],
+ "sent": [
+  {
+   "ticker": "FCX",
+   "base": 50.03,
+   "price": 56.2,
+   "move": 12.3,
+   "at": "2026-12-31T10:45:46+00:00",
+   "excess": 12.4,
+   "name": "Freeport-McMoRan",
+   "kind": "unclear",
+   "guess": "gov",
+   "headline": "Trump Imposes 15% Tariff on Refined Copper Imports, Rate Set to Double in 2028: Freeport-McMoRan, Souther",
+   "outlet": "Benzinga",
+   "outlets": 1,
+   "filed": [],
+   "wide": false,
+   "time": "2026-12-31T05:46-05:00"
+  }
+ ],
  "reminded": []
 }
