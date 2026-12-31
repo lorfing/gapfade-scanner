@@ -211,7 +211,7 @@ def known(sent, ticker, kind, up, now):
 
 def fmt(h):
     up = h["move"] > 0
-    label = KINDS[h["kind"]][0] if h["kind"] in KINDS else "Reason not clear yet"
+    label = KINDS[h["kind"]][0] if h["kind"] in KINDS else f"{KINDS[h['guess']][0]}, but few sources so far" if h.get("guess") else "Reason not clear yet"
     lines = [f"{'🟢' if up else '🔴'} {h['name']} ({h['ticker']}) {'UP' if up else 'DOWN'} {abs(h['move']):.1f}%",
              f"{h['base']:.2f} → {h['price']:.2f}", f"📌 {label}"]
     if h.get("headline"):
@@ -263,7 +263,7 @@ def check(now, state, dry=False):
             continue
         if bigmove.split_near(t, now):
             continue
-        hits.append(x | dict(name=alias[0], kind=why, headline=headline, outlet=outlet, outlets=n, filed=[f for f in filed if f in FILED],
+        hits.append(x | dict(name=alias[0], kind=why, guess=kind, headline=headline, outlet=outlet, outlets=n, filed=[f for f in filed if f in FILED],
                              wide=why == "gov" and bool(WIDE.search(headline)), time=now.isoformat(timespec="minutes")))
     if any(h["wide"] for h in hits):      # a law or a tariff moves a whole sector: tell it once, with everybody it hits
         told = any(a.get("wide") and now - pd.Timestamp(a["time"]) < pd.Timedelta(hours=12) for a in state["sent"])
@@ -408,6 +408,11 @@ def dry():
     print(message(hits, now) if hits else "nothing to send")
     for d in range(0, 8):
         print(agenda(now + pd.Timedelta(days=d)) or f"no dates on day {d}")
+    try:      # Yahoo's dates for results, a month ahead
+        for at, _, text, when in sorted(results_ahead(now, now + pd.Timedelta(days=35)), key=lambda r: r[0]):
+            print(f"{at:%b %d %H:%M}", text)
+    except Exception as e:
+        print("results dates:", repr(e))
     for t, alias in (("NVDA", ["Nvidia"]), ("ANT", ["Anthropic"])):      # does the news search answer from here?
         got = news_about(t, alias[0], now.tz_convert("UTC") - pd.Timedelta(days=1))
         print(t, len(got), "headlines, newest", max(got)[0] if got else None, {k: len(v) for k, v in judge(got, t, alias).items()})
