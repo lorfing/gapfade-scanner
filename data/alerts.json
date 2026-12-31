@@ -10286,6 +10286,11 @@
     "12-30 22:15",
     76.88,
     3182
+   ],
+   [
+    "12-30 22:30",
+    76.77,
+    6609
    ]
   ]
  },
@@ -10345,6 +10350,11 @@
   "night_path": [
    [
     "12-30 22:15",
+    17.64,
+    1011
+   ],
+   [
+    "12-30 22:30",
     17.64,
     1011
    ]
@@ -10426,6 +10436,11 @@
     "12-30 22:15",
     66.53,
     344811
+   ],
+   [
+    "12-30 22:30",
+    66.63,
+    366927
    ]
   ]
  },
@@ -10488,6 +10503,11 @@
     "12-30 22:15",
     13.29,
     211814
+   ],
+   [
+    "12-30 22:30",
+    13.23,
+    224924
    ]
   ]
  },
@@ -10535,6 +10555,11 @@
     "12-30 22:15",
     17.98,
     21236
+   ],
+   [
+    "12-30 22:30",
+    17.98,
+    21236
    ]
   ]
  },
@@ -10561,7 +10586,14 @@
   "recent_dollars": 0,
   "recent_last": null,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-30 22:30",
+    144.95,
+    707
+   ]
+  ]
  },
  {
   "ticker": "RIO",
@@ -10582,6 +10614,38 @@
    "filed": []
   },
   "runup_pct": -1.6,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-30 22:30",
+    79.02,
+    460
+   ]
+  ]
+ },
+ {
+  "ticker": "FCX",
+  "base_close": 50.03,
+  "price": 55.43,
+  "gap_pct": 10.8,
+  "rise_pct": 0.0,
+  "sess_high": 55.43,
+  "cap_b": 71.8,
+  "volume": 9151,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-30T22:30-05:00",
+  "headline": "Freeport-McMoRan (FCX) Sees a More Significant Dip Than Broader Market: Some Facts to Know",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "runup_pct": -1.5,
   "recent_trades": 0,
   "recent_dollars": 0,
   "recent_last": null,
