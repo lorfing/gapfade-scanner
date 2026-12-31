@@ -11989,5 +11989,32 @@
   },
   "open_done": true,
   "close_done": true
+ },
+ {
+  "ticker": "MDLN",
+  "base_close": 39.29,
+  "price": 40.75,
+  "gap_pct": 3.7,
+  "rise_pct": 3.7,
+  "sess_high": 40.75,
+  "cap_b": 51.5,
+  "volume": 1070041,
+  "session": "post",
+  "weekend": false,
+  "alert_time": "2026-12-31T16:45-05:00",
+  "headline": "Medline: The Latest Quarter Mapped in 3 Takeaways",
+  "official": {
+   "shelf": false,
+   "sales1y": 3,
+   "filed": []
+  },
+  "avg_volume": 12203990,
+  "volume_feed": "SIP",
+  "runup_pct": -5.7,
+  "recent_trades": 13704,
+  "recent_dollars": 93114084,
+  "recent_last": 39.29,
+  "thin": false,
+  "news_grade": "B"
  }
 ]
