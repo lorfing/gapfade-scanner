@@ -76,6 +76,30 @@ def measure(brain):
             D.log(i + 1, "looked at")
 
 
+def replay(brain, day):
+    """A morning that is over, read again the way enter() reads it, with real bids and asks. Only a note in the brain: it never becomes a trade."""
+    rule, at = brain.state("slip"), lambda hm: pd.Timestamp(f"{day} {hm}").tz_localize(NY)
+    can = D.stocks()
+    base, last = D.daily(sorted(can), day, [])
+    close = {s: v[0] for s, v in base.items()}
+    b = D.bars(sorted(close), "5Min", at("04:00"), at("08:59:59"), n=200)
+    part = lambda s, hm: [q for q in b[s] if pd.Timestamp(q["t"]) < at(hm)]
+    usd = {s: sum(q["v"] * q["vw"] for q in part(s, "08:40")) for s in b}
+    fit, crowd = signals(rule, close, {s: (b[s][-1]["c"], max(q["h"] for q in b[s])) for s in b}, usd)
+    rows = [dict(ticker=s, seen=px, gap=round(g, 2), off=round(off, 2), can=can[s], quotes=[quote_at(s, at(hm)) for hm in ("09:00:45", "09:03:00", "11:30:05")])
+            for s, px, hi, g, off in fit]
+    usual = {}
+    for d in pd.bdate_range(pd.Timestamp(day) - pd.Timedelta(days=9), day):      # how many stocks have traded by 8:50 on other mornings?
+        t = lambda hm: pd.Timestamp(f"{d.date()} {hm}").tz_localize(NY)
+        x = D.bars(sorted(close), "30Min", t("04:00"), t("08:49:59"), n=400)
+        usual[str(d.date())] = [len(x), sum(sum(q["v"] * q["vw"] for q in y) >= D.DOLLARS for y in x.values())]
+    if str(day) == str(D.now().date()):                        # the same reading as in the morning, with Yahoo as it answers now
+        first, traded = read_all(close, day)
+        usual["yahoo"] = dict(read=len(first), traded=len(traded), covered=round(coverage(traded, first), 3))
+    brain.state("slip_replay", dict(day=str(day), at=D.iso(D.now()), prices_to=last, listed=len(close), traded=sum(bool(part(s, "08:50")) for s in b), jumping=crowd, rows=rows, usual=usual))
+    D.log("replay done")
+
+
 def morning(syms, day, sip):
     """{symbol: (last price, high since 4:00)} right now. High: all exchanges until 8:40, Yahoo (not delayed) after that."""
     import scanner
@@ -88,6 +112,24 @@ def morning(syms, day, sip):
                 last, late = float(y["Close"].iloc[-1]), y[y.index >= at("08:40")]
                 out[s] = last, max([q["h"] for q in sip.get(s, [])] + [float(late["High"].max()) if len(late) else 0, last])
     return out
+
+
+def coverage(traded, first):
+    """Share of the stocks that surely traded this morning (all exchanges, 16 minutes late) for which Yahoo gave a price.
+    Dec 31: over half of all stocks had not traded at all by 8:50, and counting those stopped a healthy morning."""
+    return len(traded & set(first)) / len(traded) if traded else 0.0
+
+
+def read_all(close, day):
+    """Every stock's last price before the open, asked again with a new login when Yahoo leaves out stocks that did trade."""
+    import scanner
+    at = lambda hm: pd.Timestamp(f"{day} {hm}").tz_localize(NY)
+    traded = {s for s, b in D.bars(sorted(close), "30Min", at("04:00"), at("08:39:59"), n=400).items() if sum(q["v"] * q["vw"] for q in b) >= D.DOLLARS}
+    first = D.yahoo(sorted(close), day)
+    if coverage(traded, first) < 0.9:
+        scanner.yahoo_login("csrf")
+        first |= D.yahoo(sorted(traded - set(first)), day)
+    return first, traded
 
 
 def signals(rule, close, seen, usd):
@@ -106,7 +148,7 @@ def enter(brain, H, rule, day, opens):
     base, last = D.daily(sorted(can), day, [])
     close = {s: v[0] for s, v in base.items()}
     D.wait_until(at("08:50"))
-    first = D.yahoo(sorted(close), day)
+    first, traded = read_all(close, day)
     near = sorted(s for s, p in first.items() if p / close[s] >= 1 + (rule["gap"] - 3) / 100)
     D.log(len(close), "stocks looked at")
     D.wait_until(at("08:56:30"))
@@ -115,9 +157,9 @@ def enter(brain, H, rule, day, opens):
     D.wait_until(at("08:59:15"))
     seen = morning(near, day, sip) if near else {}
     fit, crowd = signals(rule, close, seen, usd)
-    brain.state("slip_last", dict(day=str(day), at=D.iso(D.now()), prices_to=last, listed=len(close), read=len(first), near=len(near), jumping=crowd, signals=len(fit)))
-    if len(first) < len(close) * 0.5:                          # a blind morning must not look like a quiet one
-        raise RuntimeError("most prices before the open are missing")
+    brain.state("slip_last", dict(day=str(day), at=D.iso(D.now()), prices_to=last, listed=len(close), read=len(first), traded=len(traded), covered=round(coverage(traded, first), 3), near=len(near), jumping=crowd, signals=len(fit)))
+    if coverage(traded, first) < 0.8:                          # a blind morning must not look like a quiet one
+        raise RuntimeError(f"no price for {len(traded - set(first))} of the {len(traded)} stocks that traded before the open")
     D.wait_until(at("09:00:02"))
     if D.now() > at("09:04"):
         return brain.event("gianno", "Missed the morning shorts", "The price check took too long, so no order was sent.", "bad")
@@ -169,6 +211,10 @@ def enter(brain, H, rule, day, opens):
 
 def leave(brain, H, rule, day):
     at = lambda hm: pd.Timestamp(f"{day} {hm}").tz_localize(NY)
+    if rule["on"] and (brain.state("slip_last") or {}).get("day") != str(day):
+        D.tell("⚠️ Gianno check\nThe morning shorts job never read the prices today, so no short was opened by it. Claude looks into it.")
+        brain.mistake(id="slip-no-morning", agent="gianno", title="No morning shorts reading", what_happened=f"{day}: the job before 9:00 New York never read the prices.",
+                      rule="The 11:30 job checks that the morning was read.", status="open")
     mine = lambda: [t for t in H.mine(brain, strategy_id=rule["id"]) if t["raw"]["day"] == str(day)]
     if any(t["status"] in ("open", "pending") for t in mine()):
         D.wait_until(at("11:30:01"))

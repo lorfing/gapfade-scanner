@@ -487,10 +487,15 @@ def main():
         try:
             return slip.main(brain, sys.modules[__name__])
         except Exception as e:
+            D.tell(f"⚠️ Gianno check\nThe morning shorts job stopped with an error ({D.now():%H:%M} New York). No new short after this. "
+                   "What is open is bought back at 11:30 or before the close. Claude looks into it.")
+            e.told = True                                      # said before anything else: the brain may be what is broken
             brain.mistake(id="crash-slip", agent="gianno", title="The morning shorts job crashed", what_happened=f"{type(e).__name__}: {str(e)[:300]}",
                           rule="Orders have fixed names, so the job can be started again; what is open is bought back at 11:30 or before the close.", status="open")
-            D.tell("⚠️ Gianno check\nThe morning shorts job stopped with an error. Claude looks into it.")
             raise
+    if mode == "check" and plan["check"].get("replay"):
+        import slip
+        return slip.replay(brain, plan["check"]["replay"])
     if mode == "check" and plan["check"].get("slip"):
         import slip
         return slip.measure(brain)
@@ -517,4 +522,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        if sys.argv[1] == "slip" and not getattr(e, "told", False):
+            D.tell("⚠️ Gianno check\nThe morning shorts job could not start. No short was opened by it. Claude looks into it.")
+        raise
