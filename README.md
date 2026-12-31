@@ -7,7 +7,7 @@ short result report. `trader.py` (Gianno) shorted the alerts on an Alpaca paper 
 - **Prices:** Yahoo Finance (`yfinance`) for scans, Alpaca's free plan for overnight prices, real trades and fills.
 - **Logs:** alerts in `data/alerts.json`, paper trades in `data/trades.json`, daily reviews and the scoreboard in `reviews/`.
 - **Running:** `scan.yml` is one long loop that hands over to a fresh run every 5 hours or so. GitHub's timers only restart it
-  if it died. `bell.yml` checks the 9:31 buy-backs, `watch.yml` follows ANT, `desk.yml` runs the trading desk.
+  if it died. `bell.yml` checks the 9:31 buy-backs, `watch.yml` follows ANT, PANW and MRNA for a turn down, `desk.yml` runs the trading desk.
 - **Upkeep:** a daily check and a weekly cleanup, see [CHECKUP.md](CHECKUP.md).
 
 ## BIG MOVE alert
