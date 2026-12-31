@@ -29,6 +29,7 @@ import yfinance as yf
 from yfinance import EquityQuery
 
 import bigmove
+import iran
 import scanner as sc
 import tags
 
@@ -104,10 +105,15 @@ def names(ticker, yahoo_name):
 
 
 def news_about(ticker, name, since):
+    return search(f"{name} stock", since)
+
+
+def search(words, since):
     """[(time, title, outlet)] from Google News since `since`."""
-    days = max(1, (pd.Timestamp.now(tz="UTC") - since).ceil("D").days)
+    hours = max(1, int((pd.Timestamp.now(tz="UTC") - since).total_seconds() // 3600) + 1)
+    when = f"{hours}h" if hours <= 24 else f"{hours // 24 + 1}d"
     r = requests.get("https://news.google.com/rss/search", headers=UA, timeout=15,
-                     params=dict(q=f"{name} stock when:{days}d", hl="en-US", gl="US", ceid="US:en"))
+                     params=dict(q=f"{words} when:{when}", hl="en-US", gl="US", ceid="US:en"))
     r.raise_for_status()
     if "<rss" not in r.text[:500]:
         raise ValueError("Google News did not answer with a feed")
@@ -368,7 +374,7 @@ def load():
 def save(state, commit=True):
     import subprocess
     state["sent"], state["reminded"] = state["sent"][-500:], state["reminded"][-50:]
-    keep = {k: state[k] for k in ("sent", "reminded", "agenda") if k in state}
+    keep = {k: state[k] for k in ("sent", "reminded", "agenda", "iran") if k in state}
     if STATE.exists() and json.loads(STATE.read_text()) == keep:
         return
     STATE.write_text(json.dumps(keep, indent=1, ensure_ascii=False))
@@ -383,6 +389,11 @@ def save(state, commit=True):
 
 def step(now, state):
     heads_up(now, state)
+    try:
+        for text in iran.run(search, TRUSTED, state, now):
+            sc.notify(text)
+    except Exception as e:
+        print("iran:", repr(e)[:300])
     hits = check(now, state)
     for i in range(0, len(hits), 8):
         sc.notify(message(hits[i:i + 8], now))
@@ -407,6 +418,13 @@ def loop(max_minutes=320):
 
 def dry():
     now, state = pd.Timestamp.now(tz=NY), load()
+    for text in iran.run(search, TRUSTED, state, now, dry=True):
+        print(text)
+    for coin in ("xyz:CL", "xyz:XYZ100"):
+        try:
+            print(coin, iran.hyperliquid_day(coin, now))
+        except Exception as e:
+            print(coin, repr(e)[:200])
     hits = check(now, state, dry=True)
     print(message(hits, now) if hits else "nothing to send")
     for d in range(0, 8):
