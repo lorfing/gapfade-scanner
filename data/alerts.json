@@ -10372,7 +10372,37 @@
     "12-30 20:15",
     66.95,
     91680
+   ],
+   [
+    "12-30 20:30",
+    67.05,
+    109382
    ]
   ]
+ },
+ {
+  "ticker": "BMNR",
+  "base_close": 12.56,
+  "price": 13.4,
+  "gap_pct": 6.7,
+  "rise_pct": 0.0,
+  "sess_high": 13.4,
+  "cap_b": 7.9,
+  "volume": 34963,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-30T20:30-05:00",
+  "headline": "Bitmine Immersion Technologies (BMNR) Options Trading Activity",
+  "official": {
+   "shelf": true,
+   "sales1y": 2,
+   "filed": []
+  },
+  "runup_pct": -1.3,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "C"
  }
 ]
