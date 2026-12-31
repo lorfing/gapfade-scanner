@@ -865,5 +865,25 @@
   },
   "thin": true,
   "sent": "2026-12-30T23:31:17-05:00"
+ },
+ {
+  "ticker": "TGB",
+  "name": "Trekor Metals Limited",
+  "base": 5.79,
+  "price": 6.72,
+  "move": 16.1,
+  "cap": 2123631232,
+  "session": "night",
+  "again": false,
+  "day": "2026-12-31",
+  "time": "2026-12-30T23:45-05:00",
+  "headline": "",
+  "official": {
+   "shelf": false,
+   "sales1y": 0,
+   "filed": []
+  },
+  "thin": true,
+  "sent": "2026-12-30T23:46:15-05:00"
  }
 ]
