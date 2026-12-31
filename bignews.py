@@ -401,9 +401,27 @@ def step(now, state):
     save(state)
 
 
+def second_starter(now, asked):
+    """Gianno's jobs are started by Alfredo's loop. Were it down at that minute, a morning or a buy-back would be missed, so this loop asks again
+    a little later. A job that is running already makes the second one wait, and its orders have fixed names: nothing trades twice."""
+    ct = sc.session_close_time(now.date()) if now.weekday() < 5 else None
+    if not ct:
+        return
+    m = now.hour * 60 + now.minute
+    end = int(ct[:2]) * 60 + int(ct[3:5])
+    for key, a, b, inputs in (("morning in", 8 * 60 + 42, 8 * 60 + 55, dict(hold="slip")), ("morning out", 11 * 60 + 20, 11 * 60 + 50, dict(hold="slip")),
+                              ("day in", 9 * 60 + 10, 9 * 60 + 22, dict(play="true")), ("day out", end - 28, end - 6, dict(play="true")), ("close", end - 28, end - 6, dict(hold="close"))):
+        if a <= m < b and (now.date(), key) not in asked and sc.start_job("desk.yml", **inputs):
+            asked.add((now.date(), key))
+
+
 def loop(max_minutes=320):
-    t0, fails, state = time.time(), 0, load()
+    t0, fails, state, asked = time.time(), 0, load(), set()
     while time.time() - t0 < max_minutes * 60:
+        try:
+            second_starter(pd.Timestamp.now(tz=NY), asked)
+        except Exception as e:
+            print("second starter:", repr(e)[:200])
         try:
             step(pd.Timestamp.now(tz=NY), state)
             fails = 0

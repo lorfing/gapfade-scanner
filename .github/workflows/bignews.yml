@@ -37,6 +37,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          GH_TOKEN: ${{ inputs.dry && '' || github.token }}      # only to start Gianno's jobs when Alfredo's loop is down
         run: python bignews.py ${{ inputs.dry && '--dry' || '--loop' }}
       - name: Relaunch before the 6h limit
         if: steps.run.outputs.chain == 'true'
