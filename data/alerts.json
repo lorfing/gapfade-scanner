@@ -10347,7 +10347,21 @@
     78.27,
     11296
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 77.25,
+   "open_yahoo": 77.25,
+   "p1030": 76.06,
+   "high_before_open": 78.58,
+   "short_open_pct": 1.55,
+   "short_p1030_pct": 3.07
+  },
+  "open_done": true
  },
  {
   "ticker": "BSX",
@@ -10374,7 +10388,21 @@
   "recent_dollars": 120955,
   "recent_last": 45.391,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 45.21,
+   "open_yahoo": 45.21,
+   "p1030": 45.15,
+   "high_before_open": 47.93,
+   "short_open_pct": 5.67,
+   "short_p1030_pct": 5.8
+  },
+  "open_done": true
  },
  {
   "ticker": "CAI",
@@ -10453,7 +10481,21 @@
     17.48,
     2859
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 17.37,
+   "open_yahoo": 17.33,
+   "p1030": 16.51,
+   "high_before_open": 17.68,
+   "short_open_pct": 0.74,
+   "short_p1030_pct": 5.66
+  },
+  "open_done": true
  },
  {
   "ticker": "MSTR",
@@ -10647,7 +10689,20 @@
     67.16,
     607436
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 66.24,
+   "p1030": 66.38,
+   "high_before_open": 67.24,
+   "short_open_pct": -0.36,
+   "short_p1030_pct": -0.58
+  },
+  "open_done": true
  },
  {
   "ticker": "BMNR",
@@ -10824,7 +10879,21 @@
     13.24,
     284696
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 13.2,
+   "open_yahoo": 13.21,
+   "p1030": 13.02,
+   "high_before_open": 13.4,
+   "short_open_pct": 1.49,
+   "short_p1030_pct": 2.84
+  },
+  "open_done": true
  },
  {
   "ticker": "HSAI",
@@ -10906,7 +10975,21 @@
     17.37,
     22108
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 17.12,
+   "open_yahoo": 17.12,
+   "p1030": 17.17,
+   "high_before_open": 17.6,
+   "short_open_pct": 2.73,
+   "short_p1030_pct": 2.44
+  },
+  "open_done": true
  },
  {
   "ticker": "SCCO",
@@ -10973,7 +11056,21 @@
     154.92,
     3981
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 149.37,
+   "open_yahoo": 148.01,
+   "p1030": 148.1,
+   "high_before_open": 153.0,
+   "short_open_pct": -3.05,
+   "short_p1030_pct": -2.17
+  },
+  "open_done": true
  },
  {
   "ticker": "RIO",
@@ -11085,7 +11182,21 @@
     79.07,
     2396
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 78.31,
+   "open_yahoo": 78.31,
+   "p1030": 78.18,
+   "high_before_open": 79.02,
+   "short_open_pct": 0.9,
+   "short_p1030_pct": 1.06
+  },
+  "open_done": true
  },
  {
   "ticker": "FCX",
@@ -11222,7 +11333,21 @@
     56.6,
     38642
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 55.83,
+   "open_yahoo": 55.8,
+   "p1030": 56.92,
+   "high_before_open": 57.5,
+   "short_open_pct": -0.72,
+   "short_p1030_pct": -2.69
+  },
+  "open_done": true
  },
  {
   "ticker": "ERO",
@@ -11314,7 +11439,21 @@
     21.46,
     4076
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 20.64,
+   "open_yahoo": 20.6,
+   "p1030": 20.58,
+   "high_before_open": 21.35,
+   "short_open_pct": 2.6,
+   "short_p1030_pct": 2.88
+  },
+  "open_done": true
  },
  {
   "ticker": "HBM",
@@ -11391,7 +11530,21 @@
     20.0,
     16290
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 19.95,
+   "open_yahoo": 19.95,
+   "p1030": 20.33,
+   "high_before_open": 20.41,
+   "short_open_pct": -2.15,
+   "short_p1030_pct": -4.1
+  },
+  "open_done": true
  },
  {
   "ticker": "TECK",
@@ -11468,7 +11621,21 @@
     50.87,
     2656
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 50.98,
+   "open_yahoo": 50.98,
+   "p1030": 50.73,
+   "high_before_open": 51.53,
+   "short_open_pct": -0.16,
+   "short_p1030_pct": 0.33
+  },
+  "open_done": true
  },
  {
   "ticker": "RBRK",
@@ -11545,7 +11712,21 @@
     173.77,
     23332
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 168,
+   "open_yahoo": 169.5,
+   "p1030": 168.75,
+   "high_before_open": 177.77,
+   "short_open_pct": 2.9,
+   "short_p1030_pct": 2.47
+  },
+  "open_done": true
  },
  {
   "ticker": "PSLV",
@@ -11597,7 +11778,21 @@
     13.55,
     22575
    ]
-  ]
+  ],
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 13.77,
+   "open_yahoo": 13.77,
+   "p1030": 13.69,
+   "high_before_open": 13.77,
+   "short_open_pct": -1.4,
+   "short_p1030_pct": -0.81
+  },
+  "open_done": true
  },
  {
   "ticker": "EOG",
@@ -11624,7 +11819,21 @@
   "recent_dollars": 241849,
   "recent_last": 156.23,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 151.36,
+   "open_yahoo": 151.36,
+   "p1030": 149.98,
+   "high_before_open": 156.23,
+   "short_open_pct": 3.12,
+   "short_p1030_pct": 4.0
+  },
+  "open_done": true
  },
  {
   "ticker": "CRWD",
@@ -11656,7 +11865,21 @@
   "recent_dollars": 5582441,
   "recent_last": 280.01,
   "thin": false,
-  "news_grade": "B"
+  "news_grade": "B",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 274,
+   "open_yahoo": 274.42,
+   "p1030": 272.72,
+   "high_before_open": 281.27,
+   "short_open_pct": 2.58,
+   "short_p1030_pct": 3.04
+  },
+  "open_done": true
  },
  {
   "ticker": "INVH",
@@ -11683,6 +11906,20 @@
   "recent_dollars": 13200,
   "recent_last": 28.6961,
   "thin": true,
-  "news_grade": "C"
+  "news_grade": "C",
+  "gianno": {
+   "status": "watched",
+   "reason": "Alert only, these shorts stopped on Dec 29"
+  },
+  "result": {
+   "trade_day": "2026-12-31",
+   "open": 27.15,
+   "open_yahoo": 27.15,
+   "p1030": 27.1,
+   "high_before_open": 28.7,
+   "short_open_pct": 5.4,
+   "short_p1030_pct": 5.57
+  },
+  "open_done": true
  }
 ]
