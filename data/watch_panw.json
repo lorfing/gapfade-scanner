@@ -1,6 +1,14 @@
 {
  "peak": 536.7,
- "crack": false,
+ "crack": true,
  "turn": false,
- "night": []
+ "night": [],
+ "sent": [
+  {
+   "time": "2026-12-31T07:36-05:00",
+   "event": "crack",
+   "price": 525.6,
+   "peak": 536.7
+  }
+ ]
 }
