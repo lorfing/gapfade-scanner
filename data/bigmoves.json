@@ -840,5 +840,30 @@
    "high": 5.285,
    "against": 12.3
   }
+ },
+ {
+  "ticker": "FCX",
+  "name": "Freeport-McMoRan, Inc.",
+  "base": 50.03,
+  "price": 57.91,
+  "move": 15.8,
+  "cap": 71789846528,
+  "session": "night",
+  "again": false,
+  "day": "2026-12-31",
+  "time": "2026-12-30T23:30-05:00",
+  "headline": "Freeport-McMoRan (FCX) Sees a More Significant Dip Than Broader Market: Some Facts to Know",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 106,
+   "mentions": 2,
+   "before": 0
+  },
+  "thin": true,
+  "sent": "2026-12-30T23:31:17-05:00"
  }
 ]
