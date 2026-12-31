@@ -57,6 +57,20 @@ def setup_day(now):
     return f"{d:%Y-%m-%d}"
 
 
+KEPT = {}      # the last full answer: overnight only the last close and the names are needed from it
+
+
+def quotes_or_kept(sc, session, now):
+    """Yahoo's list, or overnight the one from earlier the same evening when Yahoo refuses (Dec 30: 5 checks lost)."""
+    try:
+        KEPT.update(at=now, qs=quotes(sc), after_close=session in ("post", "night"))
+    except Exception:
+        if session != "night" or not KEPT.get("after_close") or now - KEPT["at"] > pd.Timedelta(hours=11):
+            raise
+        print("big move: using the last list")
+    return KEPT["qs"]
+
+
 def quotes(sc):
     q = EquityQuery("and", [
         EquityQuery("eq", ["region", "us"]),
@@ -137,7 +151,7 @@ def run(sc, now, dry=False):
     if not session:
         print("big move: market session closed")
         return
-    qs = quotes(sc)
+    qs = quotes_or_kept(sc, session, now)
     night = sc.alpaca_overnight([t for t in qs if "-" not in t and "." not in t]) if session == "night" else {}
     log = json.loads(LOG.read_text()) if LOG.exists() else []
     if not dry and bigtrack.record_path(log, night, now):

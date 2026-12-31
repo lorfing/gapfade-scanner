@@ -107,15 +107,20 @@ def again(fn, *args, **kw):
             time.sleep(5 * (attempt + 1))
 
 
-def yahoo_login():
+def yahoo_login(way="basic"):
     """Start over with Yahoo: a new session, without the saved cookie. yfinance keeps a cookie Yahoo no longer accepts (error 401),
-    in memory and on disk, and then fails for hours (Dec 29: no big move check for a whole evening)."""
+    in memory and on disk, and then fails for hours (Dec 29: no big move check for a whole evening).
+    way: Yahoo has two doors for a login, "basic" and "csrf". The first one is often closed for a while (error 429, Dec 30)."""
     from yfinance import cache, data
     data.SingletonMeta._instances.pop(data.YfData, None)
     try:
         cache.get_cookie_cache().store("curlCffi", None)
     except Exception as e:
         print("yahoo cookie:", repr(e))
+    try:
+        data.YfData()._set_cookie_strategy(way)
+    except Exception as e:
+        print("yahoo login:", repr(e))
 
 
 def screen(q, offset):
@@ -125,17 +130,24 @@ def screen(q, offset):
             return yf.screen(q, offset=offset, size=250, sortField="intradaymarketcap", sortAsc=False).get("quotes", [])
         except Exception as e:
             print(f"yahoo list: attempt {attempt + 1} failed:", repr(e)[:200])
+            if attempt < 3:
+                time.sleep(4 * attempt)
+            yahoo_login("basic" if attempt == 1 else "csrf")      # also after the last try: yfinance would keep the refusal as its password
             if attempt == 3:
                 raise
-            time.sleep(4 * attempt)
-            yahoo_login()
 
 
 def universe():
     """The stocks to watch: {ticker: market cap}. The list hardly changes in a day, so without Yahoo the last one is used for up to a day."""
     try:
         LAST_LIST.update(at=time.time(), caps=_universe())
+        if not LIST_FILE.exists() or time.time() - json.loads(LIST_FILE.read_text())["at"] > 12 * 3600:      # for a loop that starts while Yahoo refuses
+            LIST_FILE.write_text(json.dumps(dict(LAST_LIST, vol=AVG_VOL)))
     except Exception:
+        if not LAST_LIST and LIST_FILE.exists():
+            saved = json.loads(LIST_FILE.read_text())
+            AVG_VOL.update(saved.pop("vol"))
+            LAST_LIST.update(saved)
         if time.time() - LAST_LIST.get("at", 0) > 86400:
             raise
         print("yahoo list: using the last one")
@@ -143,6 +155,7 @@ def universe():
 
 
 LAST_LIST = {}
+LIST_FILE = Path(__file__).parent / "data" / "last_list.json"
 
 
 def _universe():
