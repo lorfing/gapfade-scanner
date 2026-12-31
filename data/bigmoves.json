@@ -1043,5 +1043,25 @@
    "from_high": -2.56,
    "status": "ok"
   }
+ },
+ {
+  "ticker": "OCS",
+  "name": "Oculis Holding AG",
+  "base": 7.82,
+  "price": 6.61,
+  "move": -15.5,
+  "cap": 484211360,
+  "session": "post",
+  "again": false,
+  "day": "2027-01-01",
+  "time": "2026-12-31T16:30-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 1,
+   "filed": []
+  },
+  "thin": false,
+  "sent": "2026-12-31T16:30:56-05:00"
  }
 ]
