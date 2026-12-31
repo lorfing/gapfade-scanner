@@ -10358,10 +10358,14 @@
    "open_yahoo": 77.25,
    "p1030": 76.06,
    "high_before_open": 78.58,
+   "close": 75.66,
+   "day_high": 77.33,
    "short_open_pct": 1.55,
-   "short_p1030_pct": 3.07
+   "short_p1030_pct": 3.07,
+   "short_close_pct": 3.58
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "BSX",
@@ -10399,10 +10403,14 @@
    "open_yahoo": 45.21,
    "p1030": 45.15,
    "high_before_open": 47.93,
+   "close": 45.9,
+   "day_high": 45.91,
    "short_open_pct": 5.67,
-   "short_p1030_pct": 5.8
+   "short_p1030_pct": 5.8,
+   "short_close_pct": 4.24
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "CAI",
@@ -10492,10 +10500,14 @@
    "open_yahoo": 17.33,
    "p1030": 16.51,
    "high_before_open": 17.68,
+   "close": 16.49,
+   "day_high": 17.49,
    "short_open_pct": 0.74,
-   "short_p1030_pct": 5.66
+   "short_p1030_pct": 5.66,
+   "short_close_pct": 5.77
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "MSTR",
@@ -10699,10 +10711,14 @@
    "open": 66.24,
    "p1030": 66.38,
    "high_before_open": 67.24,
+   "close": 64.01,
+   "day_high": 67.67,
    "short_open_pct": -0.36,
-   "short_p1030_pct": -0.58
+   "short_p1030_pct": -0.58,
+   "short_close_pct": 3.02
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "BMNR",
@@ -10890,10 +10906,14 @@
    "open_yahoo": 13.21,
    "p1030": 13.02,
    "high_before_open": 13.4,
+   "close": 12.71,
+   "day_high": 13.52,
    "short_open_pct": 1.49,
-   "short_p1030_pct": 2.84
+   "short_p1030_pct": 2.84,
+   "short_close_pct": 5.15
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "HSAI",
@@ -10986,10 +11006,14 @@
    "open_yahoo": 17.12,
    "p1030": 17.17,
    "high_before_open": 17.6,
+   "close": 17.07,
+   "day_high": 17.54,
    "short_open_pct": 2.73,
-   "short_p1030_pct": 2.44
+   "short_p1030_pct": 2.44,
+   "short_close_pct": 3.01
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "SCCO",
@@ -11067,10 +11091,14 @@
    "open_yahoo": 148.01,
    "p1030": 148.1,
    "high_before_open": 153.0,
+   "close": 145.92,
+   "day_high": 151.41,
    "short_open_pct": -3.05,
-   "short_p1030_pct": -2.17
+   "short_p1030_pct": -2.17,
+   "short_close_pct": -0.67
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "RIO",
@@ -11193,10 +11221,14 @@
    "open_yahoo": 78.31,
    "p1030": 78.18,
    "high_before_open": 79.02,
+   "close": 77.71,
+   "day_high": 78.94,
    "short_open_pct": 0.9,
-   "short_p1030_pct": 1.06
+   "short_p1030_pct": 1.06,
+   "short_close_pct": 1.66
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "FCX",
@@ -11344,10 +11376,14 @@
    "open_yahoo": 55.8,
    "p1030": 56.92,
    "high_before_open": 57.5,
+   "close": 56.3,
+   "day_high": 57.5,
    "short_open_pct": -0.72,
-   "short_p1030_pct": -2.69
+   "short_p1030_pct": -2.69,
+   "short_close_pct": -1.57
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "ERO",
@@ -11450,10 +11486,14 @@
    "open_yahoo": 20.6,
    "p1030": 20.58,
    "high_before_open": 21.35,
+   "close": 20.19,
+   "day_high": 20.75,
    "short_open_pct": 2.6,
-   "short_p1030_pct": 2.88
+   "short_p1030_pct": 2.88,
+   "short_close_pct": 4.72
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "HBM",
@@ -11541,10 +11581,14 @@
    "open_yahoo": 19.95,
    "p1030": 20.33,
    "high_before_open": 20.41,
+   "close": 20.44,
+   "day_high": 20.53,
    "short_open_pct": -2.15,
-   "short_p1030_pct": -4.1
+   "short_p1030_pct": -4.1,
+   "short_close_pct": -4.66
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "TECK",
@@ -11632,10 +11676,14 @@
    "open_yahoo": 50.98,
    "p1030": 50.73,
    "high_before_open": 51.53,
+   "close": 50.46,
+   "day_high": 51.26,
    "short_open_pct": -0.16,
-   "short_p1030_pct": 0.33
+   "short_p1030_pct": 0.33,
+   "short_close_pct": 0.86
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "RBRK",
@@ -11723,10 +11771,14 @@
    "open_yahoo": 169.5,
    "p1030": 168.75,
    "high_before_open": 177.77,
+   "close": 167.97,
+   "day_high": 170.59,
    "short_open_pct": 2.9,
-   "short_p1030_pct": 2.47
+   "short_p1030_pct": 2.47,
+   "short_close_pct": 2.92
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "PSLV",
@@ -11789,10 +11841,14 @@
    "open_yahoo": 13.77,
    "p1030": 13.69,
    "high_before_open": 13.77,
+   "close": 13.53,
+   "day_high": 13.85,
    "short_open_pct": -1.4,
-   "short_p1030_pct": -0.81
+   "short_p1030_pct": -0.81,
+   "short_close_pct": 0.37
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "EOG",
@@ -11830,10 +11886,14 @@
    "open_yahoo": 151.36,
    "p1030": 149.98,
    "high_before_open": 156.23,
+   "close": 149.2,
+   "day_high": 151.55,
    "short_open_pct": 3.12,
-   "short_p1030_pct": 4.0
+   "short_p1030_pct": 4.0,
+   "short_close_pct": 4.5
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "CRWD",
@@ -11876,10 +11936,14 @@
    "open_yahoo": 274.42,
    "p1030": 272.72,
    "high_before_open": 281.27,
+   "close": 269.5,
+   "day_high": 278.1,
    "short_open_pct": 2.58,
-   "short_p1030_pct": 3.04
+   "short_p1030_pct": 3.04,
+   "short_close_pct": 4.18
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  },
  {
   "ticker": "INVH",
@@ -11917,9 +11981,13 @@
    "open_yahoo": 27.15,
    "p1030": 27.1,
    "high_before_open": 28.7,
+   "close": 26.93,
+   "day_high": 27.19,
    "short_open_pct": 5.4,
-   "short_p1030_pct": 5.57
+   "short_p1030_pct": 5.57,
+   "short_close_pct": 6.17
   },
-  "open_done": true
+  "open_done": true,
+  "close_done": true
  }
 ]
