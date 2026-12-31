@@ -10387,6 +10387,11 @@
     "12-30 21:00",
     66.21,
     204343
+   ],
+   [
+    "12-30 21:15",
+    66.43,
+    244071
    ]
   ]
  },
@@ -10424,7 +10429,37 @@
     "12-30 21:00",
     13.19,
     98582
+   ],
+   [
+    "12-30 21:15",
+    13.28,
+    183312
    ]
   ]
+ },
+ {
+  "ticker": "HSAI",
+  "base_close": 16.68,
+  "price": 17.6,
+  "gap_pct": 5.5,
+  "rise_pct": 0.0,
+  "sess_high": 17.6,
+  "cap_b": 2.6,
+  "volume": 10057,
+  "session": "night",
+  "weekend": false,
+  "alert_time": "2026-12-30T21:15-05:00",
+  "headline": "",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "runup_pct": -4.1,
+  "recent_trades": 0,
+  "recent_dollars": 0,
+  "recent_last": null,
+  "thin": true,
+  "news_grade": "D"
  }
 ]
