@@ -1,1 +1,1 @@
-{"loop_alive": "2026-12-30T20:00-05:00", "failed": [{"at": "2026-12-30T20:00-05:00", "error": "big moves HTTPError"}], "last_scan": "2026-12-30T20:00-05:00", "session": "night", "hits": 0, "new": 0, "prices": 1207}
+{"loop_alive": "2026-12-30T20:15-05:00", "failed": [{"at": "2026-12-30T20:00-05:00", "error": "big moves HTTPError"}, {"at": "2026-12-30T20:15-05:00", "error": "big moves HTTPError"}], "last_scan": "2026-12-30T20:15-05:00", "session": "night", "hits": 1, "new": 0, "prices": 1207}

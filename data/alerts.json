@@ -10366,6 +10366,13 @@
   "recent_dollars": 21994125,
   "recent_last": 64.65,
   "thin": false,
-  "news_grade": "C"
+  "news_grade": "C",
+  "night_path": [
+   [
+    "12-30 20:15",
+    66.95,
+    91680
+   ]
+  ]
  }
 ]
