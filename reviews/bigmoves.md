@@ -1,19 +1,19 @@
 # Big moves: from the alert to the open
 
-Updated 2026-12-30 16:31 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day. Sharp fall = the open is 5% or more below the highest price after the alert. The high is only known afterwards, so that fall is not a profit anyone could have made.
+Updated 2026-12-31 10:00 NY. Stocks up or down 15%+ outside market hours. Minus = the stock fell between the alert and the open. Real traded prices, before costs. First alert per stock and day. Sharp fall = the open is 5% or more below the highest price after the alert. The high is only known afterwards, so that fall is not a profit anyone could have made.
 
 ## Live alerts
 
 | Group | Counted | Fell by the open | Average change | Middle result | Biggest fall | Biggest rise | Sharp fall from the high |
 |---|---|---|---|---|---|---|---|
-| Up 15-20% | 5 | 4 (80%) | -2.32% | -2.10% | -6.5% | +1.4% | 2 |
-| Up 20%+ | 2 | 0 (0%) | +1.94% | +1.94% | +1.5% | +2.4% | 0 |
-| All up | 7 | 4 (57%) | -1.10% | -1.21% | -6.5% | +2.4% | 2 |
+| Up 15-20% | 8 | 6 (75%) | -1.84% | -1.72% | -6.5% | +1.6% | 2 |
+| Up 20%+ | 3 | 1 (33%) | -0.32% | +1.47% | -4.8% | +2.4% | 1 |
+| All up | 11 | 7 (64%) | -1.42% | -1.33% | -6.5% | +2.4% | 3 |
 | Down 15-20% | 1 | 1 (100%) | -3.31% | -3.31% | -3.3% | -3.3% | 0 |
 | Down 20%+ | 0 | | | | | | |
 | All down | 1 | 1 (100%) | -3.31% | -3.31% | -3.3% | -3.3% | 0 |
 
-9 alerts followed, 1 not counted (too few real trades, or no opening price).
+13 alerts followed, 1 not counted (too few real trades, or no opening price).
 
 One trading day later, at the official close:
 
@@ -26,6 +26,10 @@ One trading day later, at the official close:
 
 | Day | Stock | Move at alert | Sent (NY) | Close before | Price after alert | High | High at (NY) | Low | Open | Alert to open | High to open | Day later | Alert to day later | Highest since the alert | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-31 | IE | +17.2% | 12-31 05:00 pre | 5.28 | 6.18 | 6.26 | 12-31 07:11 | 6.01 | 6.10 | -1.3% | -2.6% |  |  |  |  |
+| 2026-12-31 | JLHL | +21.2% | 12-31 04:15 pre | 19.12 | 22.94 | 24.01 | 12-31 04:25 | 20.42 | 21.83 | -4.8% | -9.1% |  |  |  |  |
+| 2026-12-31 | TGB | +16.1% | 12-30 23:45 night | 5.79 | 6.75 | 7.10 | 12-31 00:43 | 6.45 | 6.86 | +1.6% | -3.4% |  |  |  |  |
+| 2026-12-31 | FCX | +15.8% | 12-30 23:30 night | 50.03 | 57.80 | 58.05 | 12-30 23:34 | 54.37 | 55.83 | -3.4% | -3.8% |  |  |  |  |
 | 2026-12-29 | LZM | +17.1% | 12-29 07:15 pre | 4.24 | 4.71 | 5.29 | 12-29 07:53 | 4.40 | 4.40 | -6.5% | -16.7% | 3.70 | -21.4% | +12.3% |  |
 | 2026-12-28 | CRML | +20.1% | 12-27 20:15 night | 2.94 | 3.34 | 3.50 | 12-27 22:31 | 3.21 | 3.42 | +2.4% | -2.3% | 4.18 | +25.1% | +35.0% |  |
 | 2026-12-24 | WYFI | -18.4% | 12-24 09:00 pre | 9.17 | 7.32 | 7.38 | 12-24 09:07 | 7.08 | 7.08 | -3.3% | -4.0% | 7.73 | +5.6% | +13.8% |  |
