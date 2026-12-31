@@ -11625,5 +11625,37 @@
   "recent_last": 156.23,
   "thin": false,
   "news_grade": "C"
+ },
+ {
+  "ticker": "CRWD",
+  "base_close": 272.1,
+  "price": 281.27,
+  "gap_pct": 3.4,
+  "rise_pct": 0.7,
+  "sess_high": 281.27,
+  "cap_b": 280.4,
+  "volume": 16163,
+  "session": "pre",
+  "weekend": false,
+  "alert_time": "2026-12-31T04:45-05:00",
+  "headline": "Zscaler CEO Says \u2018AI Attacks\u2019 Were The \u2018Catalyst\u2019 For CrowdStrike Deal \u2014 \u2018Hackers Have No Inertia\u2019",
+  "official": {
+   "shelf": true,
+   "sales1y": 0,
+   "filed": []
+  },
+  "reddit": {
+   "rank": 13,
+   "mentions": 26,
+   "before": 7
+  },
+  "avg_volume": 10475519,
+  "volume_feed": "SIP",
+  "runup_pct": 7.4,
+  "recent_trades": 445,
+  "recent_dollars": 5582441,
+  "recent_last": 280.01,
+  "thin": false,
+  "news_grade": "B"
  }
 ]
