@@ -132,3 +132,8 @@ reading with `cap-`. Every trade starts at the next `open` after the signal
 Known limits: daily prices only; the ticker list covers what Alpaca still knows, so some dead companies are missing;
 a stock that vanishes is sold at its last price; the closing price is
 assumed for entries at the close; overnight financing on shorts is not included.
+
+## Lorf's short (`mine.py`, `turn.py`)
+yann's own way of shorting the big names they pick, on paper and with its own count. Settings, picks and rule numbers: `desk_state` key `mine`
+(`"on": false` stops new trades). A changed rule gets a new `id`, so each version keeps its own score. Modes of `hold.py`: `mine` trades,
+`mine-replay` reads a past day into `mine_replay`, `mine-drill` sends two shares through every kind of order and leaves them out of the count.

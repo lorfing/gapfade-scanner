@@ -112,7 +112,7 @@ def note(brain, t, **x):
 
 
 def name(kind, t):
-    return f"hold-{kind}-{t['raw']['day']}-{t['raw']['key']}" + ("-" + t["ticker"] if t["raw"]["kind"] in ("short", "morning") else "")
+    return f"hold-{kind}-{t['raw']['day']}-{t['raw']['key']}" + ("-" + t["ticker"] if t["raw"]["kind"] in ("short", "morning", "mine") else "")
 
 
 def position(sym):
@@ -421,7 +421,7 @@ def close(brain, plan):
     new = near_close(brain, plan, day, s[1])
     D.wait_until(s[1] - pd.Timedelta(minutes=2))
     evening = D.now() >= s[1]
-    done = new + finish(brain, day, ("fund", "short", "near", "morning"), evening)
+    done = new + finish(brain, day, ("fund", "short", "near", "morning", "mine"), evening)
     if not evening:
         done += [enter(brain, shorts, "short", day, x["ticker"], "short", b, release=x["release"], dvol=round(usd)) for x, b, usd in todo]
     late = [t for t in mine(brain, status="open") if "/" not in t["ticker"] and t["raw"]["exit"] <= day]
@@ -492,6 +492,15 @@ def main():
             e.told = True                                      # said before anything else: the brain may be what is broken
             brain.mistake(id="crash-slip", agent="gianno", title="The morning shorts job crashed", what_happened=f"{type(e).__name__}: {str(e)[:300]}",
                           rule="Orders have fixed names, so the job can be started again; what is open is bought back at 11:30 or before the close.", status="open")
+            raise
+    if mode.startswith("mine"):                                # yann's own short on big names, counted apart
+        import mine as M
+        try:
+            return M.main(brain, sys.modules[__name__], mode)
+        except Exception as e:
+            brain.mistake(id="crash-mine", agent="gianno", title="The job for Lorf's short crashed", what_happened=f"{mode}: {type(e).__name__}: {str(e)[:300]}",
+                          rule="The stop rests at Alpaca and the job before the close buys back what is left.", status="open")
+            D.tell("⚠️ Gianno check\nThe job for Lorf's short stopped with an error. Open shorts keep their stop and are bought back before the close. Claude looks into it.")
             raise
     if mode == "check" and plan["check"].get("replay"):
         import slip

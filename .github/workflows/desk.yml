@@ -12,6 +12,7 @@ on:
     - cron: "40 21,22 * * 1-5"  # and for funds, at 18:00 New York
     - cron: "35 12,13 * * 1-5"  # and for his morning shorts, in at 9:00 New York and out at 11:30
     - cron: "20 15,16 * * 1-5"
+    - cron: "42 13,14,17 * * 1-5"  # and for Lorf's short; a second run waits until the first is over
   workflow_dispatch:
     inputs:
       play:
@@ -30,7 +31,7 @@ permissions:
   contents: read
   id-token: write               # lets the desk prove to the brain that it is this workflow; no database key needed
 concurrency:
-  group: ${{ (inputs.play || inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *')) && (inputs.hold == 'dips' && 'hourly' || (inputs.hold || contains('35 12,13 * * 1-5 or 20 15,16 * * 1-5', github.event.schedule || 'none')) && 'holds' || 'day-shorts') || 'trading-desk' }}     # a long shift must never hold up a trade
+  group: ${{ (inputs.play || inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *')) && ((startsWith(inputs.hold, 'mine') || github.event.schedule == '42 13,14,17 * * 1-5') && 'mine' || inputs.hold == 'dips' && 'hourly' || (inputs.hold || contains('35 12,13 * * 1-5 or 20 15,16 * * 1-5', github.event.schedule || 'none')) && 'holds' || 'day-shorts') || 'trading-desk' }}     # a long shift must never hold up a trade
   cancel-in-progress: false
 jobs:
   shift:
@@ -93,13 +94,13 @@ jobs:
           key: world-prices-${{ github.run_id }}
   hold:                           # Gianno's trades that last days, on the paper account
     if: ${{ inputs.hold || (github.event.schedule && github.event.schedule != '25 */3 * * *') }}
-    concurrency: ${{ inputs.hold == 'dips' && 'hold-hourly' || 'hold-orders' }}      # never two at once
+    concurrency: ${{ (startsWith(inputs.hold, 'mine') || github.event.schedule == '42 13,14,17 * * 1-5') && 'hold-mine' || inputs.hold == 'dips' && 'hold-hourly' || 'hold-orders' }}      # never two at once
     permissions:
       contents: read
       id-token: write
       actions: write              # only to start its own successor
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.hold == 'dips' && 355 || 90 }}
+    timeout-minutes: ${{ (inputs.hold == 'dips' || (startsWith(inputs.hold, 'mine') || github.event.schedule == '42 13,14,17 * * 1-5')) && 355 || 90 }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -109,7 +110,7 @@ jobs:
       - run: pip install -q -r requirements.txt -r desk/requirements.txt
       - env:
           PYTHONUNBUFFERED: "1"
-          MODE: ${{ inputs.hold || ((github.event.schedule == '50 23 * * *' || github.event.schedule == '10 0 * * *') && 'coins') || (github.event.schedule == '40 21,22 * * 1-5' && 'funds') || (contains('35 12,13 * * 1-5 or 20 15,16 * * 1-5', github.event.schedule || 'none') && 'slip') || 'close' }}
+          MODE: ${{ inputs.hold || (github.event.schedule == '42 13,14,17 * * 1-5' && 'mine') || ((github.event.schedule == '50 23 * * *' || github.event.schedule == '10 0 * * *') && 'coins') || (github.event.schedule == '40 21,22 * * 1-5' && 'funds') || (contains('35 12,13 * * 1-5 or 20 15,16 * * 1-5', github.event.schedule || 'none') && 'slip') || 'close' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
@@ -120,7 +121,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ${{ job.status == 'success' && 'gh workflow run desk.yml --repo "$GITHUB_REPOSITORY" --ref main -f hold=dips' || 'echo "Alfredo starts the next one"' }}
   play:                           # Gianno's day trades on the paper account
-    if: ${{ !inputs.hold && (inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *' && !contains('35 12,13 * * 1-5 or 20 15,16 * * 1-5', github.event.schedule || 'none'))) }}
+    if: ${{ !inputs.hold && (inputs.play || (github.event.schedule && github.event.schedule != '25 */3 * * *' && github.event.schedule != '42 13,14,17 * * 1-5' && !contains('35 12,13 * * 1-5 or 20 15,16 * * 1-5', github.event.schedule || 'none'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
