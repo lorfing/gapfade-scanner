@@ -224,7 +224,7 @@ def drill(brain, H):
     s, day = plan["drill"], f"{D.now():%Y-%m-%dT%H%M}"
     px = price(H, s)
     look_ = lambda t: {k: (D.order(t["raw"]["resting"]) or {}).get(k) for k in ("status", "type", "stop_price", "qty")}
-    t = enter(brain, H, plan | dict(id="lorf-short-drill", key="drill", size=px * 2.05, version=0), day, s, (px * 1.03, px, px * 1.04, px * 0.9, px * 0.8))
+    t = enter(brain, H, plan | dict(key="drill", size=px * 2.05, version=0), day, s, (px * 1.03, px, px * 1.04, px * 0.9, px * 0.8))
     out = dict(at=D.iso(D.now()), entry=[t["status"], t["reason"], t.get("qty"), t.get("entry_price")])
     if t["status"] == "open":
         out["stop"], first = look_(t), t["raw"]["resting"]
