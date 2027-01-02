@@ -215,6 +215,33 @@ def known(sent, ticker, kind, up, now):
     return False
 
 
+def swing(ticker, now):
+    """How far the stock is expected to move on a normal day, in % and in dollars, from its option prices: what a call and a put at today's
+    price cost together. The free prices come from Alpaca's indicative feed, 15 minutes late. None when there is no fair price."""
+    day, late = now.tz_localize(None).normalize(), now.hour >= 16
+    try:
+        chain = sc.alpaca_get(f"/v1beta1/options/snapshots/{ticker}", feed="indicative", limit=1000,
+                              expiration_date_gte=f"{day + pd.Timedelta(days=5):%Y-%m-%d}", expiration_date_lte=f"{day + pd.Timedelta(days=14):%Y-%m-%d}").get("snapshots") or {}
+        both = {}
+        for name, o in chain.items():
+            q = o.get("latestQuote") or {}
+            bid, ask = q.get("bp") or 0, q.get("ap") or 0
+            if 0 < bid <= ask < bid * 1.4:
+                both.setdefault(name[-15:-9], {}).setdefault(int(name[-8:]) / 1000, {})[name[-9]] = (bid + ask) / 2
+        for end in sorted(both):
+            pairs = {k: v for k, v in both[end].items() if len(v) == 2}
+            if len(pairs) < 3:
+                continue
+            strike = min(pairs, key=lambda k: abs(pairs[k]["C"] - pairs[k]["P"]))      # call and put cost the same where the price is now
+            days = len(pd.bdate_range(day + pd.Timedelta(days=int(late)), pd.Timestamp("20" + end)))
+            dollars = sum(pairs[strike].values()) / 0.8 / days ** 0.5
+            pct = dollars / strike * 100
+            return (round(pct, 1), round(dollars, 2)) if 0.5 < pct < 25 else None
+    except Exception as e:
+        print("option prices:", ticker, repr(e)[:150])
+    return None
+
+
 def fmt(h):
     up = h["move"] > 0
     label = KINDS[h["kind"]][0] if h["kind"] in KINDS else f"{KINDS[h['guess']][0]}, but few sources so far" if h.get("guess") else "Reason not clear yet"
@@ -224,6 +251,9 @@ def fmt(h):
         lines.append(f"📰 {h['headline'][:140]}" + (f" ({h['outlet']})" if h.get("outlet") else ""))
     if h.get("filed"):
         lines.append("📄 Official filing: " + ", ".join(h["filed"]))
+    if h.get("swing"):      # checked on 20 big stocks, 2024 to mid 2026: after a jump, half a day's swing was touched in half of the cases
+        pct, dollars = h["swing"]
+        lines.append(f"📏 Normal day: about ±{pct:.1f}% (${dollars:.2f}). A stop closer than {pct / 2:.1f}% is hit about half the time")
     return "\n".join(lines)
 
 
@@ -270,7 +300,7 @@ def check(now, state, dry=False):
         if bigmove.split_near(t, now):
             continue
         hits.append(x | dict(name=alias[0], kind=why, guess=kind, headline=headline, outlet=outlet, outlets=n, filed=[f for f in filed if f in FILED],
-                             wide=why == "gov" and bool(WIDE.search(headline)), time=now.isoformat(timespec="minutes")))
+                             wide=why == "gov" and bool(WIDE.search(headline)), swing=swing(t, now), time=now.isoformat(timespec="minutes")))
     if any(h["wide"] for h in hits):      # a law or a tariff moves a whole sector: tell it once, with everybody it hits
         told = any(a.get("wide") and now - pd.Timestamp(a["time"]) < pd.Timedelta(hours=12) for a in state["sent"])
         hits = [h for h in hits if not h["wide"] or not told or abs(h["excess"]) >= UNEXPLAINED]
@@ -456,6 +486,7 @@ def dry():
         got = news_about(t, alias[0], now.tz_convert("UTC") - pd.Timedelta(days=1))
         print(t, len(got), "headlines, newest", max(got)[0] if got else None, {k: len(v) for k, v in judge(got, t, alias).items()})
         print("  filed:", tags.official(t, sc.last_close(now), now))
+        print("  normal day:", swing(t, now))
 
 
 if __name__ == "__main__":
