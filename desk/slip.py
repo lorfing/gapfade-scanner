@@ -12,13 +12,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import play as D            # noqa: E402
 import trader as G          # noqa: E402
-from brain import Brain     # noqa: E402
 
 NY = "America/New_York"
 

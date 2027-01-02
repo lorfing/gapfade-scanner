@@ -8,7 +8,8 @@ The desk's own round (`desk/AI_ROUND.md`, just before it) looks after ideas, res
 Is everything that should run, running? Look for silence as well as for errors.
 
 1. **Jobs** (`gh api repos/lorfing/gapfade-scanner/actions/workflows/<file>/runs`): `scan.yml`, `watch.yml` and `bignews.yml` each have a run in
-   progress that started under 6 hours ago; `desk.yml` finished one in the last 8 hours; `bell.yml` ran on the last trading day.
+   progress that started under 6 hours ago; `desk.yml` finished one in the last 8 hours; `bell.yml` ran on the last trading day. `desk.yml` also runs
+   the paper trades ("hourly" always has one in progress).
    Explain every failed or cancelled run since the last check.
 2. **Signs of life:** `data/heartbeat.json` on main under 45 minutes old with `failed` empty; every row in `desk_checks` passes and
    was checked recently; `app_state` `background` is under 10 minutes old and says news ok.
