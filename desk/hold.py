@@ -25,7 +25,6 @@ import paper                # noqa: E402
 import trader as G          # noqa: E402
 import world as W           # noqa: E402
 from brain import Brain     # noqa: E402
-from prices import FIELDS, Panel     # noqa: E402
 
 NY, UTC = "America/New_York", "UTC"
 log = D.log
@@ -44,7 +43,7 @@ def measure(brain, plan):
         spec, sym = r["spec"], x["trade"]
         market = spec["market"]
         lab = labs[market] = labs.get(market) or (W.coins if market == "coins" else W.futures)(log)
-        side, n = 1 if spec["side"] == "long" else -1, spec["exit"]["days"]
+        side = 1 if spec["side"] == "long" else -1
         days, rows = list(lab.p.dates), []
         for t in paper.signals(lab, spec, "2016-02-01" if market != "coins" else "2021-06-01"):
             if t["day"] >= "2026-07-01" or "out" not in t or t["out"] >= "2026-07-01":

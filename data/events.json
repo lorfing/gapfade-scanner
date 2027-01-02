@@ -2,7 +2,12 @@
  {"when": "2027-01-05", "ticker": "ANT", "what": "Anthropic (ANT): up to 303 million more shares can be sold from this day", "source": "https://fourweekmba.com/ai-up-to-1-6b-anthropic-shares-can-unlock-by-feb-2-the-dates/"},
  {"when": "2027-01-05T13:00-05:00", "ticker": "AMD", "what": "AMD: press conference at the CES tech show", "source": "https://www.stocktitan.net/articles/ces-2027-dates-keynote-schedule-amd-intel-nvidia"},
  {"when": "2027-01-05T18:00-05:00", "ticker": "INTC", "what": "Intel: keynote at the CES tech show", "source": "https://www.stocktitan.net/articles/ces-2027-dates-keynote-schedule-amd-intel-nvidia"},
+ {"when": "2027-01-05T21:30-05:00", "ticker": "GOOGL", "what": "Waymo (Alphabet): keynote at the CES tech show", "source": "https://www.stocktitan.net/articles/ces-2027-dates-keynote-schedule-amd-intel-nvidia"},
+ {"when": "2027-01-06T13:40-05:00", "ticker": "QCOM", "what": "Qualcomm: its chief speaks at the CES tech show", "source": "https://www.stocktitan.net/articles/ces-2027-dates-keynote-schedule-amd-intel-nvidia"},
  {"when": "2027-01-06T20:00-05:00", "ticker": "NVDA", "what": "Lenovo keynote at CES, with speakers from Nvidia, AMD and Intel", "source": "https://www.nvidia.com/en-au/events/ces/"},
+ {"when": "2027-01-07T14:30-05:00", "ticker": "NVDA", "what": "Nvidia: talk with J.P. Morgan at the CES tech show", "source": "https://investor.nvidia.com/events-and-presentations/events-and-presentations/event-details/2027/JP-Morgan-CES-2027-Fireside-Chat-2027-LrnvcE1tMV/default.aspx"},
+ {"when": "2027-01-11T12:00-05:00", "ticker": "JNJ", "what": "Johnson & Johnson: speaks at the J.P. Morgan health conference (Jan 11-14)", "source": "https://www.merlintrader.com/jpm-healthcare-conference-2027/"},
+ {"when": "2027-01-11T17:15-05:00", "ticker": "MRNA", "what": "Moderna: speaks at the J.P. Morgan health conference", "source": "https://www.merlintrader.com/jpm-healthcare-conference-2027/"},
  {"when": "2027-01-19", "ticker": "ANT", "what": "Anthropic (ANT): up to 353 million more shares can be sold from this day", "source": "https://fourweekmba.com/ai-up-to-1-6b-anthropic-shares-can-unlock-by-feb-2-the-dates/"},
  {"when": "2027-02-02", "ticker": "ANT", "what": "Anthropic (ANT): up to 353 million more shares can be sold from this day", "source": "https://fourweekmba.com/ai-up-to-1-6b-anthropic-shares-can-unlock-by-feb-2-the-dates/"}
 ]

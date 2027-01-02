@@ -371,7 +371,7 @@ def load():
     return dict(sent=[], reminded=[], seen={}, asked={}) | s
 
 
-def save(state, commit=True):
+def save(state):
     import subprocess
     state["sent"], state["reminded"] = state["sent"][-500:], state["reminded"][-50:]
     keep = {k: state[k] for k in ("sent", "reminded", "agenda", "iran") if k in state}

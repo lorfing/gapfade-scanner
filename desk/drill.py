@@ -71,7 +71,7 @@ def main(real, H, plan):
     def funds(b):
         """The fund job of the last Monday morning at 4:05, with orders as they are outside market hours."""
         H.due = lambda *a: [True]
-        load, last = H.W.futures, {}
+        load = H.W.futures
 
         def past(log):
             lab = load(log)

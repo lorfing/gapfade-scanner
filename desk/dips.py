@@ -90,7 +90,7 @@ def measure(specs):
         A, B = trades(base, spec), trades(ref, spec)
         rows = [r for r in simple(A, base) if r["hour"] >= base.coins[r["coin"]][0] + 90 * 24]
         for r in rows:
-            h, pair, (c0, xs) = stamp(r["hour"]), PAIRS[r["coin"]], base.coins[r["coin"]]
+            h, pair, (c0, _) = stamp(r["hour"]), PAIRS[r["coin"]], base.coins[r["coin"]]
             m, z = minutes(pair, h + pd.Timedelta(minutes=1), h + pd.Timedelta(minutes=59)), minutes(pair, h + pd.Timedelta(hours=24), h + pd.Timedelta(hours=24, minutes=20))
             px = m[0]["o"] if m else None
             if m and spec["chart"][0] in C.MOVING:
